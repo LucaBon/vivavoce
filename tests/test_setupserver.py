@@ -691,3 +691,18 @@ def test_the_page_is_built_for_the_backend_it_was_given():
     assert "8095" in setuppage.setup_page("musicassistant")
     assert "Music Assistant" in setuppage.setup_page("musicassistant")
     assert "Squeezebox" in setuppage.setup_page("lms")
+
+
+# -- the hand-over to the app --------------------------------------------------
+
+def test_no_connection_outlives_the_setup_server(setup_server):
+    """A kept-alive one did: its thread belongs to the OLD server, so the page
+    reloaded into itself for ever, on the socket it was already polling."""
+    base, _resolution = setup_server
+    with urllib.request.urlopen(f"{base}/setup", timeout=5) as resp:
+        assert resp.version == 10          # HTTP/1.0: closed after the answer
+
+
+def test_the_app_says_it_is_the_app(live_server):
+    # What the page waits for. From this server, not proxied to the LMS.
+    assert live_server().json_get("/setup") == {"app": True}

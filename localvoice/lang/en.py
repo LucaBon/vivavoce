@@ -14,7 +14,7 @@ from .numbers_en import (  # noqa: F401
 
 CODE = "en"
 # The closed word lists these patterns are built from.
-from .words_en import _LOCAL  # noqa: F401
+from .words_en import _BLOCK_END, _LOCAL  # noqa: F401
 
 PATTERNS = {
     # ``put`` alone (not just "put on") so the suffix form "put X on" is
@@ -120,8 +120,9 @@ PATTERNS = {
     "generic_play_suffix": c(r"^put\s+(.+?)\s+on\s*$"),
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word ("play Block Rockin' Beats") still routes as a play.
-    "block_add": c(r"^block\s+(.+)$"),
-    "block_remove": c(r"^unblock\s+(.+)$"),
+    # Politeness is not part of the name — see it.py.
+    "block_add": c(r"^block\s+(.+?)" + _BLOCK_END),
+    "block_remove": c(r"^unblock\s+(.+?)" + _BLOCK_END),
     "block_list": c(r"^(?:(?:what|which)\s+(?:songs?|tracks?)\s+(?:are|is)\s+blocked|"
                     r"what'?s\s+blocked|list\s+(?:the\s+)?blocked)"),
 }

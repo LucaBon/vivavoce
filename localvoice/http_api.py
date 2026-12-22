@@ -135,7 +135,8 @@ def make_handler(lms, material_url: str, services, default_service: str,
                 self._send(200, staticfiles.index_page(
                     material_url=material_url, services=services,
                     service_labels=service_labels, langs=REPLY_LANGS,
-                    version=app_version, browse=browse), "text/html",
+                    version=app_version, browse=browse,
+                    token=bool(token)), "text/html",
                     headers=httpbase.PAGE_HEADERS)
             elif self.path in staticfiles.STATIC:
                 data, ctype = staticfiles.STATIC[self.path]
@@ -163,6 +164,10 @@ def make_handler(lms, material_url: str, services, default_service: str,
                 self._send_artwork()
             elif self.path.startswith("/players"):
                 self._send_players()
+            elif self.path == "/setup":
+                # The setup page (setupserver.py) polls this address, and this
+                # answer is what tells it the app has taken the port over.
+                self._send(200, json.dumps({"app": True}))
             elif self.path == "/tls":
                 # Whether there is a local CA to install at all. The page can
                 # see its own protocol, but not this: a household using its

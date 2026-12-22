@@ -306,3 +306,29 @@ def test_anything_that_is_not_the_token_is_a_401(live_server, header):
     assert r.status == 401
     assert r.json()["error"] == "unauthorized"
 
+
+
+# -- the token, from the page ---------------------------------------------------
+
+def test_the_cookie_the_page_keeps_opens_the_same_doors(live_server):
+    srv = live_server(api_token="s3cret; è")
+    body = _body({"text": "pausa"})
+    good = {"Cookie": "other=1; vivavoce_token=s3cret%3B%20%C3%A8"}
+    assert srv.try_post("/api/v1/command", body, headers=good).status == 200
+    bad = srv.try_post("/api/v1/command", body,
+                       headers={"Cookie": "vivavoce_token=nope"})
+    assert bad.status == 401
+    assert bad.headers["X-Vivavoce-Token"] == "required"
+
+
+def test_the_token_stays_here_and_the_music_servers_credentials_do_not(live_server):
+    from conftest import FakeUpstream
+    upstream = FakeUpstream()
+    srv = live_server(api_token="s3cret", proxy_open=upstream)
+    srv.get("/material/", headers={"Authorization": "Bearer s3cret"})
+    assert upstream.last.get_header("Authorization") is None
+    srv.get("/material/", headers={
+        "Cookie": "vivavoce_token=s3cret; Squeezebox=x",
+        "Authorization": "Basic dTpw"})
+    assert upstream.last.get_header("Cookie") == "Squeezebox=x"
+    assert upstream.last.get_header("Authorization") == "Basic dTpw"

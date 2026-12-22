@@ -71,7 +71,9 @@ def is_blocked(text: Optional[str], blocklist: Optional[List[str]]) -> bool:
 # be about. Checking only ``title`` was the hole: with ["Eminem"] blocked, a
 # child asking «metti Lose Yourself» never says the blocked word, so the
 # request text passed — and the track played, artist read aloud.
-ITEM_NAME_FIELDS = ("title", "artist", "album", "name")
+# ``listed_under`` is whose list a candidate was read from: the guard has to know
+# and the label on the button must not repeat it (``matching._label`` would).
+ITEM_NAME_FIELDS = ("title", "artist", "album", "name", "listed_under")
 
 
 def is_blocked_item(item: Optional[Dict], blocklist: Optional[List[str]]) -> bool:

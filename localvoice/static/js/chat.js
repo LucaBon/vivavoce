@@ -2,7 +2,7 @@
 // "did you mean" choices, and the send pipeline shared by the text box and
 // both recognisers (Web Speech and the server's local ASR).
 
-import { $, clientId } from "./util.js";
+import { $, clientId, tokenRefused, withToken } from "./util.js";
 import { ui, recLang, getStatusBase } from "./i18n.js";
 import { currentSource, currentPlayer } from "./settings.js";
 import { refreshNowPlaying } from "./nowplaying.js";
@@ -172,14 +172,15 @@ export async function send(text, alternatives, opts) {
                  lang: recLang(), player: currentPlayer() };
   if (alternatives && alternatives.length > 1) body.alternatives = alternatives;
   try {
-    const r = await fetch("/api/v1/command", {
+    const r = await withToken(() => fetch("/api/v1/command", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout
         ? AbortSignal.timeout(COMMAND_TIMEOUT_MS) : undefined
-    });
+    }), ui("token_ask"));
     const data = await r.json();
+    if (tokenRefused(r)) { data.speech = ui("token_missing"); data.ok = false; }
     // If the server kept a different alternative than what we heard first,
     // show it in the box so the next correction starts from what worked.
     if (data.used && data.used.trim() && data.used.trim() !== text) {

@@ -242,6 +242,9 @@ def local_albums_list(
     if not result["artist"]:
         return {"speech": ActionResult(msg("local_no_artist", artist=artist), ok=False),
                 "candidates": []}
+    if guard and guard.blocks_item(result["artist"]):  # who it IS, see
+        return {"speech": ActionResult(msg("blocked"), ok=False, kind=GATE),
+                "candidates": []}                      # top_tracks_list
     albums = result["albums"]
     if guard and guard.restricted:  # drop blocked albums so they can't be chosen
         albums = [a for a in albums if not is_blocked_item(a, guard.blocklist)]
@@ -256,6 +259,7 @@ def local_albums_list(
         msg("local_albums", artist=result["artist"]["title"], listing=listing),
         ok=True, kind="list")
     candidates = [
-        {"title": a["title"], "action": "play_album_id", "arg": a["id"]} for a in albums
+        {"title": a["title"], "action": "play_album_id", "arg": a["id"],
+         "listed_under": result["artist"]["title"]} for a in albums
     ]
     return {"speech": speech, "candidates": candidates}

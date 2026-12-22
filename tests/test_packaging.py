@@ -1325,3 +1325,17 @@ def test_no_step_pipes_into_a_reader_that_stops_early(path):
     assert offending == [], (
         "under pipefail these fail with 141 when the reader exits first — "
         f"read the output, then search it: {offending}")
+
+
+def test_the_documented_systemd_install_creates_what_the_unit_may_write():
+    """``ReadWritePaths=`` on a missing folder does not start at all
+    (226/NAMESPACE), and ``data/`` is not in the repository."""
+    with open(os.path.join(ROOT, "deploy", "vivavoce.service"),
+              encoding="utf-8") as f:
+        writable = re.findall(r"^ReadWritePaths=(\S+)", f.read(), re.M)
+    with open(os.path.join(ROOT, "DEPLOY.md"), encoding="utf-8") as f:
+        guide = f.read()
+    assert writable
+    for path in writable:
+        assert f"sudo mkdir -p {path}\n" in guide
+        assert guide.index(f"mkdir -p {path}") < guide.index("sudo chown -R vivavoce")

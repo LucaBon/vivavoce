@@ -109,6 +109,31 @@
   copertina disegnata, la barra di avanzamento e la coda; i comandi mandati
   all'impianto sono ancora lì, dentro un riquadro chiuso.
 
+### Fixed
+
+- **La pagina di configurazione arriva all'app.** Trovato l'impianto, il
+  browser restava attaccato alla connessione del server di configurazione e
+  ricaricava quella pagina all'infinito, una quindicina di volte al secondo.
+  Ora la pagina aspetta che risponda l'app, e si ricarica una volta sola.
+
+- **Kid-safe guarda chi suona, non solo cosa è stato chiesto.** Con «Eminem»
+  bloccato, su TIDAL e Qobuz «metti l'album The Marshall Mathers LP» partiva,
+  perché l'elenco degli album non dice di chi sono; e partivano un brano da
+  quell'album e i «brani più ascoltati di eminen», capito male. Ora
+  l'artista si controlla anche a riproduzione avviata, come già per i brani,
+  e una lista letta mentre era sbloccato resta controllata dopo.
+
+- **«blocca Eminem per favore» blocca Eminem.** In italiano, inglese e tedesco
+  la cortesia finiva nel nome, che così non corrispondeva a niente. I nomi
+  salvati male restano nella lista: vanno tolti e riaggiunti.
+
+- **Con `--api-token` la pagina torna a funzionare.** Ogni comando riceveva un
+  401. Ora la pagina chiede il token una volta per browser e lo ricorda, anche
+  per il pannello Material Skin; e il token non viene più inoltrato all'LMS.
+
+- **Il servizio systemd parte seguendo la guida.** Mancava la creazione della
+  cartella `data`, senza la quale systemd rifiuta di avviarlo.
+
 ### Internal
 
 - **La CI non fallisce più per aver trovato quello che cercava.** Il

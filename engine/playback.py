@@ -24,7 +24,7 @@ from __future__ import annotations
 import time
 from typing import Any, Dict, Optional, Tuple
 
-from matching import ActionResult, _normalize
+from matching import GATE, ActionResult, _normalize
 from messages import msg
 from player.errors import PlayerError
 from player.protocols import service_label
@@ -159,7 +159,7 @@ def undo_play(lms) -> None:
         pass
 
 
-def started(lms, confirmation: ActionResult) -> ActionResult:
+def started(lms, confirmation: ActionResult, guard=None) -> ActionResult:
     """``confirmation``, unless what was just started never began to play —
     then the service's own bad news, and the queue is taken back.
 
@@ -175,11 +175,25 @@ def started(lms, confirmation: ActionResult) -> ActionResult:
     service nobody asked anything. What covers the library is
     ``blocking_service``, which knows which service each row's audio belongs
     to because the url says so.
+
+    ``guard``: an album or an artist's row names no artist on TIDAL and Qobuz,
+    so a blocked one gets past every check made before the start. The player
+    knows who is playing, and a blocked artist discovered a moment late must
+    still not play — the same second look the song path takes.
     """
     silent, now = after_play(lms)
     if player_offline(now):
         return player_offline_result(lms)
     if not silent:
+        if guard and guard.restricted:
+            if now is UNREAD:
+                try:
+                    now = lms.now_playing_info()
+                except PlayerError:
+                    now = None
+            if guard.blocks_item(now):
+                undo_play(lms)
+                return ActionResult(msg("blocked"), ok=False, kind=GATE)
         return confirmation
     undo_play(lms)
     return ActionResult(msg("service_not_connected", service=silent),

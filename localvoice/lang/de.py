@@ -382,9 +382,10 @@ PATTERNS = {
                              r"(?:an|auf|ab|h(?:ö|oe)ren)\s*$"),
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word still routes as a play.
-    "block_add": c(r"^(?:blockiere?|sperre?)\s+(.+)$"),
+    "block_add": c(r"^(?:blockiere?|sperre?)\s+(.+?)"
+                   r"(?:,?\s+(?:bitte|danke))*\s*$"),
     "block_remove": c(r"^(?:entblockiere?|entsperre?|erlaube?"
-                      r"|gib\s+frei)\s+(.+)$"),
+                      r"|gib\s+frei)\s+(.+?)(?:,?\s+(?:bitte|danke))*\s*$"),
     "block_list": c(r"^(?:welche\s+(?:lieder|songs|titel)\s+sind\s+"
                     r"(?:gesperrt|blockiert)"
                     r"|was\s+ist\s+(?:gesperrt|blockiert)"

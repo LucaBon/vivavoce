@@ -24,6 +24,7 @@ from http.server import ThreadingHTTPServer
 
 import webguard
 from messages import DEFAULT_LANG, set_lang
+from urllib.parse import unquote
 
 # A spoken command is a few hundred bytes; the JSON routes take a body at all
 # only to carry one. 64 KB is a wide margin and turns an upload bomb into a
@@ -35,6 +36,24 @@ MAX_JSON_BYTES = 64 * 1024
 # timeout anywhere, and the thread pool is unbounded (see server.py). Thirty
 # seconds is far more than any real request here needs.
 REQUEST_TIMEOUT = 30
+
+
+#: Where the page keeps the ``--api-token`` a person typed into it (util.js).
+#: A cookie and not a header, because the Material panel is an ``<iframe>``:
+#: nothing can put a header on what a frame asks for.
+TOKEN_COOKIE = "vivavoce_token"
+
+
+def split_token_cookie(header: str):
+    """``(our token, the other cookies)`` out of a ``Cookie`` header."""
+    given, others = "", []
+    for part in (header or "").split(";"):
+        name, _, value = part.strip().partition("=")
+        if name == TOKEN_COOKIE:
+            given = unquote(value)
+        elif name:
+            others.append(part.strip())
+    return given, "; ".join(others)
 
 
 #: Sent with every page a person looks at (the app, the setup page). Another
@@ -179,20 +198,26 @@ class RequestBase:
     def _reject_untokened(self) -> bool:
         """True (and a 401 already sent) when a token is asked for and wrong.
 
-        ``Authorization: Bearer <token>``, compared in constant time. No
-        token configured means no question asked — the server is then exactly
-        as open as it has always been on a LAN.
+        ``Authorization: Bearer <token>`` from a program, the cookie from the
+        page, compared in constant time. No token configured means no question
+        asked — the server is then exactly as open as it has always been on a
+        LAN.
         """
         if not self.api_token:
             return False
         sent = self.headers.get("Authorization") or ""
         prefix = "Bearer "
-        given = sent[len(prefix):] if sent.startswith(prefix) else ""
-        if secrets.compare_digest(given.encode("utf-8", "replace"),
-                                  self.api_token.encode("utf-8")):
-            return False
+        bearer = sent[len(prefix):] if sent.startswith(prefix) else ""
+        cookie, _ = split_token_cookie(self.headers.get("Cookie") or "")
+        for given in (bearer, cookie):
+            if secrets.compare_digest(given.encode("utf-8", "replace"),
+                                      self.api_token.encode("utf-8")):
+                return False
         self._drain()
-        self._send(401, json.dumps({"ok": False, "error": "unauthorized"}))
+        # The header tells our refusal from the music server's own 401, which
+        # arrives through the same proxy and wants a different password.
+        self._send(401, json.dumps({"ok": False, "error": "unauthorized"}),
+                   headers=(("X-Vivavoce-Token", "required"),))
         return True
 
     def _reject_bad_host(self) -> bool:

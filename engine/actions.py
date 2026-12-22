@@ -206,20 +206,22 @@ def _play_from_album(
                 return ActionResult(msg("no_track_found", title=title),
                                     ok=False)
             getattr(lms, f"{mode}_url")(url)
-            return ActionResult(
+            done = ActionResult(
                 msg("playing_track_from_album" + suffix, title=track["title"], album=album_name),
                 ok=True, terms=[track["title"], album_name],
             )
+            return started(lms, done, guard) if mode == "play" else done
         # title not found in that album -> act on the whole album instead
         getattr(lms, f"{mode}_browse_item")(result["album"]["id"])
-        return ActionResult(
+        done = ActionResult(
             msg("track_not_in_album" + suffix, title=title, album=album_name),
             ok=True, terms=[title, album_name],
         )
-    getattr(lms, f"{mode}_browse_item")(result["album"]["id"])
-    return ActionResult(
-        msg("playing_album" + suffix, album=album_name), ok=True, terms=[album_name]
-    )
+    else:
+        getattr(lms, f"{mode}_browse_item")(result["album"]["id"])
+        done = ActionResult(msg("playing_album" + suffix, album=album_name),
+                            ok=True, terms=[album_name])
+    return started(lms, done, guard) if mode == "play" else done
 
 
 def play_album(lms, album: Optional[str], *, guard: Optional[Guard] = None) -> ActionResult:
@@ -242,7 +244,7 @@ def play_album(lms, album: Optional[str], *, guard: Optional[Guard] = None) -> A
         return unreachable()
     name = item["title"] or album
     return started(lms, ActionResult(msg("playing_album", album=name),
-                                     ok=True, terms=[name]))
+                                     ok=True, terms=[name]), guard)
 
 
 def play_artist(lms, artist: Optional[str], *, guard: Optional[Guard] = None) -> ActionResult:
@@ -267,11 +269,15 @@ def play_artist(lms, artist: Optional[str], *, guard: Optional[Guard] = None) ->
         tracks = lms.artist_tracks(item)
         if not tracks:
             return ActionResult(msg("artist_unplayable", artist=artist), ok=False)
+        if guard and guard.restricted:
+            tracks = [t for t in tracks if not guard.blocks_item(t)]
+            if not tracks:
+                return ActionResult(msg("blocked"), ok=False, kind=GATE)
         lms.play_tracks(tracks)
     except PlayerError:
         return unreachable()
     return started(lms, ActionResult(msg("playing_artist", artist=artist),
-                                     ok=True, terms=[artist]))
+                                     ok=True, terms=[artist]), guard)
 
 
 def play_playlist(lms, name: Optional[str], *, guard: Optional[Guard] = None) -> ActionResult:
@@ -293,7 +299,7 @@ def play_playlist(lms, name: Optional[str], *, guard: Optional[Guard] = None) ->
     except PlayerError:
         return unreachable()
     return started(lms, ActionResult(msg("playing_playlist", name=name),
-                                     ok=True, terms=[name]))
+                                     ok=True, terms=[name]), guard)
 
 
 # -- favorites & radio (core LMS feature, not a plugin) --------------------

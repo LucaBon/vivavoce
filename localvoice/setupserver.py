@@ -33,17 +33,14 @@ from player.errors import PlayerError
 from player.registry import BACKENDS, get as get_backend
 from setuppage import LMS_DOWN, NO_LMS, NO_PLAYER, setup_page
 
-#: How often the background probe re-checks, in seconds. Fast enough that
-#: switching a player on feels like it did something, slow enough that an LMS
-#: which is simply off is not dialled at a rate anyone would call polling.
+#: Seconds between background probes: switching a player on feels like it did
+#: something, and an LMS that is simply off is not hammered.
 PROBE_INTERVAL = 3.0
 
 #: How often the network is searched from scratch, in seconds. An order of
 #: magnitude slower than PROBE_INTERVAL, and deliberately: probing a known
-#: address is one short-lived connection, while discovery is a UDP broadcast
-#: followed — inside Docker, always — by a unicast sweep of every subnet the
-#: machine can see. Running that every few seconds would make the setup page
-#: the noisiest thing on the LAN.
+#: address is one short connection, while discovery is a UDP broadcast and —
+#: inside Docker, always — a unicast sweep of every subnet in sight.
 DISCOVER_INTERVAL = 30.0
 
 #: Ceiling of the wait after failed searches: it doubles each time (30 s, 1,
@@ -298,6 +295,9 @@ def make_setup_handler(resolution: _Resolution, allowed_hosts=None,
 
     class SetupHandler(RequestBase, BaseHTTPRequestHandler):
         host_policy = webguard.HostPolicy(allowed_hosts)
+        # One request per connection: a kept-alive one outlives this server
+        # and would go on answering "/" with this page, for ever.
+        protocol_version = "HTTP/1.0"
 
         def do_GET(self):
             if self._reject_bad_host():

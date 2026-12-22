@@ -137,6 +137,8 @@ export const UI_EN = {
   mic_error: (e) => "Microphone: " + micWhy(MIC_WHY_EN, e),
   cmd_timeout: "No answer from the server. Is it still running?",
   still_working: "Still working on the previous command\u2026",
+  token_ask: "This server asks for a token (--api-token). Type it here:",
+  token_missing: "This server needs its token: try the command again and type it.",
   asr_working: "Transcribing…",
   asr_failed: "Local recognition failed: using the browser's.",
   asr_fallback: "The browser's speech service is not answering: listening locally…",

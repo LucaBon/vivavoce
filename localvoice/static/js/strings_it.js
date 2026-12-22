@@ -46,6 +46,8 @@ export const UI_IT = {
   mic_error: (e) => "Microfono: " + micWhy(MIC_WHY_IT, e),
   cmd_timeout: "Nessuna risposta dal server. \u00c8 ancora acceso?",
   still_working: "Sto ancora eseguendo il comando precedente\u2026",
+  token_ask: "Questo server chiede un token (--api-token). Scrivilo qui:",
+  token_missing: "Serve il token di questo server: riprova il comando e scrivilo.",
   asr_working: "Trascrivo…",
   asr_failed: "Riconoscimento locale non riuscito: uso quello del browser.",
   asr_fallback: "Il servizio vocale del browser non risponde: uso il riconoscimento locale…",

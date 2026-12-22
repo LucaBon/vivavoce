@@ -547,10 +547,12 @@ uv run python localvoice/server.py       # "Parola chiave lato server attiva"
   Administrator**). `tools/uninstall_autostart.ps1` removes it.
 - **Linux** (Raspberry Pi / mini-PC): `deploy/vivavoce.service` (systemd). The unit
   runs as its own unprivileged user with the filesystem read-only except the data
-  directory, so there is one step before the usual two:
+  directory, so there is one step before the usual two (the `data` folder has to
+  exist beforehand: without it systemd refuses to start the unit, `226/NAMESPACE`):
 
   ```bash
   sudo useradd --system --home /opt/vivavoce --shell /usr/sbin/nologin vivavoce
+  sudo mkdir -p /opt/vivavoce/data
   sudo chown -R vivavoce:vivavoce /opt/vivavoce
   sudo cp deploy/vivavoce.service /etc/systemd/system/
   sudo systemctl daemon-reload && sudo systemctl enable --now vivavoce
@@ -604,8 +606,10 @@ preserve the client address, say — two flags, and use both:
 ```
 
 `--api-token` is asked for on `/api/v1` and on the proxy to the music server,
-as `Authorization: Bearer <token>`, compared in constant time. It is not a
-login for the page: the page is still the page, and a token in front of the
+as `Authorization: Bearer <token>`, compared in constant time. The page asks for
+it once per browser, at the first command or the first time Material Skin is
+opened, and remembers it. It is not a login for the page: anyone can still open
+it, and the now-playing panel and its buttons answer without a token, and a token in front of the
 two machine-facing surfaces is the difference between "a scanner can play
 music" and "a scanner can install LMS plugins". A reverse proxy that requires
 its own authentication in front of everything is better than either.

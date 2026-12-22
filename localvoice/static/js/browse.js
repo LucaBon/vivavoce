@@ -10,7 +10,8 @@
 // application, and every visit to the page should not pay for it. Closing
 // keeps the src, so re-opening lands back where the user was.
 
-import { $ } from "./util.js";
+import { $, tokenRefused, withToken } from "./util.js";
+import { ui } from "./i18n.js";
 
 let path = "";       // where to point the frame; "" = no panel, plain link
 let loaded = false;  // the frame has been given its src
@@ -36,11 +37,21 @@ export function close() {
   if (wasOpen) ($("material").offsetParent ? $("material") : $("text")).focus();
 }
 
+// With an --api-token the frame would only show the refusal, so the question
+// is asked out here first. Without one there is nothing to ask.
+async function allowed() {
+  if (loaded) return true;
+  try {
+    return !tokenRefused(await withToken(() => fetch(path), ui("token_ask")));
+  } catch (e) { return true; }  // unreachable: the frame says so itself
+}
+
 export function initBrowse() {
   path = (window.VIVAVOCE_CFG || {}).browse || "";
   if (!path) return;
-  $("material").addEventListener("click", (e) => {
+  $("material").addEventListener("click", async (e) => {
     e.preventDefault();
+    if (window.VIVAVOCE_CFG.token && !(await allowed())) return;
     open();
     // A history entry, so the phone's Back button closes the panel rather
     // than leaving the app — which is what "back" means from in here.

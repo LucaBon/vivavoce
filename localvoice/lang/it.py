@@ -14,7 +14,7 @@ from .numbers_it import (  # noqa: F401
 
 CODE = "it"
 # The closed word lists these patterns are built from.
-from .words_it import _LOCAL  # noqa: F401
+from .words_it import _BLOCK_END, _LOCAL  # noqa: F401
 
 # One entry per routing step; the handle() flow is identical across languages.
 # ``service`` is a template expanded per streaming service name.
@@ -149,8 +149,10 @@ PATTERNS = {
     "generic_play": c(r"(?:riproduci|metti|suona|fai partire|voglio ascoltare)\s+(.+)$"),
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word ("metti Block Rockin' Beats") still routes as a play.
-    "block_add": c(r"^blocca\s+(.+)$"),
-    "block_remove": c(r"^sblocca\s+(.+)$"),
+    # The politeness is not part of the name: «blocca Eminem per favore» stored
+    # "Eminem per favore", which matches no song, and said it was done.
+    "block_add": c(r"^blocca\s+(.+?)" + _BLOCK_END),
+    "block_remove": c(r"^sblocca\s+(.+?)" + _BLOCK_END),
     "block_list": c(r"^(?:(?:quali|che)\s+(?:brani|canzoni)\s+sono\s+bloccat|"
                     r"cosa\s+(?:è|e)\s+bloccat|lista\s+(?:dei\s+)?bloccat)"),
 }
