@@ -14,7 +14,13 @@ from .numbers_en import (  # noqa: F401
 
 CODE = "en"
 # The closed word lists these patterns are built from.
-from .words_en import _LOCAL  # noqa: F401
+from .words_en import _LOCAL, COURTESY  # noqa: F401
+
+# A volume verb after one of these is a title: "play Pump Up the Volume". The
+# bare "put" is not here — "put the volume up" is the command.
+_NAMED = (r"^(?!.*\b(?:play|start|listen\s+to|put\s+on)\b)"
+          r"(?!.*\bput\s.*\son\s*$)")
+_SOUND = r"(?:volume|music|sound|radio|stereo)"
 
 PATTERNS = {
     # ``put`` alone (not just "put on") so the suffix form "put X on" is
@@ -27,10 +33,14 @@ PATTERNS = {
     "resume": c(r"\b(resume|continue|unpause|keep\s+going)\b"),
     "next": c(r"\b(next|skip|forward)\b"),
     "prev": c(r"\b(previous|go\s+back|back)\b"),
-    "vol_up": c(r"(?:turn|put|pump|crank)?\s*up.{0,12}volume|volume\s+up"
-                r"|(?:raise|increase)\s.{0,8}volume"),
-    "vol_down": c(r"(?:turn|put)?\s*down.{0,12}volume|volume\s+down"
-                  r"|(?:lower|decrease|reduce)\s.{0,8}volume"),
+    "vol_up": c(rf"{_NAMED}.*(?:\bup\b.{{0,12}}\bvolume|\bvolume\s+up\b"
+                rf"|\b(?:turn|crank)\s+(?:up\s+(?:the\s+)?{_SOUND}"
+                rf"|(?:the\s+)?{_SOUND}\s+up)\b"
+                rf"|\b(?:raise|increase)\s.{{0,8}}\b{_SOUND}\b)"),
+    "vol_down": c(rf"{_NAMED}.*(?:\bdown\b.{{0,12}}\bvolume|\bvolume\s+down\b"
+                  rf"|\bturn\s+(?:down\s+(?:the\s+)?{_SOUND}"
+                  rf"|(?:the\s+)?{_SOUND}\s+down)\b"
+                  rf"|\b(?:lower|decrease|reduce)\s.{{0,8}}\b{_SOUND}\b)"),
     # Loose forms that name no control: gated on is_play in the router, so a
     # title containing them still plays (see the Italian pack).
     "vol_up_loose": c(r"turn\s+it\s+up|louder"),
@@ -91,30 +101,31 @@ PATTERNS = {
     "no": c(r"^(?:no|nope|no\s+thanks|never\s+mind|forget\s+it)\s*$"),
     # The play verb stays inside the capture — see it.py for why.
     "local_prefix": c(rf"{_LOCAL}\s+(.+)$"),
-    "local_suffix": c(rf"((?:play|put\s+on|start)\s+.+?)\s+{_LOCAL}\s*$"),
+    "local_suffix": c(rf"(\b(?:play|put\s+on|start)\s+.+?)\s+{_LOCAL}\s*$"),
     # ``\b`` in front — see it.py.
     "service": r"\b(?:from {s}|on {s}|with {s})\s+(.+)$",
     # "play X on Qobuz" — see it.py for why the suffix form exists at all.
     # ``put`` stands without its particle here, and only here: "put Dark Side
     # on Spotify" splits the two words the ``service`` form keeps together.
-    "service_suffix": r"((?:play|put|start|listen\s+to)\s+.+?)\s+"
+    "service_suffix": r"(\b(?:play|put|start|listen\s+to)\s+.+?)\s+"
                       r"(?:from|on|with) {s}\s*$",
     "albums_list": c(r"(?:which|what).{0,12}albums?.{0,16}(?:by|of|from)\s+(.+)$"),
     "toptracks": c(r"(?:top\s+tracks|best\s+(?:songs|tracks)|most\s+(?:played|listened)"
                    r"|which\s+songs).*?(?:by|of|from)\s+(.+)$"),
     "name_pick": c(r"(?:(?:i\s+want\s+to\s+(?:hear|listen\s+to)|play|choose"
                    r"|pick|put\s+on|start)\s+)?(.+)$"),
-    "album": c(r"(?:play|put\s+on|start)\s+(?:the\s+)?album\s+(.+)$"),
-    "playlist": c(r"(?:play|put\s+on|start)\s+(?:the\s+)?playlist\s+(.+)$"),
+    "album": c(r"\b(?:play|put\s+on|start)\s+(?:the\s+)?album\s+(.+)$"),
+    "playlist": c(r"\b(?:play|put\s+on|start)\s+(?:the\s+)?playlist\s+(.+)$"),
     # Only "by" for songs/tracks: "songs of/from" collide with real titles
     # ("Songs from the Wood", "Songs of Innocence").
     # The quantifier is open — see it.py for what one missing partitive costs.
-    "artist": c(r"(?:play|put\s+on|start)\s+"
+    "artist": c(r"\b(?:play|put\s+on|start)\s+"
                 r"(?:(?:some\s+|the\s+)?music\s+(?:by|of|from)|something\s+by"
                 r"|the\s+artist"
                 r"|(?:all\s+)?(?:the\s+|some\s+|a\s+few\s+)?"
                 r"(?:songs?|tracks?)\s+by)\s+(.+)$"),
-    "generic_play": c(r"(?:play|put\s+on|start|listen\s+to"
+    # ``\b``: "play" is also the end of "replay".
+    "generic_play": c(r"\b(?:play|put\s+on|start|listen\s+to"
                       r"|i\s+want\s+to\s+(?:hear|listen\s+to))\s+(.+)$"),
     # Suffix form: "put Dark Side of the Moon on"
     "generic_play_suffix": c(r"^put\s+(.+?)\s+on\s*$"),

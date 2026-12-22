@@ -42,13 +42,13 @@ def test_pack_honors_the_contract(code):
     # («due ore e mezza», «two hours and ten minutes»); a spec this list does
     # not hold is read by ``_parse_minutes`` as a fixed number of minutes and
     # would come back as the string itself.
-    specs = ("hours", "minutes", "hours_half", "hours_minutes")
+    specs = ("hours", "minutes", "seconds", "hours_half", "hours_minutes")
     for pattern, spec in pack.DURATIONS:
         assert isinstance(pattern, re.Pattern)
         assert spec in specs or isinstance(spec, int)
         if spec == "hours_minutes":
             assert pattern.groups == 2, f"{code}: {spec} needs two groups"
-        elif spec in ("hours", "minutes", "hours_half"):
+        elif spec in ("hours", "minutes", "seconds", "hours_half"):
             assert pattern.groups == 1, f"{code}: {spec} needs one group"
     # DURATION_TAIL: alternations, not compiled patterns — ``parsing.py``
     # merges them across every pack into one, the way it merges the word

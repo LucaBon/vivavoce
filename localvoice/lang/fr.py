@@ -53,7 +53,7 @@ CODE = "fr"
 from .words_fr import (  # noqa: F401
     AP, DEV, _A, _ACCLASS, _ADV, _C_DOWN, _C_UP, _DE, _END, _L, _LEAD, _LOCAL,
     _MOI, _NEG, _PAS, _PLAY, _POLITE, _TAIL, _V_DOWN, _V_OFF, _V_ON, _V_UP,
-    acc)
+    COURTESY, acc)
 
 # An explicit source in front of the verb («sur Tidal mets Time», «de Qobuz
 # joue Time»), so the anchor above does not cost the one phrase shape that
@@ -269,7 +269,7 @@ PATTERNS = {
     # -- explicit sources ----------------------------------------------------
     # The play verb stays inside the capture — see it.py for why.
     "local_prefix": c(rf"{_LOCAL}\s+(.+?){_END}"),
-    "local_suffix": c(rf"((?:{_PLAY})\s*{_MOI}\s+.+?)\s+{_LOCAL}{_END}"),
+    "local_suffix": c(rf"(\b(?:{_PLAY})\s*{_MOI}\s+.+?)\s+{_LOCAL}{_END}"),
     # ``\b`` in front — see it.py.
     "service": (r"\b(?:sur {s}|depuis {s}|avec {s}|via {s}|de {s})\s+"
                 r"(.+)$"),
@@ -280,7 +280,7 @@ PATTERNS = {
     # stay. Written with a plain `$` rather than ``_END``: this template is
     # expanded with ``.format`` and every brace in it would have to survive
     # that, which is also why ``service`` above is not built from the helpers.
-    "service_suffix": (r"((?:mets|met|joue|passe|lance|remets)\s+.+?)\s+"
+    "service_suffix": (r"(\b(?:mets|met|joue|passe|lance|remets)\s+.+?)\s+"
                        r"(?:sur|depuis|avec|via) {s}\s*$"),
 
     # -- lists ---------------------------------------------------------------
@@ -294,8 +294,8 @@ PATTERNS = {
     "name_pick": c(rf"(?:(?:{_PLAY})\s*{_MOI}\s+)?(.+?){_END}"),
 
     # -- the named-thing steps -----------------------------------------------
-    "album": c(rf"(?:{_PLAY})\s*{_MOI}\s+(?:{_L})?(?:album|disque)\s+(.+?){_END}"),
-    "playlist": c(rf"(?:{_PLAY})\s*{_MOI}\s+(?:{_L})?"
+    "album": c(rf"\b(?:{_PLAY})\s*{_MOI}\s+(?:{_L})?(?:album|disque)\s+(.+?){_END}"),
+    "playlist": c(rf"\b(?:{_PLAY})\s*{_MOI}\s+(?:{_L})?"
                   rf"(?:playlist|liste\s+de\s+lecture)\s+(.+?){_END}"),
     # A word that says a person is coming has to introduce the artist — never
     # a bare «de», which half the French titles in a library contain («Le
@@ -307,7 +307,7 @@ PATTERNS = {
     # way to say this, and «les chansons de X» the marked one. The partitive
     # also introduces the noun itself — «mets de la musique de X» — which _L,
     # being the definite article alone, could not read.
-    "artist": c(rf"(?:{_PLAY})\s*{_MOI}\s+"
+    "artist": c(rf"\b(?:{_PLAY})\s*{_MOI}\s+"
                 rf"(?:(?:de\s+la\s+|{_L})?musique\s+{_DE}"
                 rf"|(?:quelque\s+chose|tout|un\s+peu)\s+{_DE}"
                 rf"|(?:tous?\s+les\s+|toutes\s+les\s+|les\s+|des\s+"

@@ -159,11 +159,14 @@ MESSAGES = {
     "previous_track": "Tema anterior.",
     "volume_up": "Subo el volumen.",
     "volume_down": "Bajo el volumen.",
+    "volume_set": "Volumen al {level}.",
+    "volume_range": "El volumen va de 0 a 100.",
     "ask_sleep":
         "No he entendido dentro de cuántos minutos apagar. "
         "¿Puedes repetirlo?",
     "sleep_set": "Vale, apago dentro de {minutes} minutos.",
     "sleep_set_one": "Vale, apago dentro de un minuto.",
+    "sleep_set_seconds": "Vale, apago dentro de {seconds} segundos.",
     "sleep_too_long":
         "Es demasiado: como mucho puedo apagar dentro de {max} minutos.",
     "sleep_cancelled": "Temporizador cancelado.",

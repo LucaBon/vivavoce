@@ -56,8 +56,7 @@ FILLERS = {"query": "Zzq Marker", "artist": "Zzq Marker",
 # the problem it was written for.
 STILL_UNPARSED = {
     "it": ["che brano è questo", "quali album hai di Zzq Marker",
-           "quali album ci sono di Zzq Marker", "che canzoni di Zzq Marker",
-           "vorrei ascoltare Zzq Marker", "cosa suona"],
+           "quali album ci sono di Zzq Marker", "che canzoni di Zzq Marker"],
     "en": ["which tracks by Zzq Marker"],
 }
 

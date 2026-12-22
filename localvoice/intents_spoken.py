@@ -19,28 +19,12 @@ included (a search for it, as any other title).
 
 from __future__ import annotations
 
-import re
-
 import actions
 from conversation import cannot
 from messages import msg
-from parsing import _minutes_of
 from player.book_position import LENGTH_TOLERANCE, chapter_name
 from player.errors import PlayerError
-
-#: «mezzo minuto», "half a minute", «eine halbe Minute», «une demi-minute»,
-#: «medio minuto»: thirty seconds. Half a *second* is not a jump anybody
-#: means, and is asked again rather than read as thirty.
-_HALF = ("mezzo", "mezza", "half", "halbe", "demi", "medio", "media")
-#: «un paio di», "a couple of", «un par de», «ein paar»: two.
-_PAIR = ("paio", "couple", "par", "paar")
-#: The words that join the parts of a spoken number — «treinta y cinco»,
-#: «vingt et un», "a couple of" — and add nothing to it. Dropped anywhere.
-_CONJUNCTIONS = ("e", "y", "und", "et", "and", "of", "di", "de")
-#: Articles, which are ALSO the word for one: «un minuto» is a minute, but in
-#: «vingt et une» the «une» is the one of twenty-one. So they are dropped only
-#: in front of an amount — never after a conjunction, where they count.
-_ARTICLES = ("a", "an", "un", "uno", "una", "une", "ein", "eine", "einen")
+from spans import seek_seconds, span_seconds  # noqa: F401  (seek_seconds: re-export)
 
 #: How many books a spoken title is weighed against. The catalogue's own
 #: ranking is only the tiebreaker: see :meth:`SpokenIntents._play_book`.
@@ -49,78 +33,6 @@ BOOK_CANDIDATES = 5
 #: The spoken chapter moves, as ``(pattern key, step)``: 0 asks, ±1 moves.
 _CHAPTER_STEPS = (("chapter_which", 0), ("chapter_next", 1),
                   ("chapter_prev", -1))
-
-
-def _number(words):
-    """Words -> int by the merged number tables, or None.
-
-    The longest run of words that the tables know as one entry is read
-    first, because French multiplies where the others add: «quatre-vingt-dix»
-    is ninety, and summed a part at a time it was thirty-four. What is left
-    after the longest entries is added up — «forty five», «quarante-cinq»,
-    «treinta y un» — which is how all five languages say the rest.
-    """
-    total, i = 0, 0
-    while i < len(words):
-        for j in range(len(words), i, -1):
-            span = words[i:j]
-            value = next((v for v in (_minutes_of(" ".join(span)),
-                                      _minutes_of("-".join(span)))
-                          if v is not None), None)
-            if value is not None:
-                total += value
-                i = j
-                break
-        else:
-            if words[i] in _CONJUNCTIONS and 0 < i < len(words) - 1:
-                i += 1  # «vingt ET une»: joins, adds nothing
-                continue
-            return None
-    return total
-
-
-def _count(words):
-    """A spoken amount of one or more words -> int, or None when any word of
-    it is not part of a number."""
-    if any(w in _PAIR for w in words):
-        rest = [w for w in words if w not in _PAIR]
-        ok = all(w in _CONJUNCTIONS or w in _ARTICLES for w in rest)
-        return 2 if ok else None
-    return _number(words) if words else None
-
-
-def seek_seconds(amount: str, unit: str, plus: str = ""):
-    """``(amount, unit)`` as said -> seconds, or ``None`` when the amount is
-    not a number anybody could have meant. ``plus`` is the «e mezzo» / "and
-    a half" that may follow the unit: half of one more of it.
-
-    A half inside the amount is the same thing said before the unit — "one
-    and a half minutes", «zweieinhalb» aside — and a half on its own («mezzo
-    minuto», "half a minute») is thirty seconds. Half of a second is not a
-    jump anybody means, and is asked again.
-    """
-    words = [w for w in re.split(r"[\s-]+", (amount or "").strip().lower()) if w]
-    minutes = (unit or "").lower().startswith("min")
-    half = next((i for i, w in enumerate(words) if w in _HALF), None)
-    if half is not None:
-        if not minutes or plus or any(w not in _ARTICLES for w in words[half + 1:]):
-            return None
-        whole = words[:half]
-        while whole and whole[-1] in _CONJUNCTIONS + _ARTICLES:
-            whole = whole[:-1]  # "one AND A half"
-        if not whole or all(w in _ARTICLES for w in whole):
-            return 30
-        n = _count(whole)
-        return n * 60 + 30 if n else None
-    n = _count(words)
-    if not n:
-        return None
-    seconds = n * 60 if minutes else n
-    if plus:
-        if not minutes:
-            return None
-        seconds += 30
-    return seconds
 
 
 class SpokenIntents:
@@ -144,8 +56,7 @@ class SpokenIntents:
             for key, sign in (("seek_back", -1), ("seek_fwd", 1)):
                 m = P[key].match(t)
                 if m:
-                    seconds = seek_seconds(m.group("n"), m.group("unit"),
-                                           m.group("plus"))
+                    seconds = span_seconds(m.group("span"))
                     if seconds is None:
                         return actions.ActionResult(msg("ask_seek"), ok=False)
                     return (self._unable("seek", say="no_seek")
