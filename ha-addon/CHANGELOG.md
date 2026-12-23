@@ -11,6 +11,61 @@ versioni [SemVer](https://semver.org/lang/it/). La versione dell'app coincide
 sempre con quella del progetto: l'immagine viene compilata dal tag
 `v<versione>`, non da un branch.
 
+## [0.9.0] - 2026-12-23
+
+### Aggiunto
+
+- **Un audiolibro riparte da dove era rimasto.** «metti l'audiolibro X» e
+  «riprendi il libro X» leggono il punto d'ascolto di Audiobookshelf, e mentre
+  il libro suona Vivavoce ve lo salva ogni mezzo minuto: da lì riparte anche
+  l'app sul telefono. Su LMS un libro in un file unico parte invece
+  dall'inizio, e la risposta lo dice.
+
+- **Un audiolibro si attraversa per capitoli.** «capitolo successivo»,
+  «capitolo precedente» e «a che capitolo sono», nelle cinque lingue. Il
+  riquadro «In riproduzione» mostra titolo, autore, capitolo e copertina.
+
+### Modificato
+
+- **La pagina si legge meglio**, anche con il telefono in orizzontale e senza
+  mouse. Le impostazioni sono divise in Ascolto, Musica, Risposta e Pro.
+
+- **«in camera» con due camere chiede quale**, invece di suonare nella prima
+  dell'elenco. Vale anche per il campo `room` dell'API.
+
+### Corretto
+
+- **Molte frasi di tutti i giorni ora sono capite:** «metti la prossima
+  canzone», «smetti di suonare», «cosa suona adesso», «metti il volume a 30»,
+  «vorrei ascoltare …», «vai avanti di 1 minuto e 30 secondi», «stop tra un
+  quarto d'ora», e i comandi che finiscono con «grazie» o «per favore». Il
+  blueprint passa anche «vorrei ascoltare X» e «cosa suona»: chi lo usa deve
+  reimportarlo.
+
+- **Kid-safe guarda chi suona, non solo cosa è stato chiesto.** Un album o un
+  brano di un artista bloccato partiva se la frase non lo nominava. E «blocca
+  Eminem per favore» ora blocca Eminem: i nomi salvati male vanno tolti e
+  riaggiunti.
+
+- **Un impianto bloccato non fa più aspettare 10 secondi a ogni frase**, e un
+  artista con molti brani non dà più un falso «non riesco a contattare
+  l'impianto».
+
+- **«avanti» non esclude più per un giorno un servizio che funziona.**
+
+- **Nessun comando perso o eseguito due volte.** Una frase detta mentre il
+  comando precedente è in corso resta nella casella.
+
+- **`cert_hosts` vale anche dopo il primo avvio.** Basta riavviare l'app: non
+  serve più cancellare il certificato.
+
+- **Attivare una chiave Pro nuova non viene più annullato** dal controllo
+  periodico della vecchia.
+
+- **La pagina di configurazione passa all'app** appena trova l'impianto,
+  invece di ricaricarsi all'infinito. E la ricerca dell'impianto non riempie
+  più la rete di pacchetti.
+
 ## [0.8.0] - 2026-09-23
 
 ### Aggiunto

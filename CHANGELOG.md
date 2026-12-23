@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — December 2026
 
 ### New
 
@@ -230,6 +230,18 @@
 
 - **`docker stop` ferma il container subito.** Il server ignorava il segnale di
   arresto e veniva chiuso con la forza dopo 10 secondi.
+
+- **Il microfono funziona anche con Edge.** Su alcuni PC il riconoscimento
+  vocale di Edge risponde sempre con un errore di rete. Se il server sa
+  trascrivere, la pagina passa da sola al riconoscimento locale, e l'ascolto
+  continuo passa alla parola chiave sul server; altrimenti consiglia Chrome.
+  Il riconoscimento locale ora si ferma quando smetti di parlare, invece di
+  registrare per 30 secondi. `docker-compose.yml` installa entrambi i motori.
+
+- **La ricerca dell'impianto non riempie più la rete di pacchetti.** Senza
+  risposta provava circa 65.000 indirizzi, di continuo. Ora cerca le sottoreti
+  dei router di casa, e dopo ogni ricerca fallita aspetta di più, fino a 10
+  minuti. `VIVAVOCE_DISCOVERY_FULL=1` riporta la ricerca completa.
 
 ### Internal
 
