@@ -25,6 +25,10 @@ sempre con quella del progetto: l'immagine viene compilata dal tag
   risponde o non riesce a salvarla, resta su quel dispositivo, e la pagina
   dice quale frase vale lì e quale nel resto della casa.
 
+- **L'ascolto sul server dice quando non può sentire.** Se la parola chiave
+  non è nel suo vocabolario, anche se scelta prima di attivare Pro, o se il
+  modello non si carica, la pagina lo spiega invece di sembrare in ascolto.
+
 ## [0.9.0] - 2026-12-23
 
 ### Aggiunto

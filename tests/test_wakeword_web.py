@@ -157,6 +157,41 @@ def test_wakeword_chunk_engine_failure_answers_200(live_server, capsys):
     assert "onnx blew up" in capsys.readouterr().err
 
 
+def test_a_model_that_does_not_load_is_an_answer(live_server, capsys):
+    # Loading happens on the first chunk, outside what was guarded: the
+    # connection dropped with no reply, and the page blamed the network.
+    class Broken(FakeSessions):
+        def get_or_create(self, client_id):
+            raise Exception("Failed to create a model: /srv/data/vosk-models")
+    srv = live_server(wakeword_sessions=Broken())
+    resp = srv.post("/wakeword/chunk?client=phone", PCM_CHUNK)
+    assert resp.status == 200
+    assert resp.json() == {"ok": False, "error": "wake_model_failed"}
+    assert "/srv/data" in capsys.readouterr().err
+
+
+def test_a_chunk_names_the_words_the_engine_cannot_hear(live_server):
+    # Saved while the house had no Pro, so never checked: the first moment the
+    # engine runs is the last one to say so.
+    class Unhearing(FakeSessions):
+        words = ["zorblax"]
+
+        def get_or_create(self, client_id):
+            detector = super().get_or_create(client_id)
+            detector.phrase = "ciao zorblax"
+            return detector
+
+        def unheard_words(self, phrase):
+            return [w for w in phrase.split() if w in self.words]
+    sessions = Unhearing()
+    srv = live_server(wakeword_sessions=sessions)
+    answer = srv.post("/wakeword/chunk?client=phone", PCM_CHUNK).json()
+    assert answer["ok"] is True and answer["unheard"] == ["zorblax"]
+    sessions.words = []
+    assert "unheard" not in srv.post("/wakeword/chunk?client=phone",
+                                     PCM_CHUNK).json()
+
+
 def test_wakeword_chunk_defaults_client_id(live_server):
     sessions = FakeSessions()
     srv = live_server(wakeword_sessions=sessions)

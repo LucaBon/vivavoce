@@ -24,6 +24,9 @@ class PhraseSessions(FakeSessions):
             raise self.check_error
         return [w for w in phrase.split() if w in self.unknown]
 
+    def unheard_words(self, phrase):
+        return [w for w in phrase.split() if w in self.unknown]
+
     def set_phrase(self, phrase):
         self.phrase = phrase
 
@@ -139,3 +142,20 @@ def test_the_status_line_names_the_phrase_the_server_is_listening_for(
     page.wait_for_function(says, arg="buongiorno casa", timeout=5000)
     assert _text(page, "#wwlabel_srv") == "buongiorno casa"
     assert page.input_value("#wakeword") == "zorblax"
+
+
+def test_a_phrase_the_server_cannot_hear_is_never_shown_as_listened_for(
+        page_with_fake_mic, web, tmp_path):
+    # Saved before Pro was activated, when nothing checked it.
+    page = page_with_fake_mic
+    sessions = PhraseSessions("zorblax", unknown=["zorblax"])
+    _store, srv = _serve(web, tmp_path, sessions, chosen="zorblax")
+    _start_server_wake(page, srv)
+    says = """w => document.getElementById('status').textContent.includes(w)"""
+    page.wait_for_function(says, arg="non ha la pronuncia", timeout=5000)
+    page.evaluate("window.vivavoce.setLmsDown(true); window.vivavoce.setLmsDown(false)")
+    assert "non ha la pronuncia" in _text(page, "#status")
+
+    # Choosing a real one is enough: nobody has to tap the mic again.
+    sessions.set_phrase("buongiorno casa")
+    page.wait_for_function(says, arg="di' «buongiorno casa", timeout=5000)

@@ -655,6 +655,16 @@ def test_a_server_that_will_never_listen_ends_it_and_says_why(
     assert page.evaluate("window.__chunks") == asked
 
 
+def test_a_model_that_does_not_load_ends_it_and_says_why(page_with_fake_mic, web):
+    # Not "the server is not answering, it resumes by itself": it would not,
+    # and every retry would load the same broken model again.
+    page = page_with_fake_mic
+    _streaming(page, web)
+    page.evaluate("window.__chunk = { ok: false, error: 'wake_model_failed' }")
+    page.wait_for_function(_status_says, arg="modello", timeout=5000)
+    assert not page.evaluate(_LISTENING)
+
+
 def test_a_trigger_that_arrives_after_the_stop_opens_nothing(
         page_with_fake_mic, web):
     page = page_with_fake_mic
