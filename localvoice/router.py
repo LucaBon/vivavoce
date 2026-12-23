@@ -326,6 +326,11 @@ class Router(ConversationState, IntentTable, SpokenIntents, TransportIntents,
                             msg("room_needs_pro",
                                 room=target.get("name") or ""),
                             ok=False, kind=actions.GATE)
+                    if target.get("among"):  # several rooms by that name: ask
+                        return actions.ActionResult(
+                            msg("room_ambiguous",
+                                rooms=", ".join(target["among"])),
+                            ok=False, kind=actions.GATE)
                     t = stripped
                 else:
                     # The words name a record we own. Play it, here, on the

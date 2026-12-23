@@ -270,6 +270,10 @@ MESSAGES = {
         "Dímelo sin la habitación y lo hago aquí.",
     # See the Italian catalog for why an unresolved room refuses instead of
     # falling back to the default player.
+    # {rooms}: the players a spoken room could be, by their full names.
+    "room_ambiguous":
+        "¿Cuál: {rooms}? "
+        "Repite la orden con el nombre completo de la habitación.",
     "room_unknown":
         "No tengo ningún reproductor que se llame {room}, o no está "
         "conectado. Revisa los nombres de los reproductores.",

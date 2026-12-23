@@ -242,6 +242,10 @@ MESSAGES = {
         "Say it without the room and I'll do it here.",
     # See the Italian catalog for why an unresolved room refuses instead of
     # falling back to the default player.
+    # {rooms}: the players a spoken room could be, by their full names.
+    "room_ambiguous":
+        "Which one: {rooms}? "
+        "Say it again with the full name of the room.",
     "room_unknown":
         "I haven't got a player called {room}, or it isn't connected. "
         "Check the player names.",

@@ -263,6 +263,10 @@ MESSAGES = {
         "Dis-le sans la pièce et je le fais ici.",
     # See the Italian catalog for why an unresolved room refuses instead of
     # falling back to the default player.
+    # {rooms}: the players a spoken room could be, by their full names.
+    "room_ambiguous":
+        "Laquelle : {rooms} ? "
+        "Répète la commande avec le nom complet de la pièce.",
     "room_unknown":
         "Je n'ai aucun lecteur qui s'appelle {room}, ou il n'est pas "
         "connecté. Vérifie les noms des lecteurs.",

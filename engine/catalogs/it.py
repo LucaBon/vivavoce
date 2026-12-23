@@ -282,6 +282,10 @@ MESSAGES = {
     # parlato in cucina è l'azione sbagliata che questa feature esiste per
     # evitare. Nomina la stanza e il rimedio, e dice anche l'altra causa
     # probabile: un lettore spento non è una stanza in cui si è.
+    # {rooms}: the players a spoken room could be, by their full names.
+    "room_ambiguous":
+        "Quale: {rooms}? "
+        "Ripeti il comando con il nome intero della stanza.",
     "room_unknown":
         "Non ho nessun lettore che si chiami {room}, o non è collegato. "
         "Controlla i nomi dei lettori.",

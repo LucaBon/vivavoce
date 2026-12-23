@@ -69,8 +69,8 @@ def _text(value) -> str:
     return value if isinstance(value, str) else ""
 
 
-def _room_player(multiroom, room: str):
-    """The player a ``room`` field names — three answers, not one nullable.
+def _room_player(multiroom, room: str, text: str, lang: str):
+    """The player a ``room`` field names — four answers, not one nullable.
 
     * ``""`` — pay it no mind. Multi-room is absent or unlicensed, so a room
       is not something this install acts on and the default player is right.
@@ -79,6 +79,9 @@ def _room_player(multiroom, room: str):
     * a player id — that room, that player.
     * ``None`` — a room was named and cannot be honoured. The turn is refused;
       see ``_command`` for why that is not pedantry.
+    * a list of names — a room several players answer to. Refused as well,
+      with the names, unless the sentence itself says which room it is for:
+      that one is applied by the Router, and nothing is left to ask.
 
     Raises ``PlayerError`` when the player list could not be fetched at all,
     which is a fact about the hi-fi and not about the room: see
@@ -92,6 +95,9 @@ def _room_player(multiroom, room: str):
     if multiroom is None or not multiroom.pro_ok():
         return ""
     player = multiroom.player_for_room(room)
+    if player and player.get("among"):
+        said = multiroom.extract_room(text, lang)[1]
+        return "" if said and said.get("playerid") else player["among"]
     return player["playerid"] if player else None
 
 
@@ -109,6 +115,14 @@ def api_v1_routes(router_for, multiroom=None):
     """
 
     class ApiV1Routes:
+        def _refuse_turn(self, text, speech):
+            """A turn that ends before any Router is asked, in the same shape
+            as one that did not."""
+            self._send(200, json.dumps(
+                {"speech": speech, "used": text, "ok": False, "terms": [],
+                 "choices": [], "needs_choice": False, "unmatched": False},
+                ensure_ascii=False))
+
         def _command(self):
             """Handle ``POST /api/v1/command`` (and its ``/command`` alias).
 
@@ -162,17 +176,17 @@ def api_v1_routes(router_for, multiroom=None):
             room = _text(payload.get("room")).strip()
             if room and not player_id:
                 try:
-                    target = _room_player(multiroom, room)
+                    target = _room_player(multiroom, room, text, lang)
                 except PlayerError:
                     # The list could not be fetched, so nothing is known about
                     # any room — least of all that this one does not exist.
                     # The answer is the one the same command without a room
                     # would have got from the action itself.
-                    self._send(200, json.dumps(
-                        {"speech": msg("err_unreachable"), "used": text,
-                         "ok": False, "terms": [], "choices": [],
-                         "needs_choice": False, "unmatched": False},
-                        ensure_ascii=False))
+                    self._refuse_turn(text, msg("err_unreachable"))
+                    return
+                if isinstance(target, list):
+                    self._refuse_turn(text, msg("room_ambiguous",
+                                                rooms=", ".join(target)))
                     return
                 if target is None:
                     # A room was named and cannot be honoured — no player by
@@ -184,11 +198,7 @@ def api_v1_routes(router_for, multiroom=None):
                     # and it is the failure this whole field exists to avoid.
                     # Same asymmetry the room-in-the-sentence path settled on
                     # (T2.7, 2026-08-26).
-                    self._send(200, json.dumps(
-                        {"speech": msg("room_unknown", room=room),
-                         "used": text, "ok": False, "terms": [], "choices": [],
-                         "needs_choice": False, "unmatched": False},
-                        ensure_ascii=False))
+                    self._refuse_turn(text, msg("room_unknown", room=room))
                     return
                 player_id = target
             # Prefer the ASR alternatives when present (mic hands-free mode);
