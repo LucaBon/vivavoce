@@ -33,6 +33,10 @@ services:
     container_name: vivavoce
     network_mode: host
     restart: unless-stopped
+    # Un init vero come PID 1, che inoltra i segnali: `docker stop` ferma il
+    # container subito anche mentre l'entrypoint sta ancora preparando il
+    # certificato (dopo, il server gestisce SIGTERM da sé).
+    init: true
     volumes:
       # Certificato TLS, licenza Pro e kid-safe persistenti. UN SOLO nome, lo
       # stesso di DEPLOY.md: finché erano due (qui quello storico

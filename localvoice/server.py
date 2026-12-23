@@ -143,6 +143,7 @@ def _discovery_progress(phase: str) -> None:
 def main() -> int:
     ap = cli.build_parser()
     args = ap.parse_args()
+    cli.stop_on_sigterm()  # before anything that can block: setup, downloads
     # Convalidato come --services: un nome sbagliato e' un refuso all'avvio, e
     # la risposta deve dire cosa si poteva scrivere al suo posto.
     try:

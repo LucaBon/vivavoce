@@ -72,7 +72,10 @@ fi
 [ -n "$LIBRARY_URL" ] && set -- "$@" --library-url "$LIBRARY_URL"
 [ -n "$MATERIAL_URL" ] && set -- "$@" --material-url "$MATERIAL_URL"
 
-# exec: python diventa PID 1, così docker stop arriva pulito al server.
+# exec: python prende il posto di questa shell, così il SIGTERM di docker stop
+# arriva al server. Da solo non bastava: a un PID 1 il kernel non consegna un
+# segnale che il processo non gestisce, e ogni stop finiva in SIGKILL dopo i
+# 10 secondi di attesa. Lo gestisce cli.stop_on_sigterm.
 # -u: stdout non bufferizzato anche dove le ENV non arrivano al processo
 # (es. sotto s6-overlay nell'add-on Home Assistant) — senza, `docker logs`
 # non mostrerebbe la riga "Pronto: https://..." finché il processo è vivo.
