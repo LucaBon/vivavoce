@@ -3,7 +3,8 @@
 // and drives the transport (pause/skip/seek/volume) through POST /player.
 
 import { $ } from "./util.js";
-import { ui, setLmsDown } from "./i18n.js";
+import { ui } from "./i18n.js";
+import { setLmsDown } from "./micstatus.js";
 import { currentPlayer } from "./settings.js";
 
 const NP_POLL_MS = 5000;

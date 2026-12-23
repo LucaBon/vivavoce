@@ -13,7 +13,8 @@
 // over; it never reaches into that state itself.
 
 import { $ } from "./util.js";
-import { LANGS, ui, recLang, setStatusBase, refreshStatus } from "./i18n.js";
+import { LANGS, recLang } from "./i18n.js";
+import { listensFor, refreshStatus, rest, say, setStatusBase } from "./micstatus.js";
 import { isPro, showProUpsell } from "./pro.js";
 import { handleManualFinal, autosendFollowWakeMode,
          isAwaitingReview, clearAwaitingReview } from "./chat.js";
@@ -84,7 +85,6 @@ export function initMic() {
 
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const mic = $("mic");
-  const statusEl = $("status");
   if (!SR) {
     setStatusBase("nomic");
     // No Web Speech (e.g. Firefox): the mic can still work through the server's
@@ -95,7 +95,7 @@ export function initMic() {
     // Local ASR is the only engine there is here, so it needs no toggle.
     const captureCommandNoSR = () => {
       if (localAsrUsable()) startLocalRec();
-      else $("status").textContent = ui("say_command");
+      else say("say_command");
     };
     mic.onclick = () => {
       if (!isPro()) { showProUpsell(); return; }
@@ -199,7 +199,7 @@ export function initMic() {
           rec.start();
         } catch (e) {
           // Twice is not a hiccup. Say so instead of leaving a dead button.
-          statusEl.textContent = ui("mic_error")(e);
+          say("mic_error", e);
           micUI(false);
         }
       }, 200);
@@ -214,7 +214,7 @@ export function initMic() {
       startSession("wake", true);
     }
     function stopAll() {
-      mode = "off"; restarting = false; wake.clearCap();
+      mode = "off"; restarting = false; wake.clearCap(); listensFor(null);
       startAttempt++;  // drop any recovery scheduled by startSession
       // Unconditionally, not just when `active`: a session that never reached
       // onstart can still fail afterwards, and that is precisely the case
@@ -253,13 +253,12 @@ export function initMic() {
       errorShown = false; fallBackToLocal = false;
       wake.newSession();  // before micUI: it is micUI that starts the app talking
       micUI(true);
-      if (mode !== "wake") { statusEl.textContent = ui("listening"); return; }
+      if (mode !== "wake") { say("listening"); return; }
+      listensFor(() => ["listening_wake", wakeWord()]);
       // A restart in the middle of "yes? tell me the command" — or of "check
       // the text and press Send" — must not answer its own question with
       // "listening…": the wake handler is still waiting on the user.
-      if (!wake.isArmed() && !wake.isAwaitingReview()) {
-        statusEl.textContent = ui("listening_wake")(wakeWord());
-      }
+      if (!wake.isArmed() && !wake.isAwaitingReview()) rest();
     };
     rec.onend = () => {
       active = false;
@@ -278,7 +277,8 @@ export function initMic() {
             // gesture, and the throw was swallowed: the panel kept saying
             // "In ascolto" over a recogniser that had stopped for good.
             restarting = false;
-            statusEl.textContent = ui("tap_to_resume");
+            listensFor(null);
+            say("tap_to_resume");
             micUI(false);
           }
         }, 350);
@@ -322,7 +322,7 @@ export function initMic() {
         // preference they set deliberately — is no answer to that.
         if (mode === "wake" || $("wakemode").checked) leaveWakeMode();
         else { stopAll(); micUI(false); }
-        statusEl.textContent = ui("mic_error")(e);
+        say("mic_error", e);
         return;
       }
       if (mode === "wake") {
@@ -337,13 +337,13 @@ export function initMic() {
         // blip recovers), then stop and say so rather than loop in silence.
         if (++wakeFailures < MAX_WAKE_FAILURES) return;
         leaveWakeMode();
-        statusEl.textContent = ui("wake_gave_up")(e.error);
+        say("wake_gave_up", e.error);
         if (serviceDown(e)) showChromeHint();
         return;
       }
       if (serviceDown(e) && localAsrUsable()) { fallBackToLocal = true; return; }
       errorShown = !ROUTINE_ERRORS.has(e.error);
-      if (errorShown) statusEl.textContent = ui("mic_error")(e);
+      if (errorShown) say("mic_error", e);
       if (serviceDown(e)) showChromeHint();
     };
     rec.onresult = (e) => {

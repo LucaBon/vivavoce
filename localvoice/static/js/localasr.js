@@ -10,7 +10,8 @@
 // two; miccapture.js still owns who holds the microphone.
 
 import { $ } from "./util.js";
-import { ui, recLang, getStatusBase, setStatusBase, refreshStatus } from "./i18n.js";
+import { recLang } from "./i18n.js";
+import { finished, getStatusBase, refreshStatus, say, setStatusBase } from "./micstatus.js";
 import { handleManualFinal, clearAwaitingReview } from "./chat.js";
 import { micUI, LOCALREC_MAX_MS, endCommandCapture } from "./miccapture.js";
 
@@ -132,7 +133,7 @@ export async function startLocalRec() {
     // but deaf — until the capture watchdog fires half a minute later.
     // endCommandCapture() rewrites the status line, so the error goes last.
     endCommandCapture();
-    $("status").textContent = ui("mic_error")(e);
+    say("mic_error", e);
     return;
   } finally {
     localRecStarting = false;
@@ -164,13 +165,13 @@ export async function startLocalRec() {
   clearAwaitingReview();
   rec.start();
   micUI(true);
-  $("status").textContent = ui("listening");
+  say("listening");
   localRecTimer = setTimeout(stopLocalRec, LOCALREC_MAX_MS);
   // Silence only: nothing said is thrown away, not sent to be transcribed.
   unwatch = watchForSilence(stream, (spoke) => (spoke ? stopLocalRec() : cancelLocalRec()));
 }
 async function transcribeBlob(blob) {
-  $("status").textContent = ui("asr_working");
+  say("asr_working");
   try {
     const r = await fetch("/transcribe?lang=" + encodeURIComponent(recLang()), {
       method: "POST",
@@ -180,11 +181,12 @@ async function transcribeBlob(blob) {
     const d = await r.json();
     if (!d.ok) throw new Error(d.error || "transcribe failed");
     const text = (d.text || "").trim();
-    if (!text) { $("status").textContent = ui("tap_mic"); return; }  // silence
+    finished("asr_working");  // unless another capture has begun meanwhile
+    if (!text) return;        // silence
     const alts = (d.alternatives || []).filter(a => a && a.trim());
     handleManualFinal(text, alts.length ? alts : [text]);
   } catch (e) {
     asrFailed = true;  // Web Speech takes over for the rest of the session
-    $("status").textContent = ui("asr_failed");
+    say("asr_failed");
   }
 }

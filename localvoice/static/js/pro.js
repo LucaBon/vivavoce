@@ -7,7 +7,8 @@
 
 import { $, clientId } from "./util.js";
 import { applyBrowse, close as closeBrowse } from "./browse.js";
-import { replyLang, setMicLocked, ui } from "./i18n.js";
+import { replyLang, ui } from "./i18n.js";
+import { setMicLocked } from "./micstatus.js";
 import { syncVoicePanel } from "./tts.js";
 import { syncWakePhrase } from "./miccapture.js";
 import { renderPlayers } from "./settings.js";

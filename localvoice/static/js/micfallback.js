@@ -17,7 +17,8 @@
 // (see tests/test_packaging.py); mic.js decides WHEN, this module decides WHAT.
 
 import { $ } from "./util.js";
-import { ui, uiLang } from "./i18n.js";
+import { uiLang } from "./i18n.js";
+import { isMicOn, say } from "./micstatus.js";
 import { localAsrUsable, startLocalRec } from "./localasr.js";
 import { serverWakeUsable, syncWakePhrase } from "./miccapture.js";
 
@@ -36,7 +37,7 @@ function tick(id) {
 export function useLocalAsrInstead() {
   tick("localasr");
   startLocalRec().then(() => {
-    if ($("mic").classList.contains("listening")) $("status").textContent = ui("asr_fallback");
+    if (isMicOn()) say("asr_fallback");
   });
 }
 

@@ -4,7 +4,8 @@
 // applyUI() then renders.
 
 import { $ } from "./util.js";
-import { initI18n, setUIHooks, applyUI, setLmsDown } from "./i18n.js";
+import { initI18n, setUIHooks, applyUI } from "./i18n.js";
+import { refreshStatus, setLmsDown } from "./micstatus.js";
 import { initTts, buildVoicePickers, appIsSpeaking } from "./tts.js";
 import { initChat, bubble, send } from "./chat.js";
 import { initPro, applyPro, renderKidsafe, refreshLicense, refreshKidsafe,
@@ -18,7 +19,7 @@ import { initCertSetup, renderCertSetup, certState } from "./certsetup.js";
 
 initI18n();  // snapshot the Italian markup before anything rewrites it
 setUIHooks({ buildSourceOptions, buildVoicePickers, applyPro, renderKidsafe,
-             syncWakeLabel, renderCertSetup });
+             syncWakeLabel, renderCertSetup, refreshStatus });
 initChat();
 initTts();
 initPro();
