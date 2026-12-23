@@ -43,7 +43,7 @@ export const UI_EN = {
     'Chrome.</span>',
   wakehint_server: 'Continuous listening without the beep: the server does the wake-word detection, and the browser only takes the microphone for the command itself. ' +
     'It works in <b>two steps</b>: say “<b><span id="wwlabel_srv">vivavoce</span></b>”, <b>wait for the beep</b>, then say the command. ' +
-    'The phrase is the one above and applies to <b>the whole house</b>, not just this device. ' +
+    'The phrase applies to <b>the whole house</b>, not just this device. ' +
     '<span class="warn">It has to be made of real words: the engine only produces words it knows, so a made-up name never fires. If you type one, it says so instead of accepting it.</span>',
   localasr_lbl: "🎙 local speech recognition (Whisper on the server: audio never leaves home)",
   serverwake_lbl: "🔈 detect the wake word on the server (no Android beep)",
@@ -54,8 +54,12 @@ export const UI_EN = {
     `${words.length > 1 ? "these words" : "this word"}, so it would never hear it. Choose a phrase made of real words.`,
   wake_phrase_saved: "Keyword saved for the whole house.",
   wake_phrase_unverified: "Saved, but not checked against the server engine's vocabulary: if it is not a real word it may never trigger.",
-  wake_phrase_failed: (why) => `NOT saved for the house (${why}). This device still answers to it; the others will not.`,
-  wake_phrase_save_failed: "NOT saved for the house: the server could not write its data directory. This device still answers to it; the others will not. The server log says which file.",
+  wake_phrase_failed: (why) => `NOT saved for the house (${why}).`,
+  wake_phrase_save_failed: "NOT saved for the house: the server could not write its data directory (its log says which file).",
+  wake_phrase_offline: "NOT saved for the house: the server is not answering.",
+  // Two phrases in one house: which engine hears which. `house` is empty when the server did not say.
+  wake_phrase_split: (mine, house) => `“${mine}” only works for listening in the browser on this device` +
+    (house ? `; listening on the server, and the rest of the house, use “${house}”.` : "."),
   readback_lbl: "🔊 read the reply aloud",
   voices_summary: "Voices &amp; languages",
   lbl_foreign: "Default language for foreign titles",

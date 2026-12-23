@@ -36,8 +36,12 @@ export const UI_IT = {
     + (words.length > 1 ? "di queste parole" : "di questa parola") + ", quindi non la sentirebbe mai. Scegli una frase fatta di parole vere.",
   wake_phrase_saved: "Parola chiave salvata per tutta la casa.",
   wake_phrase_unverified: "Salvata, ma non confrontata col vocabolario del motore sul server: se non è una parola vera potrebbe non attivarsi mai.",
-  wake_phrase_failed: (why) => "NON salvata per la casa (" + why + "). Questo dispositivo continua a rispondere; gli altri no.",
-  wake_phrase_save_failed: "NON salvata per la casa: il server non riesce a scrivere nella sua cartella dati. Questo dispositivo continua a rispondere; gli altri no. Il log del server dice quale file.",
+  wake_phrase_failed: (why) => "NON salvata per la casa (" + why + ").",
+  wake_phrase_save_failed: "NON salvata per la casa: il server non riesce a scrivere nella sua cartella dati (il suo log dice quale file).",
+  wake_phrase_offline: "NON salvata per la casa: il server non risponde.",
+  // Due frasi in casa: quale sente chi. `house` manca se il server non l'ha detta.
+  wake_phrase_split: (mine, house) => "«" + mine + "» vale solo per l'ascolto del browser su questo dispositivo"
+    + (house ? "; per l'ascolto sul server e per il resto della casa vale «" + house + "»." : "."),
   say_command: "Sì? Dimmi il comando…",
   tap_mic: "Tocca il microfono e parla.",
   tap_to_resume: "Ascolto interrotto \u2014 tocca il microfono per riprendere.",

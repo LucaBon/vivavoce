@@ -22,6 +22,7 @@ Stdlib only, like the rest of the HTTP surface.
 from __future__ import annotations
 
 import json
+import threading
 import traceback
 
 
@@ -53,6 +54,9 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
     ``make_handler`` is a closure: ``BaseHTTPRequestHandler`` instantiates the
     handler per request, so the engines have to be captured, not passed.
     """
+    # What is stored and what the engine listens for change together, or two
+    # devices saving at once can leave the house with one of each.
+    phrase_lock = threading.Lock()
 
     class AudioRoutes:
         # Un comando parlato dura pochi secondi: 15 MB coprono con margine
@@ -157,7 +161,13 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
                 self._send(200, json.dumps(
                     {"ok": False, "error": _failed(exc, "wakeword_failed")}))
                 return
-            self._send(200, json.dumps({"ok": True, "triggered": triggered}))
+            answer = {"ok": True, "triggered": triggered}
+            # What this detector is really listening for: another device may
+            # have changed it while this page was open.
+            phrase = getattr(detector, "phrase", None)
+            if phrase:
+                answer["phrase"] = phrase
+            self._send(200, json.dumps(answer, ensure_ascii=False))
 
         # A phrase is a couple of words; 4 KB is a generous JSON envelope
         # around them and refuses a runaway client without buffering it.
@@ -201,6 +211,8 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
             if not phrase:
                 self._send(200, json.dumps({"ok": False, "error": "empty"}))
                 return
+            answer = {"ok": True, "phrase": phrase}
+            missing = []
             try:
                 missing = self._phrase_out_of_vocabulary(phrase)
             except RuntimeError as exc:
@@ -210,12 +222,7 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
                 # means every invented phrase is about to be accepted. Saving
                 # anyway keeps the setting usable; saying so is what stops the
                 # failure from being invisible, which was the whole point.
-                wake_phrase_store.set(phrase)
-                self._send(200, json.dumps(
-                    {"ok": True, "phrase": phrase,
-                     "unverified": _failed(exc, "vocabulary_check_failed")},
-                    ensure_ascii=False))
-                return
+                answer["unverified"] = _failed(exc, "vocabulary_check_failed")
             if missing:
                 # Refused, not saved. A phrase the engine has no pronunciation
                 # for does not degrade — it never fires at all (measured: an
@@ -227,18 +234,20 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
                      "words": missing}, ensure_ascii=False))
                 return
             try:
-                wake_phrase_store.set(phrase)
+                with phrase_lock:
+                    wake_phrase_store.set(phrase)
+                    # Every open session carries the old phrase; the engine
+                    # drops them so the house answers to the new one without
+                    # a reload per device. After an unverified save too: it
+                    # used to be stored while the engine kept the old one.
+                    setter = getattr(wakeword_sessions, "set_phrase", None)
+                    if setter is not None:
+                        setter(phrase)
             except OSError as exc:
                 self._send(200, json.dumps(
                     {"ok": False, "error": _failed(exc, "save_failed")}))
                 return
-            # Every open session carries the old phrase; the engine drops them
-            # so the house answers to the new one without a reload per device.
-            setter = getattr(wakeword_sessions, "set_phrase", None)
-            if setter is not None:
-                setter(phrase)
-            self._send(200, json.dumps({"ok": True, "phrase": phrase},
-                                       ensure_ascii=False))
+            self._send(200, json.dumps(answer, ensure_ascii=False))
 
         def _phrase_out_of_vocabulary(self, phrase):
             """Words the engine could never hear, or ``[]`` when there is no

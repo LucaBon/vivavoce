@@ -81,6 +81,7 @@ function floatTo16BitPCM(float32) {
  * server's are a different thing and keep the stream alive: opts.onTrouble()
  * once several chunks in a row have failed, opts.onRecovered() when one gets
  * through again, opts.onRefused(code) when the server says it never will.
+ * opts.onPhrase(phrase) repeats, with every answer, what the server listens for.
  * opts.onTriggered() fires each time a chunk comes back with triggered:true.
  *
  * **The microphone is exclusive.** This stream and the command capture that
@@ -95,7 +96,8 @@ function floatTo16BitPCM(float32) {
  * every single command.
  */
 export async function startWakeStream({ clientId, onTriggered, onError,
-                                        onTrouble, onRecovered, onRefused }) {
+                                        onTrouble, onRecovered, onRefused,
+                                        onPhrase }) {
   let stopped = false;   // stop() was called: this handle never comes back
   let paused = false;    // the mic is on loan to a command capture
   let resuming = null;   // in-flight resume(), so two calls can't open two graphs
@@ -148,6 +150,7 @@ export async function startWakeStream({ clientId, onTriggered, onError,
     const wasSilent = failures >= FAILURES_BEFORE_SAYING;
     failures = 0;
     if (wasSilent) onRecovered();
+    if (d.phrase) onPhrase(d.phrase);
     if (d.triggered && !paused) onTriggered();
   }
   function lost(code) {

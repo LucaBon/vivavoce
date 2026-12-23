@@ -15,7 +15,7 @@
 
 import { $, clientId } from "./util.js";
 import { ui, setListeningText } from "./i18n.js";
-import { wakeWord } from "./settings.js";
+import { serverWakePhrase, heardHousePhrase } from "./settings.js";
 import { beep } from "./wakeword.js";
 import { readbackOn, speakAiNotice } from "./tts.js";
 import { startWakeStream } from "./serverwake.js";
@@ -161,8 +161,14 @@ const CAPTURE_MAX_MS = LOCALREC_MAX_MS + 5000;
 // The server has not answered the last few chunks: the stream keeps trying,
 // and meanwhile the page must not claim to be hearing anything.
 let serverTrouble = false;
-const wakeStatus = () =>
-  serverTrouble ? ui("wake_server_lost") : ui("listening_wake")(wakeWord());
+// The phrase the status line last named, to correct it when the house's
+// changes — from here or from another device — while this one is listening.
+let phraseShown = null;
+const wakeStatus = () => {
+  if (serverTrouble) return ui("wake_server_lost");
+  phraseShown = serverWakePhrase();
+  return ui("listening_wake")(phraseShown);
+};
 setListeningText(() => (serverWakeStream && !capturing ? wakeStatus() : null));
 
 export async function startServerWake(onCommand) {
@@ -195,6 +201,10 @@ export async function startServerWake(onCommand) {
       },
       onTrouble: () => { serverTrouble = true; statusEl.textContent = wakeStatus(); },
       onRecovered: () => { serverTrouble = false; statusEl.textContent = wakeStatus(); },
+      onPhrase: (phrase) => {
+        heardHousePhrase(phrase);
+        if (phrase !== phraseShown && !capturing) statusEl.textContent = wakeStatus();
+      },
       onRefused: (code) => {
         stopServerWake();
         statusEl.textContent = ui("wake_gave_up")(code);
@@ -218,7 +228,7 @@ export async function startServerWake(onCommand) {
   }
   serverWakeStream = stream;
   micUI(true);
-  statusEl.textContent = ui("listening_wake")(wakeWord());
+  statusEl.textContent = wakeStatus();
 }
 
 function drainQueuedStart() {
