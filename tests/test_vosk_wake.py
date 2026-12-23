@@ -107,6 +107,37 @@ def test_changing_the_phrase_drops_every_open_session(tmp_path):
     assert new.phrase == "ciao impianto"
 
 
+def test_the_phrase_in_use_is_checked_once_and_again_when_it_changes(
+        tmp_path, monkeypatch):
+    # Asked with every chunk, three times a second per device: the grammar it
+    # takes to answer must not be built each time.
+    asked = []
+
+    def check(_model, phrase):
+        asked.append(phrase)
+        return [w for w in phrase.split() if w == "zorblax"]
+    monkeypatch.setattr(vosk_wake, "phrase_out_of_vocabulary", check)
+    sessions = _sessions_with_fake_model(tmp_path, "zorblax")
+    assert [sessions.unheard_words("zorblax") for _ in range(3)] == [["zorblax"]] * 3
+    assert sessions.unheard_words("ciao impianto") == []
+    assert asked == ["zorblax", "ciao impianto"]
+
+
+def test_a_check_that_fails_does_not_stop_the_listening(
+        tmp_path, monkeypatch, capsys):
+    asked = []
+
+    def broken(_model, phrase):
+        asked.append(phrase)
+        raise RuntimeError("fd 2 capture failed")
+    monkeypatch.setattr(vosk_wake, "phrase_out_of_vocabulary", broken)
+    sessions = _sessions_with_fake_model(tmp_path)
+    assert sessions.unheard_words("vivavoce") == []
+    assert sessions.unheard_words("vivavoce") == []
+    assert asked == ["vivavoce"]             # logged once, not per chunk
+    assert "fd 2 capture failed" in capsys.readouterr().err
+
+
 def test_idle_sessions_are_swept(tmp_path):
     """POST /wakeword/stop is the polite exit and usually arrives — but a tab
     closed, a phone that slept or a browser killed never sends it, and each
@@ -212,6 +243,12 @@ def test_an_invented_name_is_reported_missing(real_sessions, phrase):
 @needs_model
 def test_only_the_missing_word_of_a_phrase_is_named(real_sessions):
     assert real_sessions.out_of_vocabulary("ciao zorblax") == ["zorblax"]
+
+
+@needs_model
+def test_a_phrase_nobody_checked_is_caught_when_the_engine_runs(real_sessions):
+    assert real_sessions.unheard_words("zorblax") == ["zorblax"]
+    assert real_sessions.unheard_words("vivavoce") == []
 
 
 @needs_model

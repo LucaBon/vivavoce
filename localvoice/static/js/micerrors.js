@@ -25,10 +25,12 @@ export const MIC_WHY_EN = {
   network: "the browser could not reach its speech service (Edge often " +
     "can't). Try Chrome, or install local recognition on the server.",
   "no-speech": "nothing was heard.",
-  // These two are our own server's, about its wake-word engine.
+  // These three are our own server's, about its wake-word engine.
   pro_required: "the trial or the licence no longer covers it. See the Pro panel.",
   unavailable: "the server no longer has its wake-word engine. Choose the " +
     "browser's in Settings.",
+  wake_model_failed: "the server cannot load its wake-word model (its log " +
+    "says why). Choose the browser's engine in Settings.",
   aborted: "listening was interrupted.",
   "language-not-supported": "this browser does not recognise the language " +
     "picked in settings. Choose another in Settings.",
@@ -55,6 +57,9 @@ export const MIC_WHY_IT = {
   pro_required: "la prova o la licenza non lo copre più. Vedi il pannello Pro.",
   unavailable: "sul server non c'è più il motore della parola chiave. Scegli " +
     "quello del browser nelle impostazioni.",
+  wake_model_failed: "il server non riesce a caricare il modello della parola " +
+    "chiave (il suo log dice perché). Scegli il motore del browser nelle " +
+    "impostazioni.",
   aborted: "l'ascolto è stato interrotto.",
   "language-not-supported": "questo browser non riconosce la lingua scelta " +
     "nelle impostazioni. Scegline un'altra.",

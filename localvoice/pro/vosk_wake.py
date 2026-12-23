@@ -42,6 +42,7 @@ import importlib.util
 import json
 import os
 import threading
+import traceback
 from typing import Dict, List, Optional
 
 from wakematch import contains_wake
@@ -277,6 +278,8 @@ class ServerVoskWakeSessions:
         self._sessions: Dict[str, ServerVoskWakeDetector] = {}
         self._seen: Dict[str, float] = {}
         self._lock = threading.RLock()
+        self._checked = None              # the phrase _unheard is about
+        self._unheard: List[str] = []
 
     # The page shows the engine's own name; "vosk-model-small-it-0.22" is
     # not something to put in front of a household, so the language is.
@@ -302,6 +305,19 @@ class ServerVoskWakeSessions:
     def out_of_vocabulary(self, phrase: str) -> List[str]:
         """Which words of ``phrase`` this model could never hear."""
         return phrase_out_of_vocabulary(self._load_model(), phrase)
+
+    def unheard_words(self, phrase: str) -> List[str]:
+        """:meth:`out_of_vocabulary` for the phrase in use, remembered: it is
+        asked with every chunk, and only a new phrase is a new question. A
+        check that fails is logged once and accuses no word of anything."""
+        with self._lock:
+            if phrase != self._checked:
+                self._checked, self._unheard = phrase, []
+                try:
+                    self._unheard = self.out_of_vocabulary(phrase)
+                except Exception:
+                    traceback.print_exc()
+            return self._unheard
 
     def set_phrase(self, phrase: str) -> None:
         """Change what the house is listening for, immediately.

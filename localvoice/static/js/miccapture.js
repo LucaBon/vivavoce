@@ -164,9 +164,13 @@ let serverTrouble = false;
 // The phrase the status line last named, to correct it when the house's
 // changes — from here or from another device — while this one is listening.
 let phraseShown = null;
+// Its words the server engine has no pronunciation for. "Say «zorblax»" would
+// be a lie; the stream stays open, so choosing another phrase is enough.
+let unheard = [];
 const wakeStatus = () => {
   if (serverTrouble) return ui("wake_server_lost");
   phraseShown = serverWakePhrase();
+  if (unheard.length) return ui("wake_phrase_rejected")(unheard);
   return ui("listening_wake")(phraseShown);
 };
 setListeningText(() => (serverWakeStream && !capturing ? wakeStatus() : null));
@@ -201,9 +205,11 @@ export async function startServerWake(onCommand) {
       },
       onTrouble: () => { serverTrouble = true; statusEl.textContent = wakeStatus(); },
       onRecovered: () => { serverTrouble = false; statusEl.textContent = wakeStatus(); },
-      onPhrase: (phrase) => {
+      onPhrase: (phrase, words) => {
         heardHousePhrase(phrase);
-        if (phrase !== phraseShown && !capturing) statusEl.textContent = wakeStatus();
+        const news = phrase !== phraseShown || words.join() !== unheard.join();
+        unheard = words;
+        if (news && !capturing) statusEl.textContent = wakeStatus();
       },
       onRefused: (code) => {
         stopServerWake();
@@ -246,6 +252,7 @@ export function restartServerWake(onCommand) {
 
 export function stopServerWake() {
   capturing = serverTrouble = false;
+  unheard = [];
   serverWakeQueued = null;  // a plain stop is not a restart
   clearTimeout(captureWatchdog);
   if (serverWakeStarting) serverWakeCancelled = true;

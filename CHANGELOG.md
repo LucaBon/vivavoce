@@ -36,6 +36,16 @@
   aperta la pagina, la risposta sulla licenza poteva cancellarlo subito dopo
   il tocco, e il pulsante sembrava ignorato senza motivo.
 
+- **Una parola chiave impossibile si scopre anche dopo.** Scelta senza Pro,
+  non veniva confrontata col vocabolario del motore sul server; attivato Pro,
+  la pagina diceva di pronunciare una parola che nessuno poteva sentire. Ora
+  il confronto si fa quando il motore comincia ad ascoltare, e la riga di
+  stato dice quale parola cambiare.
+
+- **Se il modello della parola chiave non si carica, la pagina lo dice.** La
+  connessione cadeva senza risposta e la pagina dava la colpa al server
+  spento, riprovando all'infinito. Ora l'ascolto si ferma e spiega perché.
+
 ## 0.9.0 — December 2026
 
 ### New

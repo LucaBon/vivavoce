@@ -152,7 +152,15 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
                 return
             client_id = (self._query_params().get("client") or ["default"])[0]
             audio = self.read_body(length)
-            detector = wakeword_sessions.get_or_create(client_id)
+            try:
+                # The first chunk is what loads the model. Its own token: a
+                # model that does not load will not load for the next chunk
+                # either, and the page must stop rather than keep retrying.
+                detector = wakeword_sessions.get_or_create(client_id)
+            except Exception as exc:
+                self._send(200, json.dumps(
+                    {"ok": False, "error": _failed(exc, "wake_model_failed")}))
+                return
             try:
                 triggered = detector.process(audio)
                 if triggered:
@@ -167,6 +175,13 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
             phrase = getattr(detector, "phrase", None)
             if phrase:
                 answer["phrase"] = phrase
+                # Saving it is not always when it could be checked: a house
+                # without Pro is not asked (see _phrase_out_of_vocabulary),
+                # and then Pro is activated and the engine runs on it.
+                ask = getattr(wakeword_sessions, "unheard_words", None)
+                unheard = ask(phrase) if ask else []
+                if unheard:
+                    answer["unheard"] = unheard
             self._send(200, json.dumps(answer, ensure_ascii=False))
 
         # A phrase is a couple of words; 4 KB is a generous JSON envelope
