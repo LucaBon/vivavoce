@@ -2,7 +2,45 @@
 
 ## Unreleased
 
+### New
+
+- **I servizi di streaming si trovano anche dopo l'avvio.** Se Vivavoce
+  partiva prima che l'LMS avesse caricato i plugin (casa riaccesa dopo un
+  blackout), restava senza streaming fino al riavvio. Ora continua a
+  cercarli in disparte, senza rallentare i comandi; la pagina aperta li
+  mostra nel selettore al caricamento successivo. Con `--services` scritto a
+  mano la lista resta quella.
+
+### Changed
+
+- **Material Skin e lo streaming passano dal proxy appena arrivano.** Il proxy
+  aspettava di riempire un blocco da 64 KB prima di inoltrare: con un flusso
+  lento il primo byte arrivava dopo quasi due secondi, ora subito.
+
+- **L'LMS si trova subito all'avvio.** La ricerca in rete aspettava sempre due
+  secondi, anche se il server rispondeva al primo istante. Ora si ferma al
+  primo.
+
+- **Whisper si carica solo per chi può usarlo.** Senza Pro il modello occupava
+  comunque la memoria, oltre 500 MB nell'immagine Docker con il
+  riconoscimento locale. Ora si carica all'avvio se Pro è attivo, o appena lo
+  diventa, senza riavviare.
+
 ### Fixed
+
+- **Le parole di cortesia non confondono più i comandi.** «Metti Time in
+  cucina per favore» suona in cucina, «metti Time per favore in cucina» cerca
+  *Time*, «per favore vai avanti di 30 secondi» non salta più il brano. In
+  tutte e cinque le lingue, all'inizio e alla fine della frase; «Grazie» e
+  «Mille grazie» restano titoli, e «sì, grazie» resta un sì.
+
+- **La riga di stato dice quello che il microfono sta facendo.** Dopo un
+  problema con l'impianto o un cambio di lingua diceva «Tocca il microfono»
+  mentre era già in ascolto; «Trascrivo…» e «Controlla il testo» restavano
+  anche a comando già inviato.
+
+- **In inglese, «set the speed to 1.5» viene capito** come nelle altre lingue:
+  risponde che la velocità non si può cambiare, invece di non capire.
 
 - **`/?qualcosa` apre Vivavoce, non la pagina dell'LMS.** Bastava una query
   string perché l'indirizzo dell'app finisse al server musicale; lo stesso per
