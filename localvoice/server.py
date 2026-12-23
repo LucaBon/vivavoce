@@ -40,7 +40,7 @@ import pro_features  # noqa: E402
 import servicestate  # noqa: E402
 # Re-exported: ``explicit_services`` was here until the 400-line rule
 # asked for the split, and tests reach it through this module.
-from services import explicit_services  # noqa: E402,F401
+from services import Offered, explicit_services, watch  # noqa: E402,F401
 import setupserver  # noqa: E402
 import spoken_library  # noqa: E402
 import tls  # noqa: E402
@@ -281,7 +281,8 @@ def main() -> int:
     # that answer misbehaves — it is still checked against the names the
     # system recognises, which costs no round trip on LMS and one on
     # MusicAssistant (see explicit_services).
-    if args.services.strip().lower() == "auto":
+    auto = args.services.strip().lower() == "auto"
+    if auto:
         try:
             services = client.installed_services()
         except Exception:
@@ -311,14 +312,12 @@ def main() -> int:
               f"propongo finché non tornano — per riprovare subito basta "
               f"nominarne uno («metti ... da {muted[0]}»).")
 
-    # Empty when nothing streams here: ``SourceChoice`` reads that as "no
-    # service to aim at" rather than aiming at a name nobody configured.
-    default_service = args.default_service.strip().lower()
-    if not services:
-        default_service = ""
-    elif default_service not in services:
-        default_service = services[0]
-        print(f"--default-service non tra i servizi attivi: uso {default_service}")
+    offered = Offered(services, args.default_service.strip().lower())
+    if services and offered.default != offered.preferred:
+        print(f"--default-service non tra i servizi attivi: uso {offered.default}")
+    if auto and backend.capabilities.services:
+        # The system may still be starting: its plugins answer after it does.
+        watch(client, offered)
 
     # Material Skin is a plugin of the LMS, so only an LMS has one to default
     # to. Empty switches the in-page panel and its reverse proxy off, which is
@@ -329,7 +328,7 @@ def main() -> int:
     BoundedThreadingHTTPServer.allow_public_peers = args.allow_public_peers
     httpd = BoundedThreadingHTTPServer(
         (args.host, args.port),
-        make_handler(client, material_url, services, default_service,
+        make_handler(client, material_url, offered, offered.default,
                      lms_from_page=from_page, api_token=args.api_token,
                      ca_path=ca_path, license_mgr=license_mgr,
                      kidsafe=kidsafe, transcriber=transcriber,

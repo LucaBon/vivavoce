@@ -41,8 +41,9 @@ def build(args, data_dir: str, unavailable_note: str = "", when_pro=None):
     """
     # Riconoscimento vocale locale (Pro): il modello si carica qui solo con
     # Pro attivo, o appena lo diventa — sono 0,7-1 GB di RAM, e senza Pro
-    # /transcribe risponde «pro_required» senza mai usarlo. I modelli finiscono nella cartella dati (in Docker: il
-    # volume persistente), non nell'immagine. Il default è RAM-aware: sotto
+    # /transcribe risponde «pro_required» senza mai usarlo. I modelli
+    # finiscono nella cartella dati (in Docker: il volume persistente), non
+    # nell'immagine. Il default è RAM-aware: sotto
     # ~4 GB resta spento (tiny/base storpiano i titoli inglesi, small non ci
     # sta) a meno che --asr-model non lo forzi esplicitamente.
     try:

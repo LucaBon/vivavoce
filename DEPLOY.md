@@ -635,7 +635,10 @@ Premium account** — it plays through Spotify Connect, which free accounts
 cannot use, and it will not complete its login without one. Then:
 
 By default the server **auto-detects** the installed plugins and the
-page's "Sorgente musica" selector only shows what's really there. Override with
+page's "Sorgente musica" selector only shows what's really there. It keeps
+looking while it runs, so a plugin that was still starting — or that you
+install later — turns up on its own within a few minutes, with no restart
+(reload the page to see it in the selector). Override with
 `--services tidal,qobuz,spotify` (skips detection) and pick which one "auto" mode
 falls back to with `--default-service qobuz`. Spoken phrases «da tidal …» /
 «da qobuz …» / «da spotify …» always win over the selector. (Docker needs

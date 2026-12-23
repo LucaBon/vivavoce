@@ -348,7 +348,7 @@ def live_server(lms):
               services=("tidal",), default_service="tidal", **kwargs):
         kwargs.setdefault("proxy_open", _no_upstream)
         handler = server.make_handler(client or lms, material_url,
-                                      list(services), default_service,
+                                      services, default_service,
                                       **kwargs)
         # The same server class the app runs (bounded threads, quiet on a
         # dropped connection) — a test stack that isn't it proves less.
