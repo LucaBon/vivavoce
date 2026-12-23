@@ -10,15 +10,18 @@ import { isPro, showProUpsell } from "./pro.js";
 import { refreshNowPlaying } from "./nowplaying.js";
 
 // --- wake-word field (used by the mic recogniser) ---
-export const wakeWord = () => ($("wakeword").value || "vivavoce").trim();
+export const wakeWord = () => $("wakeword").value.trim() || "vivavoce";
 
-// Both hints quote the same field, because there is one server engine now and
-// it hears the phrase the household typed. The override this used to carry —
-// a fixed English model phrase the field could not change, which therefore
-// had to grey the field out and replace the hint — went with openWakeWord.
+// What the SERVER engine listens for: the house's phrase, which is not this
+// field's when the server refused what was typed here, or was never told.
+// Unknown until the server says so, and then the field is the best guess.
+let housePhrase = "";
+export const serverWakePhrase = () => housePhrase || wakeWord();
+
+// Each hint quotes the phrase of the engine it describes.
 export function syncWakeLabel() {
-  const phrase = wakeWord();
-  for (const id of ["wwlabel", "wwlabel_srv"]) {
+  for (const [id, phrase] of [["wwlabel", wakeWord()],
+                              ["wwlabel_srv", serverWakePhrase()]]) {
     const el = $(id);
     if (el) el.textContent = phrase;
   }
@@ -107,6 +110,13 @@ async function loadPlayers() {
 const PHRASE_SAVE_DEBOUNCE_MS = 700;
 let phraseTimer = null;
 
+// Set while this device's phrase is not the house's: refused, not delivered,
+// or typed a moment ago. It is what keeps the next page load from replacing
+// the phrase in silence, and it never pushes the phrase to the house by
+// itself: by then somebody else may have chosen another one.
+const OWN_PHRASE = "wakeword_own";
+const ownPhrase = () => localStorage.getItem(OWN_PHRASE) === "1";
+
 function showPhraseMessage(text, bad) {
   const box = $("wakewordmsg");
   if (!box) return;
@@ -115,79 +125,116 @@ function showPhraseMessage(text, bad) {
   box.classList.toggle("warn", !!bad);
 }
 
-async function savePhrase(phrase) {
+/** The server said what it listens for: this device follows, unless its
+ * phrase is its own. */
+function setHousePhrase(phrase) {
+  housePhrase = phrase;
+  if (wakeWord() === phrase) {
+    localStorage.removeItem(OWN_PHRASE);
+  } else if (!ownPhrase()) {
+    $("wakeword").value = phrase;
+    localStorage.setItem("wakeword", phrase);
+  }
+  syncWakeLabel();
+}
+
+/** The same news from a running server stream, which repeats it: only a
+ * change counts. The first one is just noted — a chunk cannot say whether
+ * anybody ever CHOSE that phrase, and loadPhrase explains what adopting a
+ * mere default would delete. */
+export function heardHousePhrase(phrase) {
+  if (phrase === housePhrase) return;
+  if (housePhrase) { setHousePhrase(phrase); return; }
+  housePhrase = phrase;
+  syncWakeLabel();
+}
+
+async function fetchHousePhrase() {
+  try {
+    const d = await (await fetch("/wakeword/phrase")).json();
+    return d.ok && d.phrase ? d : null;
+  } catch (e) { return null; }  // offline
+}
+
+// One save at a time, and only of what the field still says: the lexicon
+// check can take seconds, and two saves crossing on the server would leave
+// the house with the one that finished last instead of the one typed last.
+let saving = Promise.resolve();
+function savePhrase(phrase) {
+  saving = saving.then(() => (phrase === wakeWord() ? sendPhrase(phrase) : null));
+}
+
+async function sendPhrase(phrase) {
+  localStorage.setItem(OWN_PHRASE, "1");  // until the house has it
+  let d = null;
   try {
     const r = await fetch("/wakeword/phrase", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ phrase }),
     });
-    const d = await r.json();
-    if (d.ok) {
-      // `unverified` means the lexicon check could not vouch for itself, so
-      // the phrase was saved without being checked. Saying so is the point:
-      // a check that has silently stopped working accepts invented phrases
-      // that then never fire, which is the failure the check exists for.
-      showPhraseMessage(d.unverified ? ui("wake_phrase_unverified")
-                                     : ui("wake_phrase_saved"),
+    d = await r.json();
+  } catch (e) { /* not delivered: said below */ }
+  if (d && d.ok) {
+    setHousePhrase(phrase);
+    // `unverified` means the lexicon check could not vouch for itself, so
+    // the phrase was saved without being checked. Saying so is the point:
+    // a check that has silently stopped working accepts invented phrases
+    // that then never fire, which is the failure the check exists for.
+    if (phrase === wakeWord()) {
+      showPhraseMessage(ui(d.unverified ? "wake_phrase_unverified" : "wake_phrase_saved"),
                         !!d.unverified);
-      return;
     }
-    if (d.error === "out_of_vocabulary" && (d.words || []).length) {
-      // Kept locally on purpose: the BROWSER engine has no lexicon and hears
-      // this perfectly well. What is refused is the household-wide setting,
-      // and saying which word is the whole value of the refusal.
-      showPhraseMessage(ui("wake_phrase_rejected")(d.words), true);
-      return;
-    }
-    // "unavailable" is the ordinary answer on a box without the engine, and
-    // there is nothing for the user to do about it: stay quiet. Anything
-    // else is a refused write — the server goes out of its way NOT to report
-    // success over one (appdata.set_wake_phrase raises rather than swallow
-    // it), and clearing the box here threw that care away at the last step:
-    // a read-only data directory looked exactly like a save.
-    //
-    // What arrives here is a token, not the server's exception text: the
-    // detail named the data directory and this endpoint answers anything on
-    // the LAN (see audio_api._failed, which logs it instead). "save_failed"
-    // is the one worth a sentence of its own — it is the case a household can
-    // act on.
-    if (d.error && d.error !== "unavailable") {
-      showPhraseMessage(
-        d.error === "save_failed" ? ui("wake_phrase_save_failed")
-                                  : ui("wake_phrase_failed")(d.error),
-        true);
-      return;
-    }
-    showPhraseMessage("", false);
-  } catch (e) {
-    showPhraseMessage("", false);  // offline: the local value still works
+    return;
   }
+  // "unavailable" is a server that keeps no phrase for the house: nothing the
+  // user can do about it, and no other phrase to confuse this one with.
+  if (d && d.error === "unavailable") { showPhraseMessage("", false); return; }
+  // Everything else leaves two phrases in the house: this one, for the
+  // browser engine on this device (it has no lexicon and hears anything), and
+  // the previous one everywhere else. Say why, and then which is which —
+  // asked of the server now, because another device may have changed it.
+  const why = whyNotSaved(d);
+  const house = await fetchHousePhrase();
+  if (phrase !== wakeWord()) return;  // already typing another
+  if (house) setHousePhrase(house.phrase);
+  showPhraseMessage(housePhrase === phrase ? ui("wake_phrase_saved")
+    : why + " " + ui("wake_phrase_split")(phrase, housePhrase),
+                    housePhrase !== phrase);
+}
+
+// What the server answers is a token, not its exception text: the detail
+// named the data directory and this endpoint answers anything on the LAN
+// (see audio_api._failed, which logs it instead). "save_failed" is worth a
+// sentence of its own — it is the case a household can act on.
+function whyNotSaved(d) {
+  if (!d) return ui("wake_phrase_offline");
+  if (d.error === "out_of_vocabulary") return ui("wake_phrase_rejected")(d.words || []);
+  if (d.error === "save_failed") return ui("wake_phrase_save_failed");
+  return ui("wake_phrase_failed")(d.error);
 }
 
 async function loadPhrase() {
-  try {
-    const r = await fetch("/wakeword/phrase");
-    const d = await r.json();
-    if (!d.ok || !d.phrase) return;
-    // `stored` is the whole reason this is not a plain assignment. An
-    // unconfigured house answers "vivavoce" because that is the DEFAULT, not
-    // because anybody chose it — and before this endpoint existed the phrase
-    // lived only in each browser's localStorage. Overwriting on that answer
-    // silently deleted the only copy of a phrase a household had been using
-    // for months, on the first page load after the update.
-    if (d.stored) {
-      $("wakeword").value = d.phrase;
-      localStorage.setItem("wakeword", d.phrase);
-      syncWakeLabel();
-      return;
-    }
-    // Nobody has chosen yet: this browser's value is the only answer there
-    // is, so it migrates UP instead of being replaced. Once it lands, the
-    // server has it and the rest of the house inherits it.
-    const local = wakeWord();
-    if (local && local !== d.phrase) savePhrase(local);
-  } catch (e) { /* offline: localStorage already filled the field */ }
+  const d = await fetchHousePhrase();
+  if (!d) return;  // offline: localStorage already filled the field
+  const local = wakeWord();
+  // `stored` is the whole reason this is not a plain assignment. An
+  // unconfigured house answers "vivavoce" because that is the DEFAULT, not
+  // because anybody chose it — and before this endpoint existed the phrase
+  // lived only in each browser's localStorage. Overwriting on that answer
+  // silently deleted the only copy of a phrase a household had been using
+  // for months, on the first page load after the update. So it migrates UP
+  // instead: once it lands, the rest of the house inherits it.
+  if (!d.stored && local !== d.phrase) {
+    housePhrase = d.phrase;
+    syncWakeLabel();
+    savePhrase(local);
+    return;
+  }
+  setHousePhrase(d.phrase);
+  if (wakeWord() !== d.phrase) {
+    showPhraseMessage(ui("wake_phrase_split")(local, d.phrase), true);
+  }
 }
 
 export function initSettings() {
@@ -197,14 +244,14 @@ export function initSettings() {
     // Local first and unconditionally: the browser engine answers to this
     // immediately, whatever the server later says about it.
     localStorage.setItem("wakeword", $("wakeword").value);
+    localStorage.setItem(OWN_PHRASE, "1");  // cleared once the house has it
     syncWakeLabel();
     showPhraseMessage("", false);
     clearTimeout(phraseTimer);
     // Debounced: oninput fires per keystroke, and "v", "vi", "viv" are three
     // phrases the house would each be told to listen for.
     const phrase = wakeWord();
-    if (phrase) phraseTimer = setTimeout(() => savePhrase(phrase),
-                                         PHRASE_SAVE_DEBOUNCE_MS);
+    phraseTimer = setTimeout(() => savePhrase(phrase), PHRASE_SAVE_DEBOUNCE_MS);
   };
   loadPhrase();
 

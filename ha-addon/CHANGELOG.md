@@ -11,6 +11,20 @@ versioni [SemVer](https://semver.org/lang/it/). La versione dell'app coincide
 sempre con quella del progetto: l'immagine viene compilata dal tag
 `v<versione>`, non da un branch.
 
+## [Non rilasciato]
+
+### Corretto
+
+- **`/?qualcosa` apre Vivavoce**, non la pagina dell'LMS. Lo stesso per le
+  altre pagine dell'app aperte con una query string.
+
+- **Una richiesta rifiutata non rovina più la successiva** sulla stessa
+  connessione, come quelle che passano da un reverse proxy.
+
+- **Una parola chiave non salvata non sparisce più.** Se il server non
+  risponde o non riesce a salvarla, resta su quel dispositivo, e la pagina
+  dice quale frase vale lì e quale nel resto della casa.
+
 ## [0.9.0] - 2026-12-23
 
 ### Aggiunto

@@ -11,8 +11,8 @@ it —
 * the work costs the server's CPU, so it is Pro-gated server-side — the
   browser mic and the language picker are trust-based by construction, these
   two are not (see ``licensing.py``);
-* the body is bounded before it is read, and refused bodies are still drained
-  so keep-alive survives a rejection.
+* the body is bounded before it is read, and a refused one is settled by
+  ``httpbase`` so keep-alive survives a rejection.
 
 The routes are a mixin over the ``http_api`` handler, which supplies
 ``_send`` and ``_query_params``; the two halves are only ever combined there.
@@ -22,6 +22,7 @@ Stdlib only, like the rest of the HTTP surface.
 from __future__ import annotations
 
 import json
+import threading
 import traceback
 
 
@@ -53,6 +54,9 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
     ``make_handler`` is a closure: ``BaseHTTPRequestHandler`` instantiates the
     handler per request, so the engines have to be captured, not passed.
     """
+    # What is stored and what the engine listens for change together, or two
+    # devices saving at once can leave the house with one of each.
+    phrase_lock = threading.Lock()
 
     class AudioRoutes:
         # Un comando parlato dura pochi secondi: 15 MB coprono con margine
@@ -64,18 +68,9 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
         # rather than buffering an unbounded body.
         MAX_WAKEWORD_CHUNK_BYTES = 256 * 1024
 
-        def _refuse_audio(self, length: int, error: str):
-            """Reject a binary POST without reading it as audio. Drains the
-            body first: a refusal that leaves it unread desynchronises the
-            connection, so the *next* request on it fails too. Drained in
-            chunks — an oversized body is refused precisely because we don't
-            want it in memory."""
-            remaining = length
-            while remaining > 0:
-                chunk = self.rfile.read(min(remaining, 65536))
-                if not chunk:
-                    break
-                remaining -= len(chunk)
+        def _refuse_audio(self, error: str):
+            """Reject a binary POST without reading it as audio. The body it
+            leaves behind is ``httpbase.RequestBase.end_headers``'s to settle."""
             self._send(200, json.dumps({"ok": False, "error": error}))
 
         def _audio_body_error(self, length: int, engine, max_bytes: int):
@@ -125,9 +120,9 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
             error = self._audio_body_error(length, transcriber,
                                            self.MAX_AUDIO_BYTES)
             if error:
-                self._refuse_audio(length, error)
+                self._refuse_audio(error)
                 return
-            audio = self.rfile.read(length)
+            audio = self.read_body(length)
             lang = (self._query_params().get("lang") or ["it"])[0]
             try:
                 result = transcriber.transcribe(audio, lang)
@@ -153,10 +148,10 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
             error = self._audio_body_error(length, wakeword_sessions,
                                            self.MAX_WAKEWORD_CHUNK_BYTES)
             if error:
-                self._refuse_audio(length, error)
+                self._refuse_audio(error)
                 return
             client_id = (self._query_params().get("client") or ["default"])[0]
-            audio = self.rfile.read(length)
+            audio = self.read_body(length)
             detector = wakeword_sessions.get_or_create(client_id)
             try:
                 triggered = detector.process(audio)
@@ -166,7 +161,13 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
                 self._send(200, json.dumps(
                     {"ok": False, "error": _failed(exc, "wakeword_failed")}))
                 return
-            self._send(200, json.dumps({"ok": True, "triggered": triggered}))
+            answer = {"ok": True, "triggered": triggered}
+            # What this detector is really listening for: another device may
+            # have changed it while this page was open.
+            phrase = getattr(detector, "phrase", None)
+            if phrase:
+                answer["phrase"] = phrase
+            self._send(200, json.dumps(answer, ensure_ascii=False))
 
         # A phrase is a couple of words; 4 KB is a generous JSON envelope
         # around them and refuses a runaway client without buffering it.
@@ -196,12 +197,12 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
         def _wake_phrase_set(self):
             length = self.content_length()
             if wake_phrase_store is None:
-                self._refuse_audio(length, "unavailable")
+                self._refuse_audio("unavailable")
                 return
             if length > self.MAX_PHRASE_BYTES:
-                self._refuse_audio(length, "too_large")
+                self._refuse_audio("too_large")
                 return
-            raw = self.rfile.read(length) if length else b""
+            raw = self.read_body(length) if length else b""
             try:
                 phrase = (json.loads(raw or b"{}").get("phrase") or "").strip()
             except (ValueError, AttributeError):
@@ -210,6 +211,8 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
             if not phrase:
                 self._send(200, json.dumps({"ok": False, "error": "empty"}))
                 return
+            answer = {"ok": True, "phrase": phrase}
+            missing = []
             try:
                 missing = self._phrase_out_of_vocabulary(phrase)
             except RuntimeError as exc:
@@ -219,12 +222,7 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
                 # means every invented phrase is about to be accepted. Saving
                 # anyway keeps the setting usable; saying so is what stops the
                 # failure from being invisible, which was the whole point.
-                wake_phrase_store.set(phrase)
-                self._send(200, json.dumps(
-                    {"ok": True, "phrase": phrase,
-                     "unverified": _failed(exc, "vocabulary_check_failed")},
-                    ensure_ascii=False))
-                return
+                answer["unverified"] = _failed(exc, "vocabulary_check_failed")
             if missing:
                 # Refused, not saved. A phrase the engine has no pronunciation
                 # for does not degrade — it never fires at all (measured: an
@@ -236,18 +234,20 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
                      "words": missing}, ensure_ascii=False))
                 return
             try:
-                wake_phrase_store.set(phrase)
+                with phrase_lock:
+                    wake_phrase_store.set(phrase)
+                    # Every open session carries the old phrase; the engine
+                    # drops them so the house answers to the new one without
+                    # a reload per device. After an unverified save too: it
+                    # used to be stored while the engine kept the old one.
+                    setter = getattr(wakeword_sessions, "set_phrase", None)
+                    if setter is not None:
+                        setter(phrase)
             except OSError as exc:
                 self._send(200, json.dumps(
                     {"ok": False, "error": _failed(exc, "save_failed")}))
                 return
-            # Every open session carries the old phrase; the engine drops them
-            # so the house answers to the new one without a reload per device.
-            setter = getattr(wakeword_sessions, "set_phrase", None)
-            if setter is not None:
-                setter(phrase)
-            self._send(200, json.dumps({"ok": True, "phrase": phrase},
-                                       ensure_ascii=False))
+            self._send(200, json.dumps(answer, ensure_ascii=False))
 
         def _phrase_out_of_vocabulary(self, phrase):
             """Words the engine could never hear, or ``[]`` when there is no

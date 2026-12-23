@@ -302,7 +302,7 @@ def make_setup_handler(resolution: _Resolution, allowed_hosts=None,
         def do_GET(self):
             if self._reject_bad_host():
                 return
-            if self.path == "/setup":
+            if self.path.split("?", 1)[0] == "/setup":
                 self._send(200, json.dumps(resolution.state()))
             elif self.path.split("?", 1)[0] in ("/", "/index.html"):
                 self._send(200, page, "text/html",

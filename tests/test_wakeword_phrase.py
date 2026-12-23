@@ -250,6 +250,40 @@ def test_a_check_that_cannot_vouch_for_itself_says_so(live_server):
     assert store.writes == ["vivavoce"]
 
 
+def test_an_unverified_phrase_is_the_one_the_engine_listens_for(live_server):
+    # Stored and answered "ok", while the engine kept the previous phrase
+    # until the next restart: the house was told to say a word nobody heard.
+    store = FakeStore()
+    sessions = FakeVoskSessions(error=RuntimeError("fd 2 capture failed"))
+    srv = live_server(wake_phrase_store=store, wakeword_sessions=sessions)
+    assert srv.json_post("/wakeword/phrase", {"phrase": "ciao impianto"})["ok"]
+    assert sessions.phrases == store.writes == ["ciao impianto"]
+
+
+def test_an_unverified_phrase_that_cannot_be_written_is_not_saved(live_server):
+    sessions = FakeVoskSessions(error=RuntimeError("fd 2 capture failed"))
+    srv = live_server(wake_phrase_store=FakeStore(error=OSError("read-only")),
+                      wakeword_sessions=sessions)
+    assert srv.json_post("/wakeword/phrase", {"phrase": "ciao impianto"}) == \
+        {"ok": False, "error": "save_failed"}
+    assert sessions.phrases == []
+
+
+def test_a_chunk_says_which_phrase_it_was_checked_against(live_server):
+    class Detector:
+        phrase = "ciao impianto"
+
+        def process(self, pcm):
+            return False
+
+    class Sessions(FakeVoskSessions):
+        def get_or_create(self, client_id):
+            return Detector()
+    srv = live_server(wakeword_sessions=Sessions())
+    assert srv.post("/wakeword/chunk?client=x", b"\0\0").json() == \
+        {"ok": True, "triggered": False, "phrase": "ciao impianto"}
+
+
 def test_an_ordinary_engine_failure_still_does_not_block_the_setting(live_server):
     # Anything that is not the check disowning itself stays advisory.
     store = FakeStore()

@@ -131,23 +131,27 @@ def make_handler(lms, material_url: str, services, default_service: str,
             # the app anyway — do_POST has always required the same list.
             if self._reject_bad_host():
                 return
-            if self.path in ("/", "/index.html"):
+            # Exact names, without the query string: a cache-buster is not a
+            # different page, and "/playersettings.html" is not "/players".
+            # Whatever is not named here belongs to the music server.
+            route = self.path.split("?", 1)[0]
+            if route in ("/", "/index.html"):
                 self._send(200, staticfiles.index_page(
                     material_url=material_url, services=services,
                     service_labels=service_labels, langs=REPLY_LANGS,
                     version=app_version, browse=browse,
                     token=bool(token)), "text/html",
                     headers=httpbase.PAGE_HEADERS)
-            elif self.path in staticfiles.STATIC:
-                data, ctype = staticfiles.STATIC[self.path]
+            elif route in staticfiles.STATIC:
+                data, ctype = staticfiles.STATIC[route]
                 self._send(200, data, ctype)
-            elif self.path.startswith("/static/"):
-                found = staticfiles.static_file(self.path.split("?", 1)[0])
+            elif route.startswith("/static/"):
+                found = staticfiles.static_file(route)
                 if found:
                     self._send(200, found[0], found[1])
                 else:
                     self._send(404, "not found", "text/plain")
-            elif self.path == "/ca.pem":
+            elif route == "/ca.pem":
                 # La CA locale da installare (una volta) sul telefono/PC: dopo,
                 # lucchetto verde e PWA installabile senza avvisi. La rotta è
                 # nostra anche quando non c'è niente da servire (certificato
@@ -158,33 +162,33 @@ def make_handler(lms, material_url: str, services, default_service: str,
                         self._send(200, f.read(), "application/x-pem-file")
                 else:
                     self._send(404, "not found", "text/plain")
-            elif self.path.startswith("/nowplaying"):
+            elif route == "/nowplaying":
                 self._send_nowplaying()
-            elif self.path.startswith("/artwork"):
+            elif route == "/artwork":
                 self._send_artwork()
-            elif self.path.startswith("/players"):
+            elif route == "/players":
                 self._send_players()
-            elif self.path == "/setup":
+            elif route == "/setup":
                 # The setup page (setupserver.py) polls this address, and this
                 # answer is what tells it the app has taken the port over.
                 self._send(200, json.dumps({"app": True}))
-            elif self.path == "/tls":
+            elif route == "/tls":
                 # Whether there is a local CA to install at all. The page can
                 # see its own protocol, but not this: a household using its
                 # own certificate (or none) must not be walked through
                 # installing a ca.pem that does not exist.
                 self._send(200, json.dumps(
                     {"ca": bool(ca_path and os.path.exists(ca_path))}))
-            elif self.path == "/license":
+            elif route == "/license":
                 status = license_mgr.status() if license_mgr else {"pro": False}
                 self._send(200, json.dumps(status))
-            elif self.path.startswith("/asr"):
+            elif route == "/asr":
                 self._asr_status()
-            elif self.path.startswith("/kidsafe"):
+            elif route == "/kidsafe":
                 self._kidsafe_status()
-            elif self.path.startswith("/wakeword/phrase"):
+            elif route == "/wakeword/phrase":
                 self._wake_phrase_get()
-            elif self.path.startswith("/wakeword"):
+            elif route == "/wakeword":
                 self._wakeword_status()
             elif not self._proxy():
                 self._send(404, "not found", "text/plain")
@@ -326,40 +330,35 @@ def make_handler(lms, material_url: str, services, default_service: str,
         def do_POST(self):
             if self._reject_cross_site():
                 return
-            if self.path == "/license":
+            # The same spelling webguard looks up in JSON_ROUTES: a route that
+            # matched more loosely than the guard would skip its checks.
+            route = self.path.split("?", 1)[0]
+            if route == "/license":
                 self._activate_license()
                 return
-            if self.path == "/kidsafe":
+            if route == "/kidsafe":
                 self._kidsafe_action()
                 return
-            if self.path == "/player":
+            if route == "/player":
                 self._player_action()
                 return
-            if self.path.startswith("/transcribe"):
+            if route == "/transcribe":
                 self._transcribe()
                 return
-            if self.path.startswith("/wakeword/chunk"):
+            if route == "/wakeword/chunk":
                 self._wakeword_chunk()
                 return
-            if self.path.startswith("/wakeword/stop"):
+            if route == "/wakeword/stop":
                 self._wakeword_stop()
                 return
-            if self.path.startswith("/wakeword/phrase"):
+            if route == "/wakeword/phrase":
                 self._wake_phrase_set()
                 return
             # Both spellings of the same route: /api/v1/command is the
             # contract external clients get to rely on, /command the original
             # unversioned path the page and anything already integrated still
             # use. One implementation, in api_v1.py, so they cannot drift.
-            #
-            # Match on the path without its query string, the way webguard
-            # does (httpbase strips it before the JSON_ROUTES lookup) and the
-            # way /transcribe and /wakeword/* already do with startswith. An
-            # exact match on self.path let a cache-buster or a stray trailing
-            # "?" pass the cross-site guard and then 404 — harmless, because
-            # it failed closed, but an unexplained 404 on the one route that
-            # now promises stability is exactly what a client author trips on.
-            if self.path.split("?", 1)[0] in ("/api/v1/command", "/command"):
+            if route in ("/api/v1/command", "/command"):
                 self._command()
                 return
             if not self._proxy():

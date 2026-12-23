@@ -223,11 +223,8 @@ def proxy_routes(target_base: str, enabled, opener=None):
                 self._send(403, "not proxied", "text/plain")
                 return True
             if (self.headers.get("Transfer-Encoding") or "").strip():
-                # content_length() cannot size a chunked body, so it would
-                # read as 0 and the bytes would stay in the buffer for the
-                # NEXT request on this keep-alive connection to be parsed out
-                # of — the desync the drain loops in httpbase exist to avoid.
-                self.close_connection = True
+                # content_length() cannot size a chunked body: it would be
+                # forwarded as an empty one. httpbase closes the connection.
                 self._send(411, "length required", "text/plain")
                 return True
             body = self._proxy_body()
@@ -271,15 +268,10 @@ def proxy_routes(target_base: str, enabled, opener=None):
             or ``False`` when the request was already refused for size."""
             declared = self.content_length()
             if declared > MAX_BODY:
-                while declared > 0:            # drain, or keep-alive desyncs
-                    chunk = self.rfile.read(min(declared, BLOCK))
-                    if not chunk:
-                        break
-                    declared -= len(chunk)
                 self._send(413, "body too large", "text/plain")
                 return False
             if declared:
-                return self.rfile.read(declared)
+                return self.read_body(declared)
             # A POST still needs an (empty) body or urllib sends no
             # Content-Length and the LMS waits for one that never comes.
             return None if self.command == "GET" else b""
