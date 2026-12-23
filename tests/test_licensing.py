@@ -45,6 +45,43 @@ def mgr(tmp_path, post, now=lambda: NOW, environ=None):
                           http_post=post, now=now, environ=environ or {})
 
 
+# -- what waits for Pro --------------------------------------------------------
+
+def test_with_pro_on_it_runs_at_once(tmp_path, post):
+    ran = []
+    assert mgr(tmp_path, post, environ={"VIVAVOCE_PRO": "1"}).when_pro(
+        lambda: ran.append(1)) is True
+    assert ran == [1]
+
+
+def test_without_pro_it_runs_when_a_key_is_activated_and_once(tmp_path, post):
+    ran = []
+    m = mgr(tmp_path, post)
+    assert m.when_pro(lambda: ran.append(1)) is False
+    post.outcome = (200, {"activated": False, "error": "no"})
+    m.activate("BAD")
+    assert ran == []
+    post.outcome = (200, {"activated": True})
+    assert m.activate("KEY-1234-ABCD") == {"ok": True}
+    m.activate("KEY-1234-ABCD")
+    assert ran == [1]
+
+
+def test_a_trial_opened_by_a_late_clock_runs_it_too(tmp_path, post):
+    ran, clock = [], [0]
+    m = mgr(tmp_path, post, now=lambda: clock[0])
+    assert m.when_pro(lambda: ran.append(1)) is False
+    clock[0] = NOW
+    assert m.start_trial() and ran == [1]
+
+
+def test_a_component_that_fails_to_start_does_not_undo_the_activation(tmp_path, post):
+    m = mgr(tmp_path, post)
+    m.when_pro(lambda: 1 / 0)
+    post.outcome = (200, {"activated": True})
+    assert m.activate("KEY-1234-ABCD") == {"ok": True} and m.is_pro()
+
+
 # -- activation ----------------------------------------------------------------
 
 def test_activate_happy_path_writes_cache(tmp_path, post):

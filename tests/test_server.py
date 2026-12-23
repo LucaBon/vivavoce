@@ -190,6 +190,9 @@ def test_the_architecture_note_actually_reaches_the_engine_messages():
         source = f.read()
     call = source[source.index("audio_engines.build("):]
     assert "optional_groups_unavailable_here()" in call.split(")\n")[0]
+    # Same seam, same reason: without it Whisper is never loaded ahead of its
+    # first use, Pro or not.
+    assert "license_mgr.when_pro" in call.split(")\n")[0]
 
 
 # -- --services is validated by the backend, not by LMS ------------------------

@@ -266,3 +266,61 @@ def test_a_v1_unlimited_sentinel_is_not_read_as_8_exabytes(tmp_path,
 def test_a_missing_cgroup_file_is_not_an_error(monkeypatch):
     monkeypatch.setattr(asr, "_CGROUP_LIMITS", ("/nope/memory.max",))
     assert asr._cgroup_limit_gib() == 0.0
+
+
+# -- when the model is loaded --------------------------------------------------
+
+class _Args:
+    asr_model = "small"
+    wakeword_lang = "it"
+    wakeword_no_download = True
+    wakeword_vosk_model = ""
+
+
+@pytest.fixture
+def warmed(monkeypatch):
+    """The engine as installed, with its model loads counted, not made."""
+    loads = []
+    monkeypatch.setattr(asr.WhisperTranscriber, "available", lambda self: True)
+    monkeypatch.setattr(asr.WhisperTranscriber, "warm_up",
+                        lambda self: loads.append(self.model_name))
+    return loads
+
+
+def _licence(tmp_path, **env):
+    from licensing import LicenseManager
+    return LicenseManager(
+        str(tmp_path), environ=env,
+        http_post=lambda url, fields: (200, {"activated": True}))
+
+
+def test_without_pro_the_model_takes_no_memory(warmed, tmp_path, capsys):
+    import audio_engines
+    audio_engines.build(_Args(), str(tmp_path),
+                        when_pro=_licence(tmp_path).when_pro)
+    assert warmed == []
+    assert "quando lo attivi" in capsys.readouterr().out
+
+
+def test_with_pro_the_model_is_ready_before_the_first_command(warmed, tmp_path,
+                                                              capsys):
+    import audio_engines
+    audio_engines.build(_Args(), str(tmp_path),
+                        when_pro=_licence(tmp_path, VIVAVOCE_PRO="1").when_pro)
+    assert warmed == ["small"]
+    assert "Riconoscimento vocale locale attivo" in capsys.readouterr().out
+
+
+def test_activating_pro_from_the_page_loads_it_with_no_restart(
+        warmed, tmp_path, live_server):
+    import audio_engines
+    licence = _licence(tmp_path)
+    transcriber, _, _ = audio_engines.build(_Args(), str(tmp_path),
+                                            when_pro=licence.when_pro)
+    transcriber.transcribe = lambda audio, lang: {"text": "x", "alternatives": ["x"]}
+    srv = live_server(transcriber=transcriber, license_mgr=licence)
+    assert srv.post("/transcribe", b"A", AUDIO_TYPE).json()["error"] == "pro_required"
+    assert warmed == []
+    assert srv.json_post("/license", {"key": "KEY-1234-ABCD"})["ok"]
+    assert warmed == ["small"]
+    assert srv.post("/transcribe", b"A", AUDIO_TYPE).json()["ok"]

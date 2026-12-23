@@ -190,7 +190,7 @@ def main() -> int:
     # the household's wake phrase, in audio_engines.py — including which
     # of the two wake-word engines this box can actually run.
     transcriber, wakeword_sessions, wake_phrase_store = audio_engines.build(
-        args, data_dir, optional_groups_unavailable_here())
+        args, data_dir, optional_groups_unavailable_here(), license_mgr.when_pro)
 
     # Where the app will be reachable, worked out before anything can fail:
     # the setup page below is served at this same address, and a household

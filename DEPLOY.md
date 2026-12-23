@@ -446,7 +446,9 @@ uv run python localvoice/server.py       # "Riconoscimento vocale locale attivo"
   and mostly speak transport/volume commands, `--asr-model tiny` (~300 MB)
   is a reasonable opt-in. Check your total RAM in Daphile's settings page —
   remember the OS and LMS live in the same total. Runs int8 on CPU, no GPU
-  needed. The model is downloaded once, on the first transcription, into the
+  needed. The model is loaded at start-up when Pro (or the trial) is active,
+  and otherwise as soon as you activate it, with no restart: without Pro it
+  takes neither RAM nor disk. It is downloaded once, that first time, into the
   data directory (`asr-models/`), so in Docker it lands in the persistent
   volume.
 - **Docker**: build the ASR variant with

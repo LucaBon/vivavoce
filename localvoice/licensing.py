@@ -99,6 +99,8 @@ class LicenseManager:
         self.http_post = http_post or _http_post
         self.now = now
         self.environ = environ
+        self._waiting = []  # what to run once Pro is on: see when_pro
+        self._waiting_lock = threading.Lock()
 
     # -- local state (never touches the network) ----------------------------
 
@@ -117,6 +119,31 @@ class LicenseManager:
         # window they were already inside, which is what "never brick" means
         # here — the window closes on its own date, not on a refund.
         return self.trial_active()
+
+    def when_pro(self, start: Callable[[], Any]) -> bool:
+        """Run ``start`` now if Pro is on, or else once, as soon as it is:
+        a key activated, or the trial opened by a clock that arrived late.
+
+        For what is too expensive to have ready for a feature that would
+        answer ``pro_required``, and too slow to begin at its first use.
+        ``True`` if it ran now. ``start`` must return quickly: later, it runs
+        inside the request that activated the key.
+        """
+        with self._waiting_lock:
+            self._waiting.append(start)
+        return self._run_waiting()
+
+    def _run_waiting(self) -> bool:
+        if not self.is_pro():
+            return False
+        with self._waiting_lock:
+            waiting, self._waiting = self._waiting, []
+        for start in waiting:
+            try:
+                start()
+            except Exception as exc:  # an extra must not undo an activation
+                print(f"Pro attivo, ma un componente non è partito: {exc}")
+        return True
 
     # -- the first-install trial window (local, no network) -----------------
 
@@ -153,6 +180,7 @@ class LicenseManager:
             "started_at": int(self.now()),
             "days": self.trial_days,
         })
+        self._run_waiting()
         return True
 
     def start_trial_async(self, sleep=time.sleep,
@@ -283,6 +311,7 @@ class LicenseManager:
                 "last_validated": int(self.now()),
                 "revoked": False,
             }, mode=0o600)   # 0600: the license key is a secret
+        self._run_waiting()
         return {"ok": True}
 
     # -- background revalidation (best-effort, never downgrades on errors) --
