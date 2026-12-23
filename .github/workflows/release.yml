@@ -91,6 +91,24 @@ jobs:
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4
 
+      # Before anything is published, and before the credentials that could
+      # publish it: the same trial CI runs, on this very tree. amd64 only — a
+      # local daemon holds one platform at a time; the layers built here are
+      # reused by the real build below.
+      - name: Build the image to try it
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7
+        with:
+          context: .
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: vivavoce:smoke
+          cache-from: type=gha
+
+      - name: The image starts, stops and renews its certificate
+        timeout-minutes: 5
+        run: tools/docker_smoke.sh vivavoce:smoke
+
       # GHCR requires a lowercase image path; the repository name may not be.
       - name: Work out the image name
         id: name

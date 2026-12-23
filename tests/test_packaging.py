@@ -667,6 +667,35 @@ def test_the_addon_icon_is_square():
     assert width == height, f"ha-addon/icon.png is {width}x{height}, not square"
 
 
+# -- the container image, started and stopped ----------------------------------
+
+@pytest.mark.parametrize("workflow, job", [("ci.yml", "docker"),
+                                           ("release.yml", "image")])
+def test_the_image_is_tried_before_anything_is_published(workflow, job):
+    """Building proves the layers assemble. The trial has to run on an image
+    the step before it loaded, and ahead of any step that could push one."""
+    steps = _workflow_jobs(workflow)[job]["steps"]
+    tried = [i for i, s in enumerate(steps)
+             if "tools/docker_smoke.sh" in str(s.get("run", ""))]
+    assert len(tried) == 1, f"{workflow} does not start the image it builds"
+    built = steps[tried[0] - 1]["with"]
+    assert built["load"] is True and built["push"] is False
+    assert steps[tried[0]]["run"].endswith(built["tags"])
+    pushes = [i for i, s in enumerate(steps)
+              if "login-action" in s.get("uses", "")
+              or (s.get("with") or {}).get("push") not in (None, False)]
+    assert all(i > tried[0] for i in pushes)
+
+
+def test_the_trial_can_be_run():
+    path = os.path.join(ROOT, "tools", "docker_smoke.sh")
+    if os.name == "posix":
+        assert os.access(path, os.X_OK), "the workflow runs it by name"
+    script = _read("tools", "docker_smoke.sh")
+    for step in ("docker stop", "VIVAVOCE_CERT_HOSTS", "subjectAltName"):
+        assert step in script
+
+
 # -- the container healthcheck -------------------------------------------------
 #
 # The probe is a one-liner inside the Dockerfile, so nothing imports it and no
