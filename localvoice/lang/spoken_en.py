@@ -22,7 +22,8 @@ _BACK = r"(?=.*\b(?:back(?:wards?)?|rewind)\b)"
 #: "speed 1.5", "play faster/slower", "read faster". Not gated on is_play —
 #: see intents_spoken._route_spoken.
 _NUM = r"\d+(?:[.,]\d+)?"
-_SPEED_VALUE = rf"speed\s+{_NUM}"
+_SPEED_VALUE = (r"(?:set\s+(?:the\s+)?speed\s+(?:to|at)|play\s+(?:it\s+)?at\s+speed|speed)"
+                rf"\s+{_NUM}")
 _SPEED_WORD = r"(?:play|read)\s+(?:faster|slower)"
 
 PATTERNS = {
