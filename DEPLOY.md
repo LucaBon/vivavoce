@@ -71,7 +71,7 @@ Everything is configured via environment variables (all optional; the pre-rename
 | `VIVAVOCE_PLAYER` | player MAC | first player found |
 | `VIVAVOCE_PORT` | listen port | `8730` |
 | `VIVAVOCE_HTTPS` | `0` = plain HTTP (mic on localhost only) | `1` |
-| `VIVAVOCE_CERT_HOSTS` | extra SANs for the certificate (comma-separated) | — |
+| `VIVAVOCE_CERT_HOSTS` | extra SANs for the certificate (comma-separated); can be added later, the next start reissues the certificate | — |
 | `VIVAVOCE_MATERIAL_URL` | URL for the "Material Skin" link | `<lms>/material/` |
 
 > [!NOTE]
@@ -346,11 +346,22 @@ fresh on first run.
   padlock into a warning on every device at once. When you are ready:
 
   ```bash
-  rm ca.pem ca-key.pem          # or /data/ca.pem, /data/ca-key.pem
+  rm ca.pem ca-key.pem
   uv run python tools/make_cert.py
   ```
 
-  then remove the old "Vivavoce Local CA" from each device's trusted
+  In the container, delete the same two files from the volume and restart it:
+  the start creates the new CA and a certificate signed by it.
+
+  ```bash
+  docker compose exec vivavoce rm /data/ca.pem /data/ca-key.pem
+  ```
+
+  ```bash
+  docker compose restart vivavoce
+  ```
+
+  Then remove the old "Vivavoce Local CA" from each device's trusted
   credentials and install the new `/ca.pem`. Until you do, everything keeps
   working exactly as before — the old CA is simply trusted for more than it
   needs to be.

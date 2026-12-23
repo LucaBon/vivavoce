@@ -67,9 +67,11 @@ indice per anno, quindi «musica degli anni '80» ripiega su una playlist del
 servizio di streaming invece di pescare dalla libreria.
 
 Il certificato TLS viene generato al **primo avvio** nello storage persistente
-dell'app, quindi l'avviso del browser va accettato una sola volta. Se cambi
-`cert_hosts` dopo il primo avvio, riavvia l'app dopo aver cancellato i file
-`cert.pem`/`key.pem` dallo storage per rigenerarlo.
+dell'app, quindi l'avviso del browser va accettato una sola volta. Se
+aggiungi un indirizzo a `cert_hosts` dopo il primo avvio, basta riavviare
+l'app: il certificato viene riemesso con il nuovo indirizzo. Chi ha installato
+la CA (`/ca.pem`) non deve fare niente, purché sia un indirizzo di casa e non
+un nome su Internet (vedi `DEPLOY.md`); gli altri rivedranno l'avviso una volta.
 
 ### Audiobookshelf accanto all'impianto
 
