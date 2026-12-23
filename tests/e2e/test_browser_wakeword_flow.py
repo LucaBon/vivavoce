@@ -629,10 +629,14 @@ def test_a_typed_command_during_another_is_not_lost(page, web):
     assert page.input_value("#text") == ""
 
 
+_UNLOCKED = ("() => !!window.vivavoce"
+             " && !document.getElementById('mic').classList.contains('locked')")
+
+
 def test_a_button_tapped_during_a_command_says_so_and_then_stops(page, web):
     srv = web(license_mgr=_ProLicense())
     page.goto(srv.url)
-    page.wait_for_function("!!window.vivavoce")
+    page.wait_for_function(_UNLOCKED)  # /license answered: the status is settled
     _slow_commands(page)
     before = _status(page)
     page.evaluate("() => { window.vivavoce.send('pausa'); }")  # not awaited
@@ -641,3 +645,40 @@ def test_a_button_tapped_during_a_command_says_so_and_then_stops(page, web):
     page.evaluate("window.__held.shift()()")
     page.wait_for_function("() => !document.getElementById('send').disabled")
     assert _status(page) == before
+
+
+def test_a_late_license_answer_does_not_wipe_the_busy_notice(page, web):
+    # The answer unlocks the mic and re-renders the status line. Landing just
+    # after the tap, it put "tap the microphone" over the reason the tap did
+    # nothing — and the old, locked status came back when the command ended.
+    srv = web(license_mgr=_ProLicense())
+    held = []
+    page.route("**/license*", lambda route: held.append(route))
+    page.goto(srv.url)
+    page.wait_for_function("!!window.vivavoce")
+    _slow_commands(page)
+    page.evaluate("() => { window.vivavoce.send('pausa'); }")  # not awaited
+    assert page.evaluate("window.vivavoce.send('riprendi')") is False
+    assert held
+    for route in held:
+        route.continue_()
+    page.wait_for_function(_UNLOCKED)
+    assert "Sto ancora eseguendo" in _status(page)
+
+    page.evaluate("window.__held.shift()()")
+    page.wait_for_function("() => !document.getElementById('send').disabled")
+    assert "Tocca il microfono" in _status(page)
+
+
+def test_the_busy_notice_follows_a_language_change(page, web):
+    srv = web(license_mgr=_ProLicense())
+    page.goto(srv.url)
+    page.wait_for_function(_UNLOCKED)
+    _slow_commands(page)
+    page.evaluate("() => { window.vivavoce.send('pausa'); }")  # not awaited
+    page.evaluate("window.vivavoce.send('riprendi')")
+    page.evaluate("localStorage.setItem('reclang', 'en'); window.vivavoce.applyUI()")
+    assert "Still working" in _status(page)
+    page.evaluate("window.__held.shift()()")
+    page.wait_for_function("() => !document.getElementById('send').disabled")
+    assert "Still working" not in _status(page)

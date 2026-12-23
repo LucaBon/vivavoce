@@ -3,7 +3,8 @@
 // both recognisers (Web Speech and the server's local ASR).
 
 import { $, clientId, tokenRefused, withToken } from "./util.js";
-import { ui, recLang, getStatusBase } from "./i18n.js";
+import { ui, recLang, getStatusBase, holdStatus, releaseStatus,
+         refreshStatus } from "./i18n.js";
 import { currentSource, currentPlayer } from "./settings.js";
 import { refreshNowPlaying } from "./nowplaying.js";
 import { readbackOn, speak } from "./tts.js";
@@ -163,13 +164,15 @@ export const isSending = () => sending;
 let statusBeforeBusy = null;
 function sayBusy() {
   if (statusBeforeBusy === null) statusBeforeBusy = $("status").innerHTML;
-  $("status").textContent = ui("still_working");
+  holdStatus("still_working");
 }
 function busyOver() {
   const before = statusBeforeBusy;
   statusBeforeBusy = null;
-  if (before === null || $("status").textContent !== ui("still_working")) return;
+  const { shown, outdated } = releaseStatus();
+  if (before === null || !shown) return;
   if ($("text").value.trim()) $("status").textContent = ui("check_text");
+  else if (outdated) refreshStatus();  // `before` stopped being true meanwhile
   else $("status").innerHTML = before;
 }
 

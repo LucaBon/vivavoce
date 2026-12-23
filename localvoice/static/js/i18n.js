@@ -53,8 +53,30 @@ let statusBase = "default";  // "default" | "nomic" | "nohttps" | "lmsdown"
 export const getStatusBase = () => statusBase;
 export const setStatusBase = (v) => { statusBase = v; };
 
+// A notice that outlasts re-renders: the license answer, or the hi-fi coming
+// back, used to wipe "still working on the previous command" a moment after it
+// was said. A re-render only repeats it, in the language of now, and is owed
+// for when it is released. Text written over it by the mic handlers wins.
+let held = null;  // { key, text, outdated }
+const heldShown = () => !!held && $("status").textContent === held.text;
+export function holdStatus(key) {
+  held = { key, text: ui(key), outdated: !!held && held.outdated };
+  $("status").textContent = held.text;
+}
+/** Was the notice still on screen, and did the status change under it? */
+export function releaseStatus() {
+  const was = { shown: heldShown(), outdated: !!held && held.outdated };
+  held = null;
+  return was;
+}
+
 export function refreshStatus() {
   const statusEl = $("status");
+  if (heldShown()) {
+    held.outdated = true;
+    holdStatus(held.key);
+    return;
+  }
   if (statusBase === "nomic" || statusBase === "nohttps") {
     statusEl.innerHTML = '<span class="warn">' +
       ui(statusBase === "nomic" ? "no_mic" : "need_https") + "</span>";

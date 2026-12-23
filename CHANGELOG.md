@@ -32,6 +32,10 @@
   resto della casa; la riga di stato nomina quella che il server ascolta
   davvero, anche quando la cambia un altro dispositivo.
 
+- **«Sto ancora eseguendo il comando precedente» resta finché serve.** Appena
+  aperta la pagina, la risposta sulla licenza poteva cancellarlo subito dopo
+  il tocco, e il pulsante sembrava ignorato senza motivo.
+
 ## 0.9.0 — December 2026
 
 ### New
