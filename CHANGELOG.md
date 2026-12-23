@@ -1,5 +1,37 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **`/?qualcosa` apre Vivavoce, non la pagina dell'LMS.** Bastava una query
+  string perché l'indirizzo dell'app finisse al server musicale; lo stesso per
+  `/index.html`, `/sw.js`, `/ca.pem`, `/license` e altre. Ora ogni rotta
+  dell'app si riconosce dal nome esatto, con o senza query string, e tutto il
+  resto va all'LMS come prima. Questo chiude anche un varco: scritta
+  `/wakeword/phrase/`, la rotta della parola chiave saltava il controllo che
+  impedisce a un altro sito di cambiarla.
+
+- **`--host ::` funziona.** Andava in crash all'avvio, come ogni indirizzo
+  IPv6. Ora `::` ascolta su IPv6 e IPv4 insieme, anche nella pagina di
+  configurazione, e gli indirizzi stampati hanno le parentesi quadre. Un
+  dispositivo che arriva con un indirizzo IPv6 pubblico resta rifiutato, anche
+  se è in casa: serve un indirizzo locale (`fd…`, `fe80…`), IPv4, o
+  `--allow-public-peers`.
+
+- **Una richiesta rifiutata non rovina più la successiva.** Il corpo di un
+  POST su una rotta inesistente restava nella connessione e veniva letto come
+  una nuova richiesta. Ora, per qualsiasi rotta e metodo, viene scartato fino
+  a 32 MB; oltre, o se la lunghezza non è chiara, la connessione si chiude.
+
+- **Si vede sempre quale parola chiave è in ascolto.** Se il controllo del
+  vocabolario non riusciva, la frase nuova risultava salvata ma il server
+  continuava ad ascoltare la vecchia fino al riavvio. E una frase rifiutata, o
+  mai arrivata al server, spariva al caricamento successivo della pagina. Ora
+  resta su quel dispositivo, e la pagina dice quale frase vale lì e quale nel
+  resto della casa; la riga di stato nomina quella che il server ascolta
+  davvero, anche quando la cambia un altro dispositivo.
+
 ## 0.9.0 — December 2026
 
 ### New
