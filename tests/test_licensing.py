@@ -427,3 +427,27 @@ def test_corrupt_trial_file_is_ignored_not_fatal(tmp_path, post):
     assert m.trial_status()["day"] == 0
     assert m.start_trial() is True  # and a fresh one can still open
     assert m.is_pro() is True
+
+
+# -- a re-check overtaken by an activation ---------------------------------
+
+@pytest.mark.parametrize("answer", [{"valid": False}, {"valid": True}])
+def test_a_check_of_the_old_key_does_not_touch_the_new_one(tmp_path, post, answer):
+    # The weekly check of a dead key is on its way when its owner activates
+    # the replacement. The answer used to be written over it: old key back,
+    # revoked, and Pro gone a second after "activated".
+    post.outcome = (200, {"activated": True, "instance": {"id": "old"}})
+    m = mgr(tmp_path, post)
+    m.activate("OLD-KEY-0001")
+
+    def activated_meanwhile(url, fields):
+        post.outcome = (200, {"activated": True, "instance": {"id": "new"}})
+        m.http_post = post
+        assert m.activate("NEW-KEY-0002") == {"ok": True}
+        return 200, answer
+
+    m.http_post = activated_meanwhile
+    m._revalidate()
+    assert m.status()["key"] == "****0002"
+    assert m.status()["revoked"] is False
+    assert m.is_pro() is True
