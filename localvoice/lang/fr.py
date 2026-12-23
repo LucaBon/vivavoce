@@ -263,8 +263,8 @@ PATTERNS = {
     # sentence: «no» is a word people say to a hi-fi for other reasons, and a
     # one-word title would otherwise stop being searched for.
     "yes": c(r"^(?:oui|ouais|d['\u2019]accord|bien\s+s\u00fbr|ok(?:ay)?"
-             r"|vas[-\s]y|oui\s+merci)\s*$"),
-    "no": c(r"^(?:non|non\s+merci|laisse\s+tomber|tant\s+pis)\s*$"),
+             r"|vas[-\s]y)\s*$"),
+    "no": c(r"^(?:non|laisse\s+tomber|tant\s+pis)\s*$"),
 
     # -- explicit sources ----------------------------------------------------
     # The play verb stays inside the capture — see it.py for why.

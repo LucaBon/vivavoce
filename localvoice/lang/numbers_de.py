@@ -88,8 +88,9 @@ DURATIONS = (
 # written out again rather than imported: the two answer different questions
 # (is a stop verb PRESENT anywhere / may this word be left OVER), and a shared
 # constant would make the next edit to one of them silently an edit to both.
+# «bitte» stays because the verb may follow it: «in 30 Minuten bitte aufhören».
 DURATION_TAIL = (r"(?:aus|ab|an|ein)?schalt\w*", r"stopp?\w*", r"pausier\w*",
                  r"aufh(?:ö|oe)ren", r"schluss",
                  r"aus", r"ab", r"an", r"auf",
                  r"zu\s+spielen", r"zu\s+h(?:ö|oe)ren",
-                 r"bitte", r"danke", r"genau", r"ungef(?:ä|ae)hr")
+                 r"bitte", r"genau", r"ungef(?:ä|ae)hr")

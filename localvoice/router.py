@@ -203,6 +203,12 @@ class Router(ConversationState, IntentTable, SpokenIntents, TransportIntents,
         tail = t[lead.end():].strip() if lead else ""
         return ("generic_play", tail) if tail else (None, None)
 
+    def _bare(self, rest: str) -> str:
+        """What is left of a sentence once its room or its source is out of
+        it, cleaned again: «metti Time per favore in cucina» only ends in its
+        courtesy now."""
+        return clean_command(rest, self._lang) or rest.strip()
+
     def _play_query(self, t: str, P: dict):
         """The search terms a play would use for ``t``, or ``None`` when ``t``
         asks for no music at all. The room gate's half of
@@ -277,7 +283,8 @@ class Router(ConversationState, IntentTable, SpokenIntents, TransportIntents,
         # entrambi senza che nessuno dei due abbia niente da dire in merito.
         self._may_repair = repair
         self._mood_words = MOOD_WORDS.get(lang) or MOOD_WORDS["it"]
-        t = clean_command(text, lang if lang in PATTERNS else "it")
+        self._lang = lang if lang in PATTERNS else "it"
+        t = clean_command(text, self._lang)
         if t is None:
             return actions.ActionResult(msg("heard_nothing"), ok=False)
         if not t:  # too long to be a sentence anyone spoke — see parsing.py
@@ -296,6 +303,8 @@ class Router(ConversationState, IntentTable, SpokenIntents, TransportIntents,
         overruled = False
         if self.multiroom is not None:
             stripped, target = self.multiroom.extract_room(t, lang)
+            if target is not None:  # «metti Time per favore in cucina»
+                stripped = self._bare(stripped)
             if target is not None:
                 # A room name is a GUESS about what the words meant, so before
                 # it is spent, both readings go to the library and the better

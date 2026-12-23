@@ -244,7 +244,7 @@ class IntentTable:
         # precedence, where this branch wins.
         m = P["local_prefix"].search(t) or P["local_suffix"].search(t)
         if m:
-            return self._local_play(m.group(1).strip(), P)
+            return self._local_play(self._bare(m.group(1)), P)
         for service in self.services:
             # Both word orders: «da Qobuz metti X» and «metti X da Qobuz». The
             # second one ends on the service name, which is the only place a
@@ -255,7 +255,7 @@ class IntentTable:
                      P["service_suffix"].format(s=_service_re(service, final=True)),
                      t, re.I))
             if m:
-                return self._service_play(m.group(1).strip(), service, P)
+                return self._service_play(self._bare(m.group(1)), service, P)
 
         # 4) lists that open a numbered choice
         m = P["albums_list"].search(t)

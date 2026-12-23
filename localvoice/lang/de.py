@@ -267,7 +267,7 @@ PATTERNS = {
                       r"(?:et)?was\s+anderes|ein\s+ander(?:es|er|s)"
                       r"|anderes|(?:ä|ae)nder(?:e|n|s)?"
                       r"|nicht\s+d(?:as|ie|en)|gef(?:ä|ae)llt\s+mir\s+nicht"
-                      r")(?:\s+(?:bitte|danke))?\s*$"),
+                      r")\s*$"),
     # Favorites & radio (LMS core feature — see engine/actions.py).
     "favorites": c(r"\b(?:spiel(?:e|en)?|leg(?:e)?|mach(?:e)?|starte?)\s+"
                    r"(?:meine\s+)?favoriten\b"),
@@ -305,9 +305,8 @@ PATTERNS = {
     # read ONLY while an offer is open, and both are anchored to the whole
     # sentence: «no» is a word people say to a hi-fi for other reasons, and a
     # one-word title would otherwise stop being searched for.
-    "yes": c(r"^(?:ja|klar|gern(?:e)?|ok(?:ay)?|mach(?:\s+das)?"
-             r"|ja\s+bitte)\s*$"),
-    "no": c(r"^(?:nein|n\u00f6|nee|nein\s+danke|lass(?:\s+es)?|egal)\s*$"),
+    "yes": c(r"^(?:ja|klar|gern(?:e)?|ok(?:ay)?|mach(?:\s+das)?)\s*$"),
+    "no": c(r"^(?:nein|n\u00f6|nee|lass(?:\s+es)?|egal)\s*$"),
     # The play verb stays inside the capture — see it.py. German gains the
     # most from it: the branch patterns strip their own separable particle
     # («spiel die Musik von Rammstein ab» ends `(?:\s+(?:an|auf|ab))?\s*$`),
@@ -378,10 +377,9 @@ PATTERNS = {
                              r"(?:an|auf|ab|h(?:ö|oe)ren)\s*$"),
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word still routes as a play.
-    "block_add": c(r"^(?:blockiere?|sperre?)\s+(.+?)"
-                   r"(?:,?\s+(?:bitte|danke))*\s*$"),
+    "block_add": c(r"^(?:blockiere?|sperre?)\s+(.+?)\s*$"),
     "block_remove": c(r"^(?:entblockiere?|entsperre?|erlaube?"
-                      r"|gib\s+frei)\s+(.+?)(?:,?\s+(?:bitte|danke))*\s*$"),
+                      r"|gib\s+frei)\s+(.+?)\s*$"),
     "block_list": c(r"^(?:welche\s+(?:lieder|songs|titel)\s+sind\s+"
                     r"(?:gesperrt|blockiert)"
                     r"|was\s+ist\s+(?:gesperrt|blockiert)"

@@ -55,4 +55,4 @@ DURATIONS = (
 )
 
 # See DURATION_TAIL in numbers_it.py.
-DURATION_TAIL = (r"please", r"thanks", r"exactly", r"or\s+so", r"from\s+now")
+DURATION_TAIL = (r"exactly", r"or\s+so", r"from\s+now")

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 
+from courtesy import without_courtesy
 from lang import PACKS
 import wakematch
 
@@ -62,57 +63,6 @@ _TRAILING_PUNCT = re.compile(r"[.!?…]+$")
 _LEADING_PUNCT = re.compile(r"^[¿¡]+")
 
 
-def _names_nothing_yet(head, P):
-    """Whether ``head`` stops right where a name is due: «metti», "play the
-    album", "block". What follows is then the name, courteous or not."""
-    return any(m and m.group(1).strip() == "x" for m in (
-        P[key].search(f"{head} x") for key in (
-            "generic_play", "album", "playlist", "artist", "radio",
-            "block_add", "block_remove")))
-
-
-def _names_something(head, P):
-    """A request with a name in it — and not a pick, which has none."""
-    if P["choose_article"].match(head) or P["choose_number"].match(head):
-        return False
-    return bool(P["is_play"].search(head) or P["block_add"].match(head)
-                or P["block_remove"].match(head))
-
-
-def _without_courtesy(t, pack):
-    """``t`` without the «per favore» / «grazie» it ends with.
-
-    Done once, here, because it is part of no command and it broke every
-    pattern that ends at «$»: «la seconda grazie» was no pick, «sì, grazie»
-    no answer, «vai avanti di 30 secondi, grazie» a skipped track, and «metti
-    Time in cucina per favore» no room.
-
-    Titles end in these words too, so the word stays when it is the name
-    itself ("play Thank You", «blocca Grazie»), when it only repeats what
-    comes before it ("Please Please Please"), and — for the words a pack
-    lists apart — when a request names something and no comma sets it off
-    ("play I Thank You"). What that costs is a title that ends in "please"
-    after another word, bar the ones the pack exempts.
-    """
-    always, apart = pack.COURTESY
-    P = pack.PATTERNS
-    while True:
-        for words, needs_comma in ((always, False), (apart, True)):
-            m = words and re.search(rf"(?:\s*(,)\s*|\s+)((?:{words}))$", t, re.I)
-            if not m:
-                continue
-            head, said = t[:m.start()].rstrip(" ,"), m.group(2).lower()
-            if not head or head.lower().endswith(said):
-                continue
-            if not m.group(1) and (_names_nothing_yet(head, P) or (
-                    needs_comma and _names_something(head, P))):
-                continue
-            t = head
-            break
-        else:
-            return t
-
-
 def clean_command(text, lang=None):
     """What was said, ready to route — or ``None`` when there is nothing to
     route and ``""`` when it is too long to be a sentence anyone spoke.
@@ -120,9 +70,10 @@ def clean_command(text, lang=None):
     Three outcomes rather than two because the router owes the two silences
     different answers: nothing heard, and a body that is not a command.
 
-    ``lang`` also takes the closing courtesy off (:func:`_without_courtesy`),
-    in that language alone: an Italian asking for an English title that ends
-    in "please" is naming it.
+    ``lang`` also takes the courtesy off (``courtesy.py``), in that language
+    alone: an Italian asking for an English title that ends in "please" is
+    naming it. The router comes back here with what is left once a room or a
+    source is taken out of the sentence: «metti Time per favore in cucina».
     """
     t = _TRAILING_PUNCT.sub("", (text or "").strip()).strip()
     t = _LEADING_PUNCT.sub("", t).strip()
@@ -131,7 +82,7 @@ def clean_command(text, lang=None):
     if len(t) > MAX_COMMAND_CHARS:
         return ""
     pack = PACKS.get(lang)
-    return _without_courtesy(t, pack) if pack else t
+    return without_courtesy(t, pack) if pack else t
 
 
 #: «la 2ª», "the 2nd", «la 2ème», «der 2.»: a digit with its ordinal ending.
@@ -211,9 +162,9 @@ def _parse_minutes(tail):
     un'ora e mezza» matched on «un'ora» and set a timer thirty minutes short,
     silently. What is left over is checked against :data:`_DURATION_TAIL`,
     which holds the words that legitimately trail one — German writes the
-    second half of its verb there and every language puts its "please" there —
-    and nothing else. A tail that is *nearly* a duration is now not one, which
-    is what sends «metti in pausa tra un'ora e mezza» to the half-hour forms
+    second half of its verb there — and nothing else. A tail that is *nearly*
+    a duration is now not one, which is what sends «metti in pausa tra un'ora
+    e mezza» to the half-hour forms
     added beside the plain ones rather than to a wrong number.
     """
     t = (tail or "").strip().lower()

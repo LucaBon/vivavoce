@@ -14,7 +14,7 @@ from .numbers_en import (  # noqa: F401
 
 CODE = "en"
 # The closed word lists these patterns are built from.
-from .words_en import _BLOCK_END, _LOCAL, COURTESY  # noqa: F401
+from .words_en import _LOCAL, COURTESY  # noqa: F401
 
 # A volume verb after one of these is a title: "play Pump Up the Volume". The
 # bare "put" is not here — "put the volume up" is the command.
@@ -84,7 +84,7 @@ PATTERNS = {
     # reason, and it would have shadowed the transport pattern outright.
     "mood_another": c(r"^(?:no[,\s]+)?(?:another(?:\s+one)?"
                       r"|something\s+else|change\s+it|not\s+this\s+one"
-                      r")(?:\s+(?:please|thanks))?\s*$"),
+                      r")\s*$"),
     # Favorites & radio (LMS core feature — see engine/actions.py).
     "favorites": c(r"\b(?:play|put\s+on|start)\s+(?:my\s+)?favou?rites\b"),
     "radio": c(r"\bplay\s+(?:the\s+)?radio\s+(.+)$"),
@@ -98,7 +98,7 @@ PATTERNS = {
     # one-word title would otherwise stop being searched for.
     "yes": c(r"^(?:yes|yeah|yep|sure|ok(?:ay)?|go\s+ahead|please\s+do"
              r"|yes\s+please)\s*$"),
-    "no": c(r"^(?:no|nope|no\s+thanks|never\s+mind|forget\s+it)\s*$"),
+    "no": c(r"^(?:no|nope|never\s+mind|forget\s+it)\s*$"),
     # The play verb stays inside the capture — see it.py for why.
     "local_prefix": c(rf"{_LOCAL}\s+(.+)$"),
     "local_suffix": c(rf"(\b(?:play|put\s+on|start)\s+.+?)\s+{_LOCAL}\s*$"),
@@ -132,8 +132,8 @@ PATTERNS = {
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word ("play Block Rockin' Beats") still routes as a play.
     # Politeness is not part of the name — see it.py.
-    "block_add": c(r"^block\s+(.+?)" + _BLOCK_END),
-    "block_remove": c(r"^unblock\s+(.+?)" + _BLOCK_END),
+    "block_add": c(r"^block\s+(.+?)\s*$"),
+    "block_remove": c(r"^unblock\s+(.+?)\s*$"),
     "block_list": c(r"^(?:(?:what|which)\s+(?:songs?|tracks?)\s+(?:are|is)\s+blocked|"
                     r"what'?s\s+blocked|list\s+(?:the\s+)?blocked)"),
 }

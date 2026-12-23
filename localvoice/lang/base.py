@@ -43,10 +43,8 @@ state, kid-safe, multi-room); a pack owns nothing but data:
     (group 1 is a number or a MINUTE_WORDS token).
 
 ``COURTESY``
-    Two alternations (the second may be ``None``) of the words that end a
-    sentence and belong to nothing in it: what comes off after anything, and
-    what comes off only after a comma or where the sentence names nothing.
-    Read by ``parsing.clean_command``.
+    A :class:`Courtesy`: the words that belong to nothing in the sentence.
+    Read by ``courtesy.py`` and by nothing else, so no pattern spells them.
 
 Adding a language is adding one module with these names (plus its
 message catalog in ``engine/catalogs/`` and a test suite modeled on
@@ -83,6 +81,21 @@ Every language owes one of each.
 from __future__ import annotations
 
 import re
+from typing import NamedTuple, Optional
+
+
+class Courtesy(NamedTuple):
+    """Alternations of «per favore» words, by where they come off."""
+
+    #: At the end of a sentence, after anything.
+    end: str
+    #: At the start: the asking words only, never the thanks.
+    front: str
+    #: At the end, but only after a comma or where nothing is being named.
+    end_apart: Optional[str] = None
+    #: Whether ``front`` may also sit behind the play verb («spiel bitte X»).
+    #: Not in English, where "play Please Mr Postman" is a title.
+    after_verb: bool = True
 
 
 def c(pattern: str):

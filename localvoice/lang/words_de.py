@@ -14,11 +14,14 @@ patterns that must agree about a closed set have to read the same name.
 
 from __future__ import annotations
 
+from .base import Courtesy
+
 _LOCAL = (r"(?:aus\s+meiner\s+(?:musik|bibliothek|sammlung)"
           r"|von\s+(?:der\s+)?(?:festplatte|platte)|lokal)")
 
 # Courtesy that ends a sentence — see words_it.py. «Sag Danke» is a title.
-COURTESY = (r"bitte|(?<!sag\s)(?<!tausend\s)danke", None)
+COURTESY = Courtesy(end=r"bitte|(?<!sag\s)(?<!tausend\s)danke",
+                    front="bitte")
 
 # Words that may stand between a verb and its separable particle («hör BITTE
 # auf») or between a noun and the control word after it («mach das Radio

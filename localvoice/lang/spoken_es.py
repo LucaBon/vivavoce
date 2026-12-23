@@ -44,11 +44,9 @@ PATTERNS = {
     # «anterior» keeps skipping the track. A near miss falls through to the
     # track skip, which on a one-file .m4b skips the book.
     "chapter_next": c(r"^(?:(?:pasa|ve|salta|pon)(?:me)?\s+)?(?:al\s+|el\s+)?"
-                      r"(?:(?:siguiente|pr[oó]ximo)\s+cap[ií]tulo|cap[ií]tulo\s+siguiente)"
-                      r"(?:,?\s+por\s+favor)?\s*$"),
+                      r"(?:(?:siguiente|pr[oó]ximo)\s+cap[ií]tulo|cap[ií]tulo\s+siguiente)\s*$"),
     "chapter_prev": c(r"^(?:(?:vuelve|volver|ve|pasa|pon)(?:me)?\s+)?(?:al\s+|el\s+)?"
-                      r"cap[ií]tulo\s+anterior"
-                      r"(?:,?\s+por\s+favor)?\s*$"),
+                      r"cap[ií]tulo\s+anterior\s*$"),
     "chapter_which": c(r"^(?:en\s+)?(?:qu[eé]|cu[aá]l)\s+(?:es\s+el\s+)?cap[ií]tulo"
                        r"(?:\s+(?:estoy|estamos|es))?\s*$"),
 }

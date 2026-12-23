@@ -90,6 +90,4 @@ DURATIONS = (
 )
 
 # See DURATION_TAIL in numbers_it.py.
-DURATION_TAIL = (r"s['\u2019]?il\s+te\s+pla[iî]t",
-                 r"s['\u2019]?il\s+vous\s+pla[iî]t",
-                 r"stp", r"merci", r"exactement", r"environ")
+DURATION_TAIL = (r"exactement", r"environ")
