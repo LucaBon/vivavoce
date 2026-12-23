@@ -8,8 +8,11 @@ for the page that says which of the two it is.
 """
 
 import os
+import signal
 import subprocess
 import sys
+
+import pytest
 
 import server
 from player.registry import BACKENDS
@@ -341,3 +344,48 @@ def test_the_system_named_in_that_sentence_is_the_one_in_front_of_you(
         "metti Time", source="tidal")
     assert "Music Assistant" in str(reply)
     assert "Lyrion" not in str(reply)
+
+
+# -- being told to stop --------------------------------------------------------
+
+@pytest.mark.skipif(os.name == "nt", reason="no SIGTERM to send on Windows")
+def test_sigterm_ends_the_server_cleanly(tmp_path):
+    # In the container this process is PID 1, and the kernel does not deliver
+    # to a PID 1 a signal it has no handler for: every `docker stop` waited its
+    # ten seconds and killed it. Outside one the default action hides that, so
+    # the tell is the exit code — 0 from our handler, -15 from the default.
+    proc = subprocess.Popen(
+        [sys.executable, "-u", os.path.join(ROOT, "localvoice", "server.py"),
+         "--lms", "http://127.0.0.1:9", "--host", "127.0.0.1", "--port", "0",
+         "--data-dir", str(tmp_path), "--wakeword-no-download"],
+        # Offline: with the asr group installed it would fetch a speech model.
+        env=dict(os.environ, VIVAVOCE_NO_REVALIDATE="1", HF_HUB_OFFLINE="1"),
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    try:
+        for line in proc.stdout:
+            if line.startswith("Pronto"):
+                break
+        proc.send_signal(signal.SIGTERM)
+        _out, err = proc.communicate(timeout=5)
+    finally:
+        proc.kill()
+    assert proc.returncode == 0
+    assert "Traceback" not in err
+
+
+@pytest.mark.skipif(os.name == "nt", reason="no SIGTERM to send on Windows")
+def test_sigterm_does_not_wait_for_a_download_in_another_thread():
+    # The speech model's downloader runs in threads Python joins on the way
+    # out: a stop during a first start lasted as long as the download did.
+    code = ("import sys, threading, time; sys.path[:0] = ['localvoice', 'engine']\n"
+            "import cli; cli.STOP_GRACE = 0.3; cli.stop_on_sigterm()\n"
+            "threading.Thread(target=time.sleep, args=(60,)).start()\n"
+            "print('up', flush=True); time.sleep(60)")
+    proc = subprocess.Popen([sys.executable, "-c", code], cwd=ROOT,
+                            stdout=subprocess.PIPE, text=True)
+    try:
+        assert proc.stdout.readline() == "up\n"
+        proc.send_signal(signal.SIGTERM)
+        assert proc.wait(timeout=10) == 0
+    finally:
+        proc.kill()

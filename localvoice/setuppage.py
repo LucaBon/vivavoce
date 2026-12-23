@@ -254,12 +254,12 @@ async function poll() {
   try {
     const r = await fetch("/setup", { cache: "no-store" });
     const state = await r.json();
-    if (state.ready) {
-      $("status").textContent = T.found;
-      location.reload();
-      return;
-    }
-    render(state);
+    // Not on `ready`: that is still THIS server speaking, and the app has yet
+    // to bind the port. Reloading then lands on this page again, or on a
+    // connection refused that nothing retries. The app says so itself.
+    if (state.app) { location.reload(); return; }
+    if (state.ready) { busy = true; $("status").textContent = T.found; }
+    else render(state);
   } catch (e) { /* server restarting: the next tick tries again */ }
   setTimeout(poll, POLL);
 }
@@ -275,7 +275,7 @@ $("f").addEventListener("submit", async (ev) => {
       body: JSON.stringify({ lms: $("url").value.trim() }),
     });
     const out = await r.json();
-    if (out.ready) { $("status").textContent = T.found; location.reload(); return; }
+    if (out.ready) { $("status").textContent = T.found; return; }  // poll() reloads
     $("status").textContent = T.bad;
   } catch (e) {
     $("status").textContent = T.bad;

@@ -274,14 +274,15 @@ class LicenseManager:
         if not body.get("activated"):
             return {"ok": False, "error": "invalid",
                     "detail": body.get("error") or f"HTTP {status}"}
-        appdata.atomic_write_json(self.path, {
-            "key": key,
-            "instance_id": (body.get("instance") or {}).get("id"),
-            "instance_name": instance,
-            "activated_at": int(self.now()),
-            "last_validated": int(self.now()),
-            "revoked": False,
-        }, mode=0o600)   # 0600: the license key is a secret
+        with appdata.lock_for(self.path):
+            appdata.atomic_write_json(self.path, {
+                "key": key,
+                "instance_id": (body.get("instance") or {}).get("id"),
+                "instance_name": instance,
+                "activated_at": int(self.now()),
+                "last_validated": int(self.now()),
+                "revoked": False,
+            }, mode=0o600)   # 0600: the license key is a secret
         return {"ok": True}
 
     # -- background revalidation (best-effort, never downgrades on errors) --
@@ -310,12 +311,20 @@ class LicenseManager:
                  "instance_id": cache.get("instance_id") or ""})
         except Exception:
             return  # network trouble: change nothing, retry next week
-        if body.get("valid") is False:
-            # The ONLY downgrade path: Lemon Squeezy said the key is dead
-            # (disabled or refunded). An enabled kid-safe blocklist keeps
-            # being enforced regardless — see pro/kidsafe.
-            cache["revoked"] = True
-            appdata.atomic_write_json(self.path, cache, mode=0o600)
-        elif body.get("valid") is True:
-            cache["last_validated"] = int(self.now())
-            appdata.atomic_write_json(self.path, cache, mode=0o600)
+        with appdata.lock_for(self.path):
+            if self._cache() != cache:
+                # Another activation landed while the answer was on its way —
+                # somebody replacing a dead key is exactly who is at this page
+                # when the check runs. The answer is about the key that was
+                # there before, and writing it back put that one in place of
+                # the new one: a purchase undone a second after it worked.
+                return
+            if body.get("valid") is False:
+                # The ONLY downgrade path: Lemon Squeezy said the key is dead
+                # (disabled or refunded). An enabled kid-safe blocklist keeps
+                # being enforced regardless — see pro/kidsafe.
+                cache["revoked"] = True
+                appdata.atomic_write_json(self.path, cache, mode=0o600)
+            elif body.get("valid") is True:
+                cache["last_validated"] = int(self.now())
+                appdata.atomic_write_json(self.path, cache, mode=0o600)

@@ -323,8 +323,10 @@ def test_top_tracks_list(lms, transport, make_tidal):
     )
     res = actions.top_tracks_list(lms, "pink floyd")
     assert res["candidates"] == [
-        {"title": "Time", "url": "tidal://1.flc"},
-        {"title": "Money", "url": "tidal://2.flc"},
+        {"title": "Time", "url": "tidal://1.flc",
+         "listed_under": "Pink Floyd"},
+        {"title": "Money", "url": "tidal://2.flc",
+         "listed_under": "Pink Floyd"},
     ]
     assert "1: Time" in res["speech"] and "2: Money" in res["speech"]
 
@@ -559,8 +561,10 @@ def test_local_albums_list_and_choose(lms, transport):
     }
     res = actions.local_albums_list(lms, "yes")
     assert res["candidates"] == [
-        {"title": "90125", "action": "play_album_id", "arg": 345},
-        {"title": "Fragile", "action": "play_album_id", "arg": 9},
+        {"title": "90125", "action": "play_album_id", "arg": 345,
+         "listed_under": "Yes"},
+        {"title": "Fragile", "action": "play_album_id", "arg": 9,
+         "listed_under": "Yes"},
     ]
     assert "1: 90125" in res["speech"]
     # choosing #2 plays that album by id (generalised choose_from dispatch)

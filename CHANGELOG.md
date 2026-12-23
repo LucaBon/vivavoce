@@ -1,5 +1,260 @@
 # Changelog
 
+## 0.9.0 — December 2026
+
+### New
+
+- **Il punto d'ascolto torna su Audiobookshelf.** Mentre un audiolibro messo
+  da Vivavoce suona, ogni mezzo minuto la posizione viene salvata su
+  Audiobookshelf, la stessa che usa la sua app. Se in mezzo al libro metti
+  un disco — a voce, da Material Skin o dal telecomando — «riprendi il libro
+  X» riparte da dove eri, perdendo al più l'ultimo mezzo minuto; e da lì
+  riparte anche l'app sul telefono. Vale anche il contrario: se riprendi il
+  libro sull'impianto, è l'impianto a scrivere, e la posizione che il
+  telefono aveva raggiunto nel frattempo viene sostituita. Un impianto in
+  pausa non scrive niente. Il libro non viene mai segnato come finito:
+  quello resta all'app. Con l'impianto spento il salvataggio aspetta in
+  silenzio, e non rallenta il primo comando quando lo riaccendi. Senza
+  `--library` non parte niente.
+
+- **Una ripresa che non riesce lo dice.** Se il punto salvato non si può
+  raggiungere — il lettore non salta davvero, o Audiobookshelf non conosce
+  la durata dei file — la risposta è «Non riesco a riprendere X da 2 ore:
+  questo impianto lo fa ripartire dall'inizio», invece di un «Metto
+  l'audiolibro» che nascondeva la posizione persa. Provato sull'impianto
+  vero: LMS 9 accetta il salto dentro un `.m4b` servito da Audiobookshelf,
+  dice di saperlo fare, e riparte da zero senza errori. Vivavoce ora
+  controlla dove il lettore è arrivato davvero; e se non è arrivato, non
+  salva niente, così la posizione di Audiobookshelf non viene sovrascritta
+  con quella sbagliata. Su LMS un audiolibro in un file unico si ascolta
+  quindi dall'inizio, senza capitoli né ripresa; uno a più file funziona in
+  tutto.
+
+### Changed
+
+- **Una ripresa non blocca più l'impianto.** Provato sull'impianto: un salto
+  dato all'LMS nell'istante in cui un file remoto parte a volte viene
+  ignorato e a volte lo pianta, e uno a pochi secondi dalla fine del file lo
+  lascia «in riproduzione» senza suono e senza passare al file dopo. Ora
+  Vivavoce aspetta che il file suoni prima di saltare, e non salta mai negli
+  ultimi 20 secondi di un file: una ripresa lì riparte 20 secondi prima, e
+  la risposta dice il punto vero.
+
+- **Nella coda dell'impianto i capitoli hanno un nome prima di suonare.**
+  L'LMS legge i tag di un file remoto solo quando lo suona, quindi in
+  Material Skin ogni capitolo ancora da ascoltare era «Unknown». Ora
+  Vivavoce mette in coda ogni file col titolo del suo capitolo («Il Lupo e
+  la Volpe»), o col titolo del libro e il numero del file quando i capitoli
+  non coincidono coi file; quando il file parte, restano i suoi tag. La
+  musica non cambia: il titolo lo porta solo un audiolibro.
+
+- **Il riquadro «In riproduzione» mostra il libro.** Con un audiolibro
+  messo da Vivavoce, al posto del nome del file tagliato a metà compaiono
+  il titolo del libro, l'autore, una riga col capitolo che comincia dal
+  numero («Capitolo 3 di 9 · Il Castaldo, il Cane e la Volpe») e la
+  copertina di Audiobookshelf. Con la musica il riquadro è quello di
+  sempre. Material Skin mostra ancora il nome del file: legge dall'LMS, che
+  del libro sa solo quello. Dopo un riavvio di Vivavoce il libro va
+  rimesso a voce perché il riquadro lo riconosca di nuovo.
+
+- **Un audiolibro si attraversa per capitoli.** «capitolo successivo»,
+  «capitolo precedente» e «a che capitolo sono», nelle cinque lingue, su un
+  libro messo da Vivavoce. I capitoli sono quelli di Audiobookshelf, anche
+  dentro un unico file `.m4b`; un libro che non ne ha conta un capitolo per
+  file. La risposta dice il numero, e il titolo quando è più del numero
+  («capitolo 3 di 19, "Un incontro inatteso"»). Se sullo stesso lettore nel
+  frattempo è partito altro — un disco messo da Material Skin, per esempio —
+  la risposta dice che non sta suonando un audiolibro, e non tocca niente. Un
+  lettore che non sa saltare dentro un file non riceve un capitolo che
+  inizia a metà di uno: lo dice invece di mettere quello prima. «avanti» e
+  «indietro» da soli continuano a passare al file successivo e precedente.
+
+- **Un audiolibro già iniziato riparte da dove era rimasto.** «metti
+  l'audiolibro X», e ora anche «riprendi il libro X», leggono il punto
+  d'ascolto che Audiobookshelf tiene già per la sua app, e ripartono da lì:
+  mettono in coda solo i file da quel punto in avanti e saltano al secondo
+  giusto; la risposta dice da dove, in ore e minuti («da un'ora e 30
+  minuti»). Se il lettore non sa saltare dentro un file, o Audiobookshelf non
+  conosce la durata dei file, la risposta dice il punto da cui l'ascolto
+  riparte davvero, non quello salvato. Un libro finito o mai aperto
+  parte dall'inizio, come prima. «metti a velocità 1.2» ha una risposta che si può usare
+  invece di un errore, e non tocca il lettore. E se a non rispondere è
+  Audiobookshelf, la risposta dice Audiobookshelf invece di «l'impianto».
+
+- **La pagina si legge meglio, su più schermi e anche senza mouse.** Una
+  revisione dell'interfaccia contro le euristiche di Nielsen e WCAG AA. Il
+  suggerimento nella casella e il bordo dei campi arrivano al contrasto
+  minimo, e su iPhone i campi delle impostazioni non fanno più zoomare la
+  pagina. Con il telefono in orizzontale la conversazione ha di nuovo
+  spazio: da 30 a oltre 200 px. La libreria di Material Skin è un pulsante
+  sopra le impostazioni invece di un link grigio in fondo, e il suo pannello
+  si chiude con Esc e restituisce il fuoco. Le impostazioni sono divise in
+  Ascolto, Musica, Risposta e Pro, e nessun menu vi è più tagliato a metà.
+  Sotto un microfono bloccato la riga di stato dice di scrivere invece di
+  invitare a toccarlo. Il microfono e il pulsante play/pausa hanno un nome
+  che dice cosa fanno.
+
+- **La demo mette Vivavoce accanto a un assistente qualunque.** Ogni frase
+  che chiede musica ora mostra due colonne: che cosa avrebbe messo un
+  assistente che fa della frase parole chiave e suona il primo risultato, e
+  che cosa ha fatto Vivavoce. «metti Time di Hans Zimmer» lì diventa il
+  «Time» dei Pink Floyd, e «Wish You Were Here» diventa «Here Comes the Sun»,
+  segnati in rosso; dove i due fanno la stessa cosa la pagina lo dice. La
+  regola dell'altro assistente è scritta in pagina ed è onesta di proposito
+  (stesse frasi, stesso scaffale, parole corte ignorate: niente pagliaccio),
+  e quando Vivavoce non trova qualcosa che il primo risultato indovina —
+  «Bohemian Rapsody» — la pagina lo ammette invece di contarlo.
+  In cima c'è il conto dei brani sbagliati evitati, la risposta si sente
+  (la voce del browser, disattivabile con 🔊), e l'impianto finto ha una
+  copertina disegnata, la barra di avanzamento e la coda; i comandi mandati
+  all'impianto sono ancora lì, dentro un riquadro chiuso.
+
+### Fixed
+
+- **La pagina di configurazione arriva all'app.** Trovato l'impianto, il
+  browser restava attaccato alla connessione del server di configurazione e
+  ricaricava quella pagina all'infinito, una quindicina di volte al secondo.
+  Ora la pagina aspetta che risponda l'app, e si ricarica una volta sola.
+
+- **Kid-safe guarda chi suona, non solo cosa è stato chiesto.** Con «Eminem»
+  bloccato, su TIDAL e Qobuz «metti l'album The Marshall Mathers LP» partiva,
+  perché l'elenco degli album non dice di chi sono; e partivano un brano da
+  quell'album e i «brani più ascoltati di eminen», capito male. Ora
+  l'artista si controlla anche a riproduzione avviata, come già per i brani,
+  e una lista letta mentre era sbloccato resta controllata dopo.
+
+- **«blocca Eminem per favore» blocca Eminem.** In italiano, inglese e tedesco
+  la cortesia finiva nel nome, che così non corrispondeva a niente. I nomi
+  salvati male restano nella lista: vanno tolti e riaggiunti.
+
+- **Con `--api-token` la pagina torna a funzionare.** Ogni comando riceveva un
+  401. Ora la pagina chiede il token una volta per browser e lo ricorda, anche
+  per il pannello Material Skin; e il token non viene più inoltrato all'LMS.
+
+- **Il servizio systemd parte seguendo la guida.** Mancava la creazione della
+  cartella `data`, senza la quale systemd rifiuta di avviarlo.
+
+- **«metti la prossima canzone» salta, non cerca.** Con un verbo di
+  riproduzione davanti, «prossima» e «precedente» finivano nella ricerca di
+  un titolo; lo stesso in inglese, tedesco, francese e spagnolo. «metti La
+  prossima volta» resta un titolo.
+
+- **«smetti di suonare» ferma la musica.** «metti» veniva letto dentro
+  «smetti», e la musica partiva. Ora fermano anche «basta», «spegni» e
+  «interrompi». E «don't play Time» non suona più Time, né «don't stop the
+  music» mette in pausa.
+
+- **«cosa suona adesso» e «chi suona questa canzone» rispondono** invece di
+  cercare un brano, in tutte e cinque le lingue.
+
+- **Un salto nel tempo non cambia più traccia.** «vai avanti di 1 minuto e 30
+  secondi», «di un'ora» o «di 30 secondi, grazie» saltavano al brano dopo,
+  cioè, con un audiolibro in un file unico, fuori dal libro. Ora si leggono
+  ore, minuti e secondi insieme; se la durata non si capisce, Vivavoce la
+  chiede.
+
+- **«stop tra un quarto d'ora» aspetta un quarto d'ora.** Quarti d'ora,
+  «una mezz'ora» e secondi mettevano in pausa subito, e «quarantacinque
+  minuti» a parole non era capito. Il timer ora li accetta in ogni lingua,
+  anche con la durata davanti: «tra 30 minuti ferma la musica» fermava subito.
+
+- **Il volume si può dire col numero.** «metti il volume a 30» cercava una
+  canzone e «alza il volume a 30» lo alzava di uno scatto. Oltre 100 viene
+  rifiutato. Funzionano anche «abbassa la musica» e "turn the music down".
+
+- **«mettimi», «fammi sentire», «voglio sentire» e «vorrei ascoltare»** valgono
+  quanto «metti» dappertutto. «mettimi Don't Stop Me Now» metteva in pausa.
+  Il blueprint di Home Assistant ora passa anche «vorrei ascoltare X» e «cosa
+  suona»: chi lo usa deve reimportarlo.
+
+- **«quali album ho dei Pink Floyd» è capito** come «di Yes»; anche con degli,
+  della, del e dell', e nei «brani più ascoltati dei Queen».
+
+- **Da un elenco si sceglie anche con «metti 2»**, «la 2ª», "the 2nd one" e
+  «la 2ème». Un numero che l'elenco non ha resta un titolo ("play 22").
+
+- **La cortesia finale non rompe più i comandi.** «sì, grazie», «la seconda
+  grazie» e "yes, please" sono risposte valide, e «metti Time in cucina per
+  favore» suona in cucina e non sul lettore predefinito. "play Thank You"
+  cerca ancora Thank You.
+
+- **Titoli che sembrano comandi.** "play Pump Up the Volume" e «metti Alza il
+  volume» cambiavano il volume, e "play The 1975" chiedeva prima un elenco.
+
+- **Un LMS bloccato non fa più aspettare 10 secondi a ogni frase.** Se il
+  server accettava la connessione e poi taceva, la protezione che dopo tre
+  fallimenti risponde subito non scattava mai. Ora scatta: dalla quarta frase
+  la risposta è immediata, e ogni 15 secondi si riprova.
+
+- **«avanti» non esclude più un servizio funzionante.** Saltare un brano
+  appena partito, o metterne subito un altro, faceva credere che TIDAL non
+  suonasse, e lo escludeva per 24 ore.
+
+- **Un artista con molti brani non dà più un falso errore.** La musica partiva,
+  ma riempire la coda superava i 10 secondi e la risposta era «non riesco a
+  contattare l'impianto». Ora la risposta arriva appena parte il primo brano
+  e il resto della coda si aggiunge dopo.
+
+- **La parola di attivazione sopravvive a un errore di rete.** Con l'ascolto
+  sul server bastava una richiesta fallita per spegnerlo. Ora la pagina
+  riprova da sola, lo dice se il server continua a non rispondere, e dopo lo
+  stop non torna più a mostrare «In ascolto».
+
+- **Nessun comando perso o eseguito due volte.** Una frase detta mentre il
+  comando precedente è in corso resta nella casella invece di sparire, e la
+  parola di attivazione non manda più due volte lo stesso comando.
+
+- **«in camera» con due camere chiede quale.** Con «Camera bimbi» e «Camera
+  matrimoniale» la musica partiva nella prima dell'elenco. Ora Vivavoce le
+  nomina e chiede di ripetere il comando con il nome intero; vale anche per
+  il campo `room` dell'API.
+
+- **`cert_hosts` vale anche dopo il primo avvio.** Un indirizzo aggiunto più
+  tardi veniva ignorato finché il certificato non scadeva. Ora al riavvio il
+  certificato viene riemesso con la stessa CA: chi l'ha installata non deve
+  fare niente, gli altri rivedono l'avviso del browser una volta.
+
+- **La migrazione della CA descritta in `DEPLOY.md` funziona in Docker.**
+  Cancellati i due file, il certificato rimasto non veniva più riconosciuto:
+  niente CA nuova e niente rinnovi, per sempre. Ora il riavvio crea la CA e
+  un certificato firmato da lei. L'avviso su una CA senza limiti compare a
+  ogni avvio, come diceva la guida.
+
+- **Attivare una chiave nuova non viene più annullato dal controllo della
+  vecchia.** Se il controllo periodico era in corso, la sua risposta
+  sovrascriveva la chiave appena attivata, e Pro si spegneva.
+
+- **Un download interrotto del modello Vosk non impedisce più l'avvio.** Resta
+  spenta solo la parola chiave libera, e si riprova all'avvio dopo. I file
+  lasciati a metà da un arresto forzato vengono rimossi.
+
+- **`docker stop` ferma il container subito.** Il server ignorava il segnale di
+  arresto e veniva chiuso con la forza dopo 10 secondi.
+
+- **Il microfono funziona anche con Edge.** Su alcuni PC il riconoscimento
+  vocale di Edge risponde sempre con un errore di rete. Se il server sa
+  trascrivere, la pagina passa da sola al riconoscimento locale, e l'ascolto
+  continuo passa alla parola chiave sul server; altrimenti consiglia Chrome.
+  Il riconoscimento locale ora si ferma quando smetti di parlare, invece di
+  registrare per 30 secondi. `docker-compose.yml` installa entrambi i motori.
+
+- **La ricerca dell'impianto non riempie più la rete di pacchetti.** Senza
+  risposta provava circa 65.000 indirizzi, di continuo. Ora cerca le sottoreti
+  dei router di casa, e dopo ogni ricerca fallita aspetta di più, fino a 10
+  minuti. `VIVAVOCE_DISCOVERY_FULL=1` riporta la ricerca completa.
+
+### Internal
+
+- **La CI non fallisce più per aver trovato quello che cercava.** Il
+  controllo d'avvio dell'add-on faceva `docker logs addon | grep -q
+  "Pronto"`: sotto `pipefail`, quando `grep` trova la riga ed esce mentre
+  `docker` sta ancora scrivendo, la pipe finisce con 141 e il passo diventa
+  rosso. È successo sul push della 0.8.0. Ora il log si legge prima e si
+  cerca dopo, e la scelta del tag più recente usa `git for-each-ref
+  --count=1` invece di `| head -1`, che è la stessa gara. Un test in
+  `tests/test_packaging.py` rifiuta d'ora in poi ogni `| grep -q`, `| grep
+  -m` o `| head` nei passi dei workflow.
+
 ## 0.8.0 — September 2026
 
 ### New

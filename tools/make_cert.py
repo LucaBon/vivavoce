@@ -58,6 +58,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # stays stable the only way that matters — the CA is created once and reused,
 # and it is the leaf below that gets reissued.
 CA_YEARS = 10
+CA_NAME = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Vivavoce Local CA")])
 CA_BACKDATE = _dt.timedelta(days=1)
 
 # Where this CA's authority stops, and the answer to "what is ca-key.pem worth
@@ -211,6 +212,19 @@ UNCONSTRAINED_CA_WARNING = (
     "  Fino ad allora tieni ca-key.pem fuori dai backup: vedi DEPLOY.md.")
 
 
+def _report_unconstrained_ca(out_dir: str, warn=print) -> None:
+    """The warning above on a start that reissues nothing, which is nearly
+    all of them. Only a warning: a CA that cannot be read is not its topic."""
+    path = os.path.join(out_dir, "ca.pem")
+    try:
+        with open(path, "rb") as f:
+            constrained = ca_is_constrained(x509.load_pem_x509_certificate(f.read()))
+    except (OSError, ValueError):
+        return
+    if not constrained:
+        warn(UNCONSTRAINED_CA_WARNING.format(path=path))
+
+
 def _load_or_create_ca(out_dir: str, hosts=(), warn=print):
     """Return ``(ca_cert, ca_key)``, creating and persisting them on first run.
 
@@ -232,7 +246,7 @@ def _load_or_create_ca(out_dir: str, hosts=(), warn=print):
 
     ca_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     ca_not_before, ca_not_after = ca_validity()
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Vivavoce Local CA")])
+    name = CA_NAME
     ca_cert = (
         x509.CertificateBuilder()
         .subject_name(name)
@@ -329,12 +343,48 @@ def _key_matches(cert, key_path: str) -> bool:
                 serialization.PublicFormat.SubjectPublicKeyInfo))
 
 
-def _renewal_verdict(out_dir: str, within_days: int):
+def _missing_hosts(cert, hosts) -> list:
+    """The ``--hosts`` this certificate does not name."""
+    try:
+        sans = cert.extensions.get_extension_for_class(
+            x509.SubjectAlternativeName).value
+    except x509.ExtensionNotFound:
+        return list(hosts)
+    named = {n.lower() for n in sans.get_values_for_type(x509.DNSName)}
+    named |= {str(a) for a in sans.get_values_for_type(x509.IPAddress)}
+
+    def as_written(host):
+        try:
+            return str(ipaddress.ip_address(host))
+        except ValueError:
+            return host.lower()
+    return [h for h in hosts if as_written(h) not in named]
+
+
+def _signed_by(cert, ca_cert) -> bool:
+    """Whether this very CA signed ``cert``, not merely one of the same name:
+    every CA this tool has ever made is called the same."""
+    try:
+        cert.verify_directly_issued_by(ca_cert)
+    except Exception:       # InvalidSignature, or a key type that is not ours
+        return False
+    return True
+
+
+def _renewal_verdict(out_dir: str, within_days: int, hosts=()):
     """Whether the certificate in ``out_dir`` still has to be reissued.
 
     ``(False, reason)`` to leave it alone, ``(True, reason)`` to reissue.
     Called only with ``--renew-within``, i.e. from an unattended start, where
     "do nothing" has to be the answer for anything this tool did not write.
+
+    ``hosts`` is ``--hosts``: a certificate of ours that does not name one of
+    them is reissued. It is the option for an address clients use and this
+    machine cannot see, and it is usually set *after* a first start showed it
+    was needed — when a certificate valid for two more years was already
+    there, and nothing ever read it again. The addresses this machine sees by
+    itself are not compared: a container's own changes by itself, and every
+    reissue is one more warning for whoever did not install the CA.
     """
     cert_path = os.path.join(out_dir, "cert.pem")
     key_path = os.path.join(out_dir, "key.pem")
@@ -360,10 +410,19 @@ def _renewal_verdict(out_dir: str, within_days: int):
     try:
         with open(ca_path, "rb") as f:
             ca_cert = x509.load_pem_x509_certificate(f.read())
+    except FileNotFoundError:
+        if cert.issuer != CA_NAME:
+            return False, "non c'è la CA locale: il certificato non è nostro"
+        # Ours, by its issuer, and the CA was deleted: that is how DEPLOY.md
+        # says to ask for a new one. Read as "not ours" it stopped every
+        # renewal from then on, and served a /ca.pem that did not exist.
+        return True, "la CA locale non c'è più: ne creo una nuova"
     except (OSError, ValueError):
-        return False, "non c'è la CA locale: il certificato non è nostro"
+        return False, "la CA locale non è leggibile: non tocco niente"
     if cert.issuer != ca_cert.subject:
         return False, "il certificato presente non è firmato dalla CA locale"
+    if not _signed_by(cert, ca_cert):
+        return True, "è firmato da una CA locale precedente"
 
     # Ours, so it is safe to repair: a key that does not belong to this
     # certificate is what a renewal interrupted between its two renames
@@ -377,7 +436,16 @@ def _renewal_verdict(out_dir: str, within_days: int):
         expires = cert.not_valid_after.replace(tzinfo=_dt.timezone.utc)
     left = (expires - _dt.datetime.now(_dt.timezone.utc)).days
     if left > within_days:
-        return False, f"valido ancora {left} giorni"
+        missing = _missing_hosts(cert, hosts)
+        if not missing:
+            return False, f"valido ancora {left} giorni"
+        # Reissuing takes the CA's key; without it a new CA would be made in
+        # place of the one the phones installed. Fine when the certificate is
+        # expiring anyway, not to add a name.
+        if not os.path.exists(os.path.join(out_dir, "ca-key.pem")):
+            return False, ("non comprende " + ", ".join(missing) + ", ma senza "
+                           "ca-key.pem non posso aggiungerli")
+        return True, "non comprende " + ", ".join(missing)
     return True, f"scade fra {left} giorni"
 
 
@@ -402,17 +470,17 @@ def main() -> int:
     cert_path = os.path.join(args.out, "cert.pem")
     key_path = os.path.join(args.out, "key.pem")
 
-    if args.renew_within is not None:
-        renew, why = _renewal_verdict(args.out, args.renew_within)
-        if not renew:
-            print(f"Certificato del server invariato: {why}.")
-            return 0
-        print(f"Rinnovo il certificato del server: {why}.")
-
     # Read before the CA, because a CA created now is created around them:
     # what --hosts names is what this household's clients will ask for, and
     # the CA has to be allowed to sign for it (see permitted_subtrees).
     hosts = [h.strip() for h in args.hosts.split(",") if h.strip()]
+    if args.renew_within is not None:
+        renew, why = _renewal_verdict(args.out, args.renew_within, hosts)
+        if not renew:
+            print(f"Certificato del server invariato: {why}.")
+            _report_unconstrained_ca(args.out)
+            return 0
+        print(f"Rinnovo il certificato del server: {why}.")
     ca_cert, ca_key, ca_created = _load_or_create_ca(args.out, hosts)
 
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)

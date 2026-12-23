@@ -141,13 +141,38 @@ class Resilient:
         finally:
             self._turn.until = previous
 
+    @contextlib.contextmanager
+    def background(self):
+        """Calls this thread makes inside never count toward the breaker —
+        though a success still closes it, and an open one still refuses.
+
+        For the audiobook progress sampler (``localvoice/book_progress.py``),
+        which asks every half minute whether a book is still playing. The
+        breaker's probe after a cooldown was meant to be the next *sentence*:
+        with the hi-fi off, a sampler's failures would re-open it all night,
+        and the first command after switching it on would be refused unheard.
+        What the sampler learns that is good news — the server is back — is
+        still recorded.
+        """
+        previous = self._in_background()
+        self._turn.background = True
+        try:
+            yield
+        finally:
+            self._turn.background = previous
+
+    def _in_background(self) -> bool:
+        return getattr(self._turn, "background", False)
+
+    def _turn_left(self) -> float:
+        """Seconds left of this thread's turn; infinite outside one."""
+        until = getattr(self._turn, "until", None)
+        return float("inf") if until is None else until - time.monotonic()
+
     def _call_timeout(self) -> float:
         """The socket timeout for the next call: the configured one, clamped
         to what is left of the turn's budget (``timeout`` when unbounded)."""
-        until = getattr(self._turn, "until", None)
-        if until is None:
-            return self.timeout
-        return max(0.0, min(self.timeout, until - time.monotonic()))
+        return max(0.0, min(self.timeout, self._turn_left()))
 
     def _guarded(self, request):
         """One transport call, behind the breaker and with a single retry.
@@ -166,8 +191,9 @@ class Resilient:
         """
         wait = self._breaker.open_for()
         if wait > 0:
+            label = getattr(self, "SYSTEM_LABEL", "") or "music server"
             raise self.unreachable(
-                f"music server not answering; not dialled again for {wait:.0f}s",
+                f"{label} not answering; not dialled again for {wait:.0f}s",
                 delivered=False)
         if self._call_timeout() <= 0:
             raise self.unreachable("request skipped: this turn ran out of time",
@@ -178,10 +204,17 @@ class Resilient:
             if not self._worth_retrying(request, exc):
                 self._count_failure(exc)
                 raise
+            first = exc
         try:
             return self._attempt(request)
-        except self.error as exc:
-            self._count_failure(exc)
+        except PlayerRefused:
+            raise                    # it answered this time: it is there
+        except self.error as again:
+            # The better evidence of the two. A server that hangs eats the
+            # whole socket timeout on the first attempt, which leaves the
+            # retry a timeout the budget has clipped — and counting only the
+            # retry meant such a server never opened the breaker at all.
+            self._count_failure(first if self._is_evidence(first) else again)
             raise
 
     def _attempt(self, request):
@@ -202,12 +235,19 @@ class Resilient:
         self._breaker.record_success()
         return result
 
-    def _count_failure(self, exc) -> None:
+    @staticmethod
+    def _is_evidence(exc) -> bool:
+        """Whether a failure says the server is off. A refusal says it is
+        there, and a timeout the turn's budget shortened that the turn was
+        slow."""
         if isinstance(exc, PlayerRefused):
-            return
-        if getattr(exc, "clipped", False) and getattr(exc, "delivered", True):
-            return   # a timeout the turn's budget shortened: the turn was slow
-        self._breaker.record_failure()
+            return False
+        return not (getattr(exc, "clipped", False)
+                    and getattr(exc, "delivered", True))
+
+    def _count_failure(self, exc) -> None:
+        if self._is_evidence(exc) and not self._in_background():
+            self._breaker.record_failure()
 
     def _worth_retrying(self, request, exc) -> bool:
         if isinstance(exc, PlayerRefused):

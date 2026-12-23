@@ -145,6 +145,68 @@ def test_the_breaker_is_shared_by_every_clone_of_a_client():
     assert c.for_player("bb:cc")._breaker is c._breaker
 
 
+# -- background calls (the audiobook progress sampler) ------------------------
+
+def test_background_failures_never_open_the_breaker():
+    # The sampler asks every half minute whether a book is still playing. With
+    # the hi-fi off, counting those would keep the breaker open all night, and
+    # the first sentence after switching it on would be refused unheard.
+    transport = CountingTransport(fail=99)
+    c = client(transport)
+    with c.background():
+        for _ in range(BREAKER_THRESHOLD * 3):
+            with pytest.raises(LMSError):
+                c.command("status")
+    assert c._breaker.open_for() == 0
+    assert c._breaker._failures == 0
+
+
+def test_a_background_success_still_closes_the_breaker():
+    # The other half: the sampler is the first to notice the hi-fi is back,
+    # and that is good news for the next sentence.
+    clock = Clock()
+    transport = CountingTransport(fail=BREAKER_THRESHOLD * 2)
+    c = client(transport)
+    c._breaker = _Breaker(now=clock)
+    for _ in range(BREAKER_THRESHOLD):
+        with pytest.raises(LMSError):
+            c.command("pause")
+    clock.advance(BREAKER_COOLDOWN + 1)
+    transport.fail = 0
+    with c.background():
+        c.command("status")
+    assert c._breaker.open_for() == 0
+
+
+def test_background_respects_an_open_breaker():
+    # Open is open: the sampler does not dial a server the turns gave up on.
+    clock = Clock()
+    transport = CountingTransport(fail=99)
+    c = client(transport)
+    c._breaker = _Breaker(now=clock)
+    for _ in range(BREAKER_THRESHOLD):
+        with pytest.raises(LMSError):
+            c.command("pause")
+    before = len(transport.calls)
+    with c.background(), pytest.raises(LMSError, match="not dialled again"):
+        c.command("status")
+    assert len(transport.calls) == before
+
+
+def test_background_is_per_thread_and_ends_with_the_block():
+    import threading
+    transport = CountingTransport(fail=99)
+    c = client(transport)
+    seen = []
+    with c.background():
+        worker = threading.Thread(target=lambda: seen.append(c._in_background()))
+        worker.start()
+        worker.join()
+        assert c._in_background()
+    assert seen == [False]
+    assert not c._in_background()
+
+
 # -- the turn budget -----------------------------------------------------------
 
 def test_calls_are_unbounded_until_a_turn_says_otherwise():
@@ -406,3 +468,133 @@ def test_the_http_transport_tells_silence_from_refusal(monkeypatch):
     with pytest.raises(LMSUnreachable) as timed_out:
         c._http_transport(["-", ["status"]])
     assert timed_out.value.delivered is True
+
+
+# -- a server that hangs, and queues longer than a turn ------------------------
+# From the 2026-12 review: an LMS that accepts the connection and never answers
+# cost every sentence the whole ten-second turn, for ever; and an artist whose
+# twenty tracks did not fit in the turn was reported as an unreachable hi-fi
+# while the first seven played.
+
+class TimedTransport:
+    """An LMS on a fake clock: ``cost(cmd)`` seconds per call, and a timeout
+    when that is more than the socket was given. ``time.monotonic`` is this
+    clock too, so the turn's budget runs on it."""
+
+    def __init__(self, monkeypatch, cost):
+        self.t, self.cost, self.calls = 1000.0, cost, []
+        self.client = None
+        monkeypatch.setattr("player.resilience.time.monotonic", lambda: self.t)
+
+    def __call__(self, params):
+        self.calls.append(params[1])
+        allowed, takes = self.client._call_timeout(), self.cost(params[1])
+        self.t += min(allowed, takes)
+        if takes > allowed:
+            raise LMSUnreachable("timed out", delivered=True)
+        return {}
+
+
+def timed_client(monkeypatch, cost):
+    transport = TimedTransport(monkeypatch, cost)
+    transport.client = client(transport)
+    transport.client._breaker = _Breaker(now=lambda: transport.t)
+    return transport.client, transport
+
+
+def test_a_hung_server_opens_the_breaker_inside_spoken_turns(monkeypatch):
+    c, transport = timed_client(monkeypatch, lambda cmd: float("inf"))
+    took = []
+    for _ in range(BREAKER_THRESHOLD + 2):
+        before = transport.t
+        with c.turn_deadline(10.0), pytest.raises(LMSError):
+            c.command("status")
+        took.append(transport.t - before)
+    # The first attempt waited the full eight seconds: that is evidence, and
+    # the retry the budget cut to two does not take it back.
+    assert took[:BREAKER_THRESHOLD] == [10.0] * BREAKER_THRESHOLD
+    assert took[BREAKER_THRESHOLD:] == [0.0, 0.0]
+
+
+def test_a_server_that_refuses_the_retry_is_not_counted_as_silent():
+    answers = iter([LMSUnreachable("timed out", delivered=True),
+                    LMSRefused("LMS answered 401")])
+
+    def transport(params):
+        raise next(answers)
+    c = client(transport)
+    c._breaker = _Breaker(threshold=1, now=Clock())
+    with pytest.raises(LMSRefused):
+        c.command("status")
+    assert c._breaker.open_for() == 0
+
+
+def _tracks(n):
+    return [f"tidal://{i}.flc" for i in range(n)]
+
+
+def _queued(transport):
+    return [cmd[2] for cmd in transport.calls if cmd[:2] == ["playlist", "add"]]
+
+
+def _wait_for_tail(c):
+    for thread in list(c._tails.threads):
+        thread.join(5)
+        assert not thread.is_alive()
+
+
+def test_a_queue_longer_than_the_turn_leaves_time_to_check_the_start(monkeypatch):
+    c, transport = timed_client(monkeypatch, lambda cmd: 1.0)
+    monkeypatch.setattr("player.queue_tail.threading.Thread.start",
+                        lambda self: None)      # it would move the fake clock
+    with c.turn_deadline(10.0):
+        c.play_tracks(_tracks(20))              # used to raise: "unreachable"
+        assert c._turn_left() >= 3.0
+
+
+def test_a_queue_longer_than_the_turn_is_finished_after_the_reply(monkeypatch):
+    c, transport = timed_client(monkeypatch, lambda cmd: 1.0)
+    with c.turn_deadline(10.0):
+        c.play_tracks(_tracks(20))
+    _wait_for_tail(c)
+    assert _queued(transport) == _tracks(20)[1:]   # all of them, in order
+
+
+def test_replacing_the_queue_stops_the_rest_of_the_old_one(monkeypatch):
+    c, transport = timed_client(monkeypatch, lambda cmd: 1.0)
+    monkeypatch.setattr("player.queue_tail.threading.Thread.start",
+                        lambda self: None)
+    with c.turn_deadline(10.0):
+        c.play_tracks(_tracks(20))
+    before = len(_queued(transport))
+    c.for_player("other").play_url("tidal://kitchen.flc")   # another room
+    thread, = c._tails.threads
+    c.play_url("tidal://new.flc")
+    thread.run()
+    assert len(_queued(transport)) == before
+
+
+def test_a_failure_after_the_music_started_is_not_an_unreachable_hifi(monkeypatch):
+    # No turn at all here: the server dies on the third track.
+    c, transport = timed_client(
+        monkeypatch, lambda cmd: float("inf") if cmd[-1] == "tidal://2.flc" else 0)
+    c.play_tracks(_tracks(4))
+    assert _queued(transport) == ["tidal://1.flc", "tidal://2.flc"]
+
+
+def test_a_track_the_server_refuses_costs_that_track_only():
+    calls = []
+
+    def transport(params):
+        calls.append(params[1])
+        if params[1][-1] == "tidal://1.flc":
+            raise LMSRefused("no such url")
+        return {}
+    client(transport).play_tracks(_tracks(3))
+    assert calls[-1] == ["playlist", "add", "tidal://2.flc"]
+
+
+def test_a_first_track_that_cannot_start_is_still_reported(monkeypatch):
+    c, _ = timed_client(monkeypatch, lambda cmd: float("inf"))
+    with pytest.raises(LMSError):
+        c.play_tracks(_tracks(3))

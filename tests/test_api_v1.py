@@ -542,3 +542,29 @@ def test_a_room_that_is_not_a_name_is_ignored(live_server, transport, room):
     reply = srv.json_post("/api/v1/command", {"text": "pausa", "room": room})
     assert reply["ok"] is True
     assert transport.commands()[-1] == ["pause", "1"]
+
+TWO_BEDROOMS = [{"playerid": "c1", "name": "Bedroom Kids", "connected": 1},
+                {"playerid": "c2", "name": "Bedroom Main", "connected": 1},
+                {"playerid": KITCHEN, "name": "Kitchen", "connected": 1}]
+
+
+@pytest.mark.parametrize("lang", ["it", "en", "de", "fr", "es"])
+def test_a_room_field_that_fits_two_players_names_them(live_server, transport, lang):
+    srv = live_server(multiroom=_multiroom(players=TWO_BEDROOMS))
+    reply = srv.json_post("/api/v1/command",
+                          {"text": "stop", "room": "Bedroom", "lang": lang})
+    assert reply["ok"] is False
+    assert set(reply) == CONTRACT_FIELDS
+    assert reply["speech"] == msg("room_ambiguous", lang=lang,
+                                  rooms="Bedroom Kids, Bedroom Main")
+    assert transport.calls == []
+
+
+def test_a_room_said_in_the_sentence_outranks_an_ambiguous_field(live_server,
+                                                                 transport):
+    srv = live_server(multiroom=_multiroom(players=TWO_BEDROOMS))
+    reply = srv.json_post("/api/v1/command",
+                          {"text": "pause in the kitchen", "room": "Bedroom",
+                           "lang": "en"})
+    assert reply["ok"] is True
+    assert [player for player, _cmd in transport.calls] == [KITCHEN]

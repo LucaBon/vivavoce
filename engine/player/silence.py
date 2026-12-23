@@ -157,6 +157,20 @@ class SilentServices:
                 self._pending.update({"service": key, "at": self.now(),
                                       "player": self.player_id})
 
+    def forget_start(self) -> None:
+        """This player is being moved by a command of ours — a skip, a jump,
+        something else started — so what it reads next is no longer about the
+        start waiting to be settled.
+
+        Called by the client for every such command, whoever sends it. Without
+        it an «avanti» a minute into a healthy stream, and a request a second
+        later while the next track filled its buffer, read as a start that
+        never played: «play», elapsed zero, and a day out for the service.
+        """
+        with self._silence_lock:
+            if self._pending.get("player") == self.player_id:
+                self._pending.clear()
+
     def settle_pending(self) -> None:
         """Close the book on the last start, if enough time has passed.
 
@@ -189,12 +203,13 @@ class SilentServices:
         A reading taken long after the start (:data:`PLAYBACK_PROOF_WITHIN`)
         is not evidence either — it describes whatever the house did since.
 
-        What it cannot tell apart, said plainly: somebody who started
-        something else from another app in those five seconds, and whose track
-        happens to be buffering at zero when we look, is read as our own start
-        having failed. The mark that earns is lifted by the next second of
-        audio from that service, which is the same self-correction the hiccup
-        case relies on.
+        What our own commands did since is not mistaken for the start either:
+        they close the question themselves (:meth:`forget_start`). What this
+        cannot tell apart, said plainly: somebody who skipped or started
+        something else from another app, and whose track happens to be
+        buffering at zero when we look, is read as our own start having
+        failed. The mark that earns stands until the service is named out
+        loud, or plays something it was started on by name, or a day passes.
         """
         with self._silence_lock:
             pending = dict(self._pending)

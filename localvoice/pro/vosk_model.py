@@ -29,7 +29,6 @@ import os
 import shutil
 import tempfile
 import time
-import urllib.error
 import urllib.request
 import zipfile
 from typing import Callable, Optional
@@ -58,6 +57,9 @@ MODEL_URLS = {lang: f"{BASE_URL}/{name}.zip"
 # preventing it" actually requires.
 TIMEOUT_SECONDS = 120
 DEADLINE_SECONDS = 600
+
+# The directory a model is downloaded and unpacked in, beside its final place.
+SCRATCH_PREFIX = ".vosk-"
 
 # What each archive has to be, byte for byte. Until now the only thing checked
 # was that the zip opened and contained a directory of the right name: an
@@ -133,13 +135,29 @@ def ensure_model(lang: str, data_dir: str,
         f"L'ascolto continuo parte quando ha finito.")
     try:
         os.makedirs(parent, exist_ok=True)
+        _sweep_scratch(parent)
         return _fetch_into(url, parent, target, log, opener, expected)
-    except (OSError, urllib.error.URLError, zipfile.BadZipFile,
-            ValueError) as exc:
+    except Exception as exc:
+        # Every one of them, and not a list: a connection cut halfway raises
+        # http.client's own exceptions, which are neither OSError nor
+        # ValueError, and one that was not on the list took the whole server
+        # down at start-up — over an optional engine, at every restart.
         log(f"Modello Vosk non scaricato ({exc}). La parola chiave libera "
             f"resta spenta; riprovo al prossimo avvio, oppure scarica a mano "
             f"{url} in {parent}.")
         return None
+
+
+def _sweep_scratch(parent: str) -> None:
+    """Remove what a download killed outright left behind.
+
+    :func:`_fetch_into` cleans up after itself on every way out it gets to
+    take; a SIGKILL or a power cut is the one it does not, and each of those
+    left up to two hundred megabytes in the data directory for good.
+    """
+    for name in os.listdir(parent):
+        if name.startswith(SCRATCH_PREFIX):
+            shutil.rmtree(os.path.join(parent, name), ignore_errors=True)
 
 
 def _fetch_into(url: str, parent: str, target: str, log, opener,
@@ -153,7 +171,7 @@ def _fetch_into(url: str, parent: str, target: str, log, opener,
     Ctrl-C, a full disk or a dropped connection would leave behind something
     that passes every check and then fails inside Kaldi on the first chunk.
     """
-    scratch = tempfile.mkdtemp(prefix=".vosk-", dir=parent)
+    scratch = tempfile.mkdtemp(prefix=SCRATCH_PREFIX, dir=parent)
     try:
         archive = os.path.join(scratch, "model.zip")
         _download(url, archive, log, opener, expected)

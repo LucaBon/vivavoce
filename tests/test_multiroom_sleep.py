@@ -218,6 +218,20 @@ def test_room_suffix_targets_that_player(room_router, transport, make_tidal):
     assert ("bb:bb", ["playlist", "play", "tidal://42.flc"]) in transport.calls
 
 
+@pytest.mark.parametrize("phrase", ["metti Time in cucina per favore",
+                                    "metti Time in cucina, grazie"])
+def test_courtesy_after_the_room_does_not_lose_the_room(room_router, transport,
+                                                        make_tidal, phrase):
+    # The room is read off the end of the sentence, so «per favore» there made
+    # it no room at all, and the music started on the default player.
+    transport.responses["tidal"] = make_tidal(
+        categories={"Songs": "S"},
+        items={"S": [{"isaudio": 1, "url": "tidal://42.flc", "name": "Time"}]},
+    )
+    room_router.handle(phrase, source="tidal")
+    assert ("bb:bb", ["playlist", "play", "tidal://42.flc"]) in transport.calls
+
+
 def test_room_prefix_targets_that_player(room_router, transport, make_tidal):
     transport.responses["tidal"] = make_tidal(
         categories={"Songs": "S"},
@@ -1208,3 +1222,67 @@ def test_a_sweep_spends_one_budget_and_not_one_per_alternative(room_router):
     assert None not in deadlines, "an alternative ran outside any budget"
     assert len(set(deadlines)) == 1, (
         "each alternative opened a budget of its own: %r" % (seen,))
+
+
+# -- one spoken room, several players -----------------------------------------
+# «in camera» with a «Camera bimbi» and a «Camera matrimoniale» played in
+# whichever of the two LMS listed first.
+
+BEDROOMS = [
+    {"playerid": "c1", "name": "Camera bimbi", "connected": 1},
+    {"playerid": "c2", "name": "Camera matrimoniale", "connected": 1},
+    {"playerid": "c3", "name": "Cucina", "connected": 1},
+]
+
+
+@pytest.mark.parametrize("players", [BEDROOMS, BEDROOMS[::-1]])
+@pytest.mark.parametrize("phrase", ["pausa in camera", "metti Time in camera",
+                                    "in camera metti Time"])
+def test_an_ambiguous_room_is_asked_about_not_guessed(lms, transport, players,
+                                                      phrase):
+    router = Router(lms, multiroom=make_multiroom(players=players))
+    reply = router.handle(phrase, source="tidal")
+    assert reply.ok is False
+    assert "Camera bimbi" in reply and "Camera matrimoniale" in reply
+    assert "Cucina" not in reply
+    assert transport.calls == []
+
+
+@pytest.mark.parametrize("room,player", [
+    ("camera matrimoniale", "c2"), ("camera bimbi", "c1"), ("cucina", "c3")])
+def test_the_full_name_settles_it(lms, transport, room, player):
+    router = Router(lms, multiroom=make_multiroom(players=BEDROOMS))
+    assert router.handle(f"pausa in {room}").ok
+    assert transport.calls == [(player, ["pause", "1"])]
+
+
+def test_an_exact_name_beats_the_longer_ones_that_start_with_it(lms, transport):
+    players = [*BEDROOMS, {"playerid": "c4", "name": "Camera", "connected": 1}]
+    Router(lms, multiroom=make_multiroom(players=players)).handle("pausa in camera")
+    assert transport.calls == [("c4", ["pause", "1"])]
+
+
+def test_a_room_that_is_switched_off_makes_nothing_ambiguous(lms, transport):
+    players = [dict(BEDROOMS[0], connected=0), *BEDROOMS[1:]]
+    Router(lms, multiroom=make_multiroom(players=players)).handle("pausa in camera")
+    assert transport.calls == [("c2", ["pause", "1"])]
+
+
+def test_a_whole_word_beats_a_piece_of_one(lms, transport):
+    players = [{"playerid": "p1", "name": "Salamanca", "connected": 1},
+               {"playerid": "p2", "name": "Sala da pranzo", "connected": 1}]
+    Router(lms, multiroom=make_multiroom(players=players)).handle("pausa in sala")
+    assert transport.calls == [("p2", ["pause", "1"])]
+
+
+def test_two_players_with_one_name_are_one_room(lms, transport):
+    # No full name could tell them apart, so asking for one would be a dead end.
+    players = [{"playerid": "p1", "name": "Cucina", "connected": 1},
+               {"playerid": "p2", "name": "Cucina", "connected": 1}]
+    Router(lms, multiroom=make_multiroom(players=players)).handle("pausa in cucina")
+    assert transport.calls == [("p1", ["pause", "1"])]
+
+
+def test_without_pro_an_ambiguous_room_is_still_the_pro_answer(lms):
+    router = Router(lms, multiroom=make_multiroom(pro=False, players=BEDROOMS))
+    assert "Pro" in router.handle("pausa in camera")

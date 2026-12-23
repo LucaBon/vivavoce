@@ -24,7 +24,7 @@ def index_html() -> str:
 
 
 def index_page(*, material_url: str, services, service_labels, langs,
-               version: str, browse) -> str:
+               version: str, browse, token: bool = False) -> str:
     """``index.html`` with every server-side placeholder filled in.
 
     ``json.dumps`` for all but the Material URL, which is an href: the rest
@@ -41,14 +41,15 @@ def index_page(*, material_url: str, services, service_labels, langs,
     cannot close the ``<script>`` it sits in.
     """
     page = index_html()
-    for token, value in (
+    for mark, value in (
             ("__MATERIAL_URL__", html.escape(material_url, quote=True)),
             ("__SERVICES__", _script_json(list(services))),
             ("__SERVICE_LABELS__", _script_json(service_labels)),
             ("__LANGS__", _script_json(langs)),
             ("__VERSION__", _script_json(version)),
+            ("__TOKEN__", _script_json(token)),
             ("__BROWSE__", _script_json(browse))):
-        page = page.replace(token, value)
+        page = page.replace(mark, value)
     return page
 
 

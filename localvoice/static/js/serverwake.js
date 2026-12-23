@@ -23,6 +23,22 @@ const TARGET_RATE = 16000;
 // window (its own reference client uses 1280-sample chunks in-process).
 const CHUNK_MS = 320;
 
+// The network under this stream is a home Wi-Fi and the other end may be a
+// Raspberry Pi being restarted, so one lost chunk means nothing: it used to
+// end listening for good and blame the microphone. A failed chunk is dropped
+// (the words in it are stale by the time it could be resent), the next one is
+// tried after a growing pause, and only a run of failures is worth saying.
+const FAILURES_BEFORE_SAYING = 3;
+const RETRY_FIRST_MS = 500;
+const RETRY_MAX_MS = 5000;
+// Generous: the first chunk is what loads the model, on whatever machine.
+const CHUNK_TIMEOUT_MS = 10000;
+// Audio kept while a chunk is in flight. Past this the oldest is dropped:
+// a wake phrase recognised ten seconds late is not a wake phrase.
+const MAX_PENDING_SAMPLES = TARGET_RATE * 2;
+// Answers that will be the same however often they are asked for.
+const FATAL = new Set(["pro_required", "unavailable"]);
+
 // Linear-interpolation downsampler: browsers rarely honor a requested
 // AudioContext sampleRate (Safari/iOS especially keeps the hardware rate),
 // so this runs whenever the actual context rate isn't already 16 kHz —
@@ -61,7 +77,10 @@ function floatTo16BitPCM(float32) {
  * * ``.stop()`` (async) — tear down the mic and audio graph for good and
  *   tell the server to release this client's detector.
  *
- * Errors (no mic permission, fetch failures) go to opts.onError;
+ * The MICROPHONE's errors (no permission, no device) go to opts.onError. The
+ * server's are a different thing and keep the stream alive: opts.onTrouble()
+ * once several chunks in a row have failed, opts.onRecovered() when one gets
+ * through again, opts.onRefused(code) when the server says it never will.
  * opts.onTriggered() fires each time a chunk comes back with triggered:true.
  *
  * **The microphone is exclusive.** This stream and the command capture that
@@ -75,7 +94,8 @@ function floatTo16BitPCM(float32) {
  * would drop the server-side detector and pay to reload the ONNX model on
  * every single command.
  */
-export async function startWakeStream({ clientId, onTriggered, onError }) {
+export async function startWakeStream({ clientId, onTriggered, onError,
+                                        onTrouble, onRecovered, onRefused }) {
   let stopped = false;   // stop() was called: this handle never comes back
   let paused = false;    // the mic is on loan to a command capture
   let resuming = null;   // in-flight resume(), so two calls can't open two graphs
@@ -85,10 +105,14 @@ export async function startWakeStream({ clientId, onTriggered, onError }) {
   let pending = [];      // Int16Array pieces not yet sent
   let pendingSamples = 0;
   let inFlight = false;
+  let failures = 0;      // chunks lost in a row
+  let retryTimer = null; // waiting before the next try; audio is dropped meanwhile
 
   function queue(pcm16) {
+    if (retryTimer) return;
     pending.push(pcm16);
     pendingSamples += pcm16.length;
+    while (pendingSamples > MAX_PENDING_SAMPLES) pendingSamples -= pending.shift().length;
     flush();
   }
 
@@ -102,7 +126,7 @@ export async function startWakeStream({ clientId, onTriggered, onError }) {
   }
 
   function flush() {
-    if (inFlight || stopped) return;
+    if (inFlight || retryTimer || stopped) return;
     if (pendingSamples < (TARGET_RATE * CHUNK_MS) / 1000) return;
     inFlight = true;
     const chunk = takeChunk();
@@ -110,11 +134,31 @@ export async function startWakeStream({ clientId, onTriggered, onError }) {
       method: "POST",
       headers: { "Content-Type": "application/octet-stream" },
       body: chunk.buffer,
+      signal: AbortSignal.timeout ? AbortSignal.timeout(CHUNK_TIMEOUT_MS) : undefined,
     })
       .then((r) => r.json())
-      .then((d) => { if (d && d.triggered) onTriggered(); })
-      .catch((e) => { if (onError) onError(e); })
+      .then((d) => (d && d.ok ? heard(d) : lost(d && d.error)), () => lost())
       .finally(() => { inFlight = false; flush(); });
+  }
+
+  // Both check `stopped`, and heard() `paused`: an answer that was on its way
+  // when listening was switched off used to open the microphone again.
+  function heard(d) {
+    if (stopped) return;
+    const wasSilent = failures >= FAILURES_BEFORE_SAYING;
+    failures = 0;
+    if (wasSilent) onRecovered();
+    if (d.triggered && !paused) onTriggered();
+  }
+  function lost(code) {
+    if (stopped) return;
+    if (FATAL.has(code)) { onRefused(code); return; }
+    failures++;
+    if (failures === FAILURES_BEFORE_SAYING) onTrouble();
+    pending = [];
+    pendingSamples = 0;
+    retryTimer = setTimeout(() => { retryTimer = null; },
+      Math.min(RETRY_MAX_MS, RETRY_FIRST_MS * 2 ** (failures - 1)));
   }
 
   // ONE AudioContext for the life of this handle. Creating a new one per
@@ -202,6 +246,7 @@ export async function startWakeStream({ clientId, onTriggered, onError }) {
     stop() {
       stopped = true;
       paused = false;
+      clearTimeout(retryTimer);
       closeMic();
       return fetch("/wakeword/stop?client=" + encodeURIComponent(clientId), {
         method: "POST",

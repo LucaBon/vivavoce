@@ -55,7 +55,7 @@ from .numbers_de import (  # noqa: F401
 
 CODE = "de"
 # The closed word lists these patterns are built from.
-from .words_de import _ADV, _DEV, _DEVICE, _LOCAL, _VERB_DEV  # noqa: F401
+from .words_de import _ADV, _DEV, _DEVICE, _LOCAL, _NAMED, _VERB_DEV, COURTESY  # noqa: F401
 
 # One entry per routing step; the handle() flow is identical across languages.
 # ``service`` is a template expanded per streaming service name.
@@ -78,12 +78,8 @@ PATTERNS = {
                  # skipped a track instead of playing the record. «aus» is
                  # pointedly absent — that one is the stop command — and so
                  # is «hören», which the first alternative above already
-                 # matches («hören» is «hör» plus an ending).
-                 #
-                 # It costs the awkward «mach das nächste Lied auf», which
-                 # now searches instead of skipping. The phrasing people
-                 # actually use, «… an», was already a search before this,
-                 # so nothing anyone says out loud changed hands.
+                 # matches. «mach das nächste Lied auf» still skips: it is
+                 # ``next_explicit`` (transport_de.py), read before this gate.
                  r"|\bmach(?:e)?\b.*\b(?:an|auf|ab)\s*$"
                  r"|\bich\s+(?:will|m(?:ö|oe)chte|mag)\b"),
     # «hör auf» belongs here rather than in ``pause``, and for the reason
@@ -173,14 +169,14 @@ PATTERNS = {
     "prev": c(r"\b(vorherig|vorig|zur(?:ü|ue)ck|r(?:ü|ue)ckw(?:ä|ae)rts)"),
     # Both halves name the direction, so «mach die Lautstärke leiser» can
     # never reach the "up" branch on the strength of the noun alone.
-    "vol_up": c(r"lautst(?:ä|ae)rke\b.{0,20}\b(?:h(?:ö|oe)her|hoch|rauf"
-                r"|lauter|erh(?:ö|oe)hen?)"
-                r"|\b(?:erh(?:ö|oe)he|steigere)\b.{0,20}\blautst(?:ä|ae)rke"
+    "vol_up": c(rf"{_NAMED}.*(?:lautst(?:ä|ae)rke\b.{{0,20}}\b(?:h(?:ö|oe)her|hoch"
+                r"|rauf|lauter|erh(?:ö|oe)hen?)"
+                r"|\b(?:erh(?:ö|oe)he|steigere)\b.{0,20}\blautst(?:ä|ae)rke)"
                 rf"|{_DEV}lauter\s*$"),
-    "vol_down": c(r"lautst(?:ä|ae)rke\b.{0,20}\b(?:niedriger|runter|leiser"
-                  r"|verringern?|reduzieren?|senken?)"
+    "vol_down": c(rf"{_NAMED}.*(?:lautst(?:ä|ae)rke\b.{{0,20}}\b(?:niedriger"
+                  r"|runter|leiser|verringern?|reduzieren?|senken?)"
                   r"|\b(?:verringere|reduziere|senke)\b.{0,20}"
-                  r"\blautst(?:ä|ae)rke"
+                  r"\blautst(?:ä|ae)rke)"
                   rf"|{_DEV}leiser\s*$"),
     # Loose forms that name no control: gated on is_play in the router, so a
     # title containing them still plays (see the Italian pack).
@@ -382,9 +378,10 @@ PATTERNS = {
                              r"(?:an|auf|ab|h(?:ö|oe)ren)\s*$"),
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word still routes as a play.
-    "block_add": c(r"^(?:blockiere?|sperre?)\s+(.+)$"),
+    "block_add": c(r"^(?:blockiere?|sperre?)\s+(.+?)"
+                   r"(?:,?\s+(?:bitte|danke))*\s*$"),
     "block_remove": c(r"^(?:entblockiere?|entsperre?|erlaube?"
-                      r"|gib\s+frei)\s+(.+)$"),
+                      r"|gib\s+frei)\s+(.+?)(?:,?\s+(?:bitte|danke))*\s*$"),
     "block_list": c(r"^(?:welche\s+(?:lieder|songs|titel)\s+sind\s+"
                     r"(?:gesperrt|blockiert)"
                     r"|was\s+ist\s+(?:gesperrt|blockiert)"

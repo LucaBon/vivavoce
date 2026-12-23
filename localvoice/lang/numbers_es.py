@@ -38,12 +38,21 @@ MINUTE_WORDS = dict(NUM_WORDS)
 MINUTE_WORDS.update({
     "quince": 15, "veinte": 20, "treinta": 30, "cuarenta": 40,
     "cincuenta": 50, "sesenta": 60, "noventa": 90,
-    # Spanish welds the twenties into one word and spaces every ten above
-    # them, so «veinticinco» is one token and «treinta y cinco» is three. The
-    # minute pattern below admits both shapes; these are the compounds anyone
-    # actually sets a timer with.
-    "veinticinco": 25, "treinta y cinco": 35, "cuarenta y cinco": 45,
+    "setenta": 70, "ochenta": 80, "cien": 100, "cero": 0,
+    "once": 11, "doce": 12, "trece": 13, "catorce": 14,
+    "dieciséis": 16, "dieciseis": 16, "diecisiete": 17, "dieciocho": 18,
+    "diecinueve": 19, "veintiún": 21,
+    "veintidós": 22, "veintitrés": 23, "veintiséis": 26,
 })
+# Spanish welds the twenties into one word and spaces every ten above them, so
+# «veinticinco» is one token and «treinta y cinco» is three. The minute
+# pattern below admits both shapes.
+for _unit, _i in NUM_WORDS.items():
+    if _i < 10:
+        MINUTE_WORDS[f"veinti{_unit}"] = 20 + _i
+        for _ten in ("treinta", "cuarenta", "cincuenta", "sesenta", "setenta",
+                     "ochenta", "noventa"):
+            MINUTE_WORDS[f"{_ten} y {_unit}"] = MINUTE_WORDS[_ten] + _i
 
 # A spoken number as one token, or as the «treinta y cinco» compound Spanish
 # writes with spaces. Lazy, so the literal that follows it in each pattern is
@@ -56,6 +65,8 @@ _NUMTOK = r"[a-záéíóúüñ]+(?:\s+y\s+[a-záéíóúüñ]+)?"
 # the half.
 DURATIONS = (
     (c(r"^media\s+hora\b"), 30),
+    (c(r"^(?:un\s+)?cuarto\s+de\s+hora\b"), 15),
+    (c(r"^tres\s+cuartos\s+de\s+hora\b"), 45),
     (c(r"^(?:una\s+|1\s*)?hora\s+y\s+media\b"), 90),
     (c(rf"^(\d+|{_NUMTOK})\s*horas\s+y\s+media\b"), "hours_half"),
     (c(rf"^(\d+|{_NUMTOK})\s*horas?\s+y\s+(\d+|{_NUMTOK})"
@@ -63,6 +74,7 @@ DURATIONS = (
     (c(r"^(?:una|1)\s*hora\b"), 60),
     (c(rf"^(\d+|{_NUMTOK})\s*horas\b"), "hours"),
     (c(rf"^(\d+|{_NUMTOK})\s*(?:minut\w*|min\b)"), "minutes"),
+    (c(rf"^(\d+|{_NUMTOK})\s*(?:segundos|seg\b)"), "seconds"),
 )
 
 # See DURATION_TAIL in numbers_it.py.

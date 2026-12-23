@@ -324,3 +324,61 @@ def test_an_expired_mark_is_not_announced(client, clock):
     client.note_playback_failure()
     clock.tick(PLAYBACK_MISS_TTL + 1)
     assert client.silent_services() == {}
+
+
+# -- our own commands since the start -----------------------------------------
+# From the 2026-12 review: TIDAL plays for a minute, «avanti», and a new request
+# one second later finds the next track filling its buffer — «play», elapsed
+# zero — and used to put a healthy TIDAL out for a day.
+
+@pytest.mark.parametrize("move", [
+    lambda c: c.next_track(), lambda c: c.previous_track(),
+    lambda c: c.seek(0), lambda c: c.play_url("http://abs/1.mp3"),
+    lambda c: c.play_local_album("42"), lambda c: c.clear_queue(),
+    lambda c: c.for_service("qobuz").play_browse_item("7"),
+    lambda c: c.favorites_playlist_play("3"),
+])
+def test_a_reading_after_we_moved_the_player_is_not_about_the_start(
+        client, transport, clock, move):
+    client.note_playback_started()
+    clock.tick(60)
+    move(client)
+    clock.tick(1)
+    transport.responses["status"] = {"mode": "play", "time": 0,
+                                     "playlist_cur_index": "1",
+                                     "playlist_loop": [{"title": "Money"}]}
+    client.settle_pending()
+    assert client.silent_services() == {}
+
+
+@pytest.mark.parametrize("aside", [
+    lambda c: c.volume(5), lambda c: c.add_url("tidal://9.flc"),
+    lambda c: c.queue_upcoming(), lambda c: c.for_player("cc:dd").next_track(),
+])
+def test_a_command_that_leaves_the_track_alone_keeps_the_question_open(
+        client, transport, clock, aside):
+    client.note_playback_started()
+    clock.tick(PLAYBACK_PROOF_AFTER + 1)
+    aside(client)
+    transport.responses["status"] = {"mode": "play", "time": 0,
+                                     "playlist_loop": [{"title": "Time"}]}
+    client.settle_pending()
+    assert "tidal" in client.silent_services()
+
+
+@pytest.mark.parametrize("move", [
+    lambda c: c.next_track(), lambda c: c.previous_track(), lambda c: c.seek(0),
+    lambda c: c.play_url("library://track/1"), lambda c: c.clear_queue(),
+])
+def test_music_assistant_forgets_the_start_it_moved_away_from(ma, move):
+    tidal = ma.for_service("tidal")
+    tidal.note_playback_started()
+    move(ma)
+    assert not tidal._pending
+
+
+def test_music_assistant_keeps_it_when_only_the_queue_grew(ma):
+    tidal = ma.for_service("tidal")
+    tidal.note_playback_started()
+    ma.add_url("tidal://track/2")
+    assert tidal._pending

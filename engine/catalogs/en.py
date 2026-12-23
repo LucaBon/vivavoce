@@ -9,6 +9,8 @@ MESSAGES = {
     # -- shared errors / gates ---------------------------------------------
     "err_unreachable":
         "I can't reach the system right now. Please try again in a moment.",
+    "err_unreachable_service":
+        "I can't reach {service} right now. Please try again in a moment.",
     "err_busy":
         "I'm still answering the phrase before this one. Please try again in "
         "a moment.",
@@ -139,9 +141,12 @@ MESSAGES = {
     "previous_track": "Previous track.",
     "volume_up": "Volume up.",
     "volume_down": "Volume down.",
+    "volume_set": "Volume at {level}.",
+    "volume_range": "The volume goes from 0 to 100.",
     "ask_sleep": "I didn't catch in how many minutes to stop. Can you repeat?",
     "sleep_set": "Okay, stopping in {minutes} minutes.",
     "sleep_set_one": "Okay, stopping in one minute.",
+    "sleep_set_seconds": "Okay, stopping in {seconds} seconds.",
     "sleep_too_long": "That's too far off: I can stop in at most {max} minutes.",
     "sleep_cancelled": "Sleep timer cancelled.",
     "nothing_playing": "Nothing is playing right now.",
@@ -153,12 +158,33 @@ MESSAGES = {
     "span_one_minute": "one minute",
     "ask_seek": "I didn't catch how far to skip. Can you repeat?",
     "no_seek": "This system cannot skip within a track.",
+    "no_speed": "Reading speed is changed from the app: I can't do that here yet.",
     "book_playing": "Playing the audiobook {title}.",
     "book_playing_by": "Playing the audiobook {title} by {author}.",
     "book_did_you_mean": "Do you mean the audiobook {title}?",
     "book_did_you_mean_by": "Do you mean the audiobook {title} by {author}?",
     "no_book_found": "I found no audiobook for {title}.",
     "book_no_audio": "{title} has nothing to listen to: it may be an e-book only.",
+    "book_resumed": "Resuming \"{title}\" {position} in.",
+    "book_from_start":
+        "I can't resume \"{title}\" at {position} in: this system plays it from the start.",
+    # How far in a resumed book starts, as the phrase above says it.
+    "resume_one_minute": "one minute",
+    "resume_minutes": "{n} minutes",
+    "resume_one_hour": "one hour",
+    "resume_hours": "{n} hours",
+    "resume_hours_minutes": "{hours} and {minutes}",
+    # Chapters (T5.6): where the book is, and moving through it.
+    "chapter_now": "You are on chapter {n} of {total}.",
+    "chapter_now_titled": "You are on chapter {n} of {total}, \"{title}\".",
+    "chapter_playing": "Chapter {n} of {total}.",
+    "chapter_playing_titled": "Chapter {n} of {total}, \"{title}\".",
+    "chapter_first": "This is already the first chapter.",
+    "chapter_last": "This is already the last chapter.",
+    "chapter_file_start": "I couldn't reach chapter {n}: playing from the start of the file.",
+    "no_seek_chapter": "This system cannot jump to a chapter that starts partway through a file.",
+    "chapter_unplaceable": "I can't tell where that chapter starts in the book's files.",
+    "no_book_playing": "No audiobook I started is playing right now.",
     "now_playing": "Now playing {title}.",
     "now_playing_by": "Now playing {title} by {artist}.",
     "paused_on": "Paused on {title}.",
@@ -216,6 +242,10 @@ MESSAGES = {
         "Say it without the room and I'll do it here.",
     # See the Italian catalog for why an unresolved room refuses instead of
     # falling back to the default player.
+    # {rooms}: the players a spoken room could be, by their full names.
+    "room_ambiguous":
+        "Which one: {rooms}? "
+        "Say it again with the full name of the room.",
     "room_unknown":
         "I haven't got a player called {room}, or it isn't connected. "
         "Check the player names.",

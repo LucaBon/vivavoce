@@ -21,8 +21,11 @@ import actions
 import moods
 from conversation import MOOD_TTL
 from messages import msg
-from parsing import (_as_number, _parse_minutes, _service_re,
-                     _starts_like_duration, repair_play_verb)
+from parsing import _as_number, _service_re, repair_play_verb
+
+# «the N» past this is a name, not a position: "play The 1975". A read-out is
+# five rows long, so there is room to answer "choose between 1 and 5".
+MAX_SPOKEN_PICK = 20
 
 
 class IntentTable:
@@ -50,6 +53,18 @@ class IntentTable:
                         P["block_remove"].match(t).group(1).strip(),
                         is_owner=is_owner)
                 return actions.list_blocks(self.kidsafe.store, is_owner=is_owner)
+
+        # 0a) a request that says NOT to: "don't play Time" played it, "don't
+        # stop the music" stopped it. Ahead of everything that looks for a
+        # verb, because every step below finds the one being negated. Nothing
+        # is done and the reply says it was not understood — but the row of an
+        # open list may be called "Don't Stop Me Now", and saying it picks it.
+        if P["negated"].match(t):
+            chosen = self._pick_by_name(t, P)
+            if chosen is not None:
+                return chosen
+            self._unmatched = True
+            return actions.ActionResult(msg("router_fallback"), ok=False)
 
         # 0b) queue management (song-level: "aggiungi X alla coda" / "add X to
         # the queue", "metti X dopo questa" / "play X next", clear/list) and
@@ -146,60 +161,10 @@ class IntentTable:
         if res is not None:
             return res
 
-        # 1) transport & info (source-independent). The sleep timer goes first:
-        # «spegni/stop tra 30 minuti» contains transport words, but only counts
-        # when its tail really parses as a duration — which is also why it is
-        # NOT gated on is_play: «metti in pausa tra 30 minuti» carries a play
-        # verb, and used to reach pause_explicit and pause the music at once.
-        # The duration requirement is the guard a title needs.
-        if not is_play and P["sleep_cancel"].search(t):
-            return (self._unable("sleep_timer", say="no_sleep_timer")
-                    or actions.cancel_sleep(self.lms))
-        m = P["sleep"].search(t)
-        if m:
-            minutes = _parse_minutes(m.group(1))
-            if minutes:
-                return (self._unable("sleep_timer", say="no_sleep_timer")
-                        or actions.set_sleep(self.lms, minutes))
-        # A HALF-READ duration is not a pause. Every sleep pattern carries a
-        # stop verb and the word that introduces a delay, and every one of
-        # those verbs is also what ``pause_explicit`` looks for — so a delay
-        # that parsed to nothing fell straight through to it and stopped the
-        # music on the spot. «Metti in pausa tra un'ora e mezza» paused at
-        # once, and so did «in anderthalb Stunden»: the loudest possible
-        # answer to a request that the house be left alone for ninety minutes.
-        #
-        # ``_starts_like_duration`` and not merely "the sleep pattern matched",
-        # and the difference is the whole of the fix. In four of the five
-        # languages the preposition that introduces the delay is the bare one
-        # that also introduces a ROOM — «pause in the kitchen», «stopp in der
-        # Küche», «arrête dans la cuisine» — and the room is only stripped
-        # earlier when multi-room is installed AND the name resolves to a real
-        # player. On a free build, or with a room nobody has, suppressing the
-        # pause on any unreadable tail left the most ordinary command in the
-        # app doing nothing whatsoever. So the tail has to have STARTED as a
-        # duration: a kitchen pauses, «due ore e un quarto» does not.
-        half_read_duration = m is not None and _starts_like_duration(m.group(1))
-        if not half_read_duration and (
-                P["pause_explicit"].search(t)
-                or (not is_play and P["pause"].search(t))):
-            return actions.pause(self.lms)
-        # Bare "play" is a resume even though "play" is also a play verb.
-        if P["resume_explicit"].match(t) or (not is_play and P["resume"].search(t)):
-            return actions.resume(self.lms)
-        if not is_play and P["next"].search(t):
-            return actions.next_track(self.lms)
-        if not is_play and P["prev"].search(t):
-            return actions.previous_track(self.lms)
-        # The loose forms («più forte», "louder") name no control, so a title
-        # can be one: they only count when nothing asked to play something.
-        if P["vol_up"].search(t) or (not is_play and P["vol_up_loose"].search(t)):
-            return actions.change_volume(self.lms, "up")
-        if P["vol_down"].search(t) or (not is_play and P["vol_down_loose"].search(t)):
-            return actions.change_volume(self.lms, "down")
-        # Gated by is_play so a title like "What Is This Feeling" still plays.
-        if not is_play and P["nowplaying"].search(t):
-            return actions.now_playing(self.lms)
+        # 1) transport & info (source-independent) — see intents_transport.py.
+        res = self._route_transport(t, P, is_play)
+        if res is not None:
+            return res
 
         # 2) choose from the last read-out list by position. Accepts a digit or a
         # spoken number word ("la 2" / "the two", "numero tre" / "number three");
@@ -216,11 +181,22 @@ class IntentTable:
         # The three packs that widened their OWN classes (de.py, fr.py, es.py)
         # were each fixing half of this; ``\W`` is Unicode-aware and fixes it
         # for every language at once, including the next one.
-        m = P["choose_number"].match(t) or P["choose_article"].match(t)
-        number = _as_number(m.group(1), ordinals=bool(self.candidates)) if m else None
-        if number is None and self.candidates:
-            bare = re.match(r"([^\W_]+)\s*$", t, re.I)
-            number = _as_number(bare.group(1), ordinals=True) if bare else None
+        opened = bool(self.candidates)
+        m = P["choose_number"].match(t)
+        number = _as_number(m.group(1), ordinals=opened) if m else None
+        if number is None:
+            m = P["choose_article"].match(t)
+            number = _as_number(m.group(1), ordinals=opened) if m else None
+            if number is not None and number > MAX_SPOKEN_PICK:
+                number = None
+        if number is None and opened:
+            # With no article, «metti 2» and a bare «due»: only a row that is
+            # there, because "play 22" is also a song.
+            m = P["choose_bare"].match(t)
+            number = _as_number(m.group(1), ordinals=True) if m else None
+            if number is not None and not (
+                    m.start(1) == 0 or 1 <= number <= len(self.candidates)):
+                number = None
         if number is not None:
             # A pick from a room-opened list keeps playing in that room (unless
             # this very turn names another one — then self.lms already points
@@ -302,20 +278,9 @@ class IntentTable:
         # -> the remembered candidate, never a fresh whole-library search.
         # choose_by_name returns None when nothing matches ("not a selection"),
         # so routing continues to the generic branches below.
-        if self.candidates:
-            m = P["name_pick"].match(t)
-            if m:
-                pick_lms, room_suffix = self._pick_client()
-                chosen = actions.choose_by_name(
-                    pick_lms, self.candidates, m.group(1).strip(),
-                    mode=self.cand_mode, guard=self._guard
-                )
-                if chosen is not None:
-                    if getattr(chosen, "ok", False):
-                        self._used_list()
-                    return self._tag(
-                        self._tag(chosen, self._source_suffix(self.cand_source)),
-                        room_suffix)
+        chosen = self._pick_by_name(t, P)
+        if chosen is not None:
+            return chosen
 
         # 5) album — streaming or local per selector
         m = P["album"].search(t)
@@ -380,3 +345,21 @@ class IntentTable:
 
         self._unmatched = True
         return actions.ActionResult(msg("router_fallback"), ok=False)
+
+    def _pick_by_name(self, t: str, P: dict):
+        """Step 4b: the row of the open list that ``t`` names, acted on — or
+        ``None`` when no list is open or no row is called that."""
+        m = P["name_pick"].match(t) if self.candidates else None
+        if not m:
+            return None
+        pick_lms, room_suffix = self._pick_client()
+        chosen = actions.choose_by_name(
+            pick_lms, self.candidates, m.group(1).strip(),
+            mode=self.cand_mode, guard=self._guard)
+        if chosen is None:
+            return None
+        if getattr(chosen, "ok", False):
+            self._used_list()
+        return self._tag(
+            self._tag(chosen, self._source_suffix(self.cand_source)),
+            room_suffix)

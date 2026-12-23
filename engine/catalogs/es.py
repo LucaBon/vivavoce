@@ -17,6 +17,9 @@ MESSAGES = {
     "err_unreachable":
         "No consigo conectar con el equipo en este momento. "
         "Inténtalo de nuevo en un momento.",
+    "err_unreachable_service":
+        "No consigo conectar con {service} en este momento. "
+        "Inténtalo de nuevo en un momento.",
     "err_busy":
         "Todavía estoy respondiendo a la frase anterior. "
         "Inténtalo de nuevo en un momento.",
@@ -156,11 +159,14 @@ MESSAGES = {
     "previous_track": "Tema anterior.",
     "volume_up": "Subo el volumen.",
     "volume_down": "Bajo el volumen.",
+    "volume_set": "Volumen al {level}.",
+    "volume_range": "El volumen va de 0 a 100.",
     "ask_sleep":
         "No he entendido dentro de cuántos minutos apagar. "
         "¿Puedes repetirlo?",
     "sleep_set": "Vale, apago dentro de {minutes} minutos.",
     "sleep_set_one": "Vale, apago dentro de un minuto.",
+    "sleep_set_seconds": "Vale, apago dentro de {seconds} segundos.",
     "sleep_too_long":
         "Es demasiado: como mucho puedo apagar dentro de {max} minutos.",
     "sleep_cancelled": "Temporizador cancelado.",
@@ -173,12 +179,36 @@ MESSAGES = {
     "span_one_minute": "un minuto",
     "ask_seek": "No he entendido cu\u00e1nto moverme. \u00bfPuedes repetirlo?",
     "no_seek": "Este equipo no sabe moverse dentro de una canci\u00f3n.",
+    "no_speed": "La velocidad de lectura se cambia desde la app: todav\u00eda no "
+                "puedo hacerlo desde aqu\u00ed.",
     "book_playing": "Pongo el audiolibro {title}.",
     "book_playing_by": "Pongo el audiolibro {title} de {author}.",
     "book_did_you_mean": "\u00bfTe refieres al audiolibro {title}?",
     "book_did_you_mean_by": "\u00bfTe refieres al audiolibro {title} de {author}?",
     "no_book_found": "No he encontrado ning\u00fan audiolibro para {title}.",
     "book_no_audio": "{title} no tiene nada que escuchar: quiz\u00e1 es solo un e-book.",
+    "book_resumed": "Reanudo \"{title}\" a partir de {position}.",
+    "book_from_start":
+        "No puedo reanudar \"{title}\" a partir de {position}: "
+        "este sistema lo pone desde el principio.",
+    # How far in a resumed book starts, as the phrase above says it.
+    "resume_one_minute": "un minuto",
+    "resume_minutes": "{n} minutos",
+    "resume_one_hour": "una hora",
+    "resume_hours": "{n} horas",
+    "resume_hours_minutes": "{hours} y {minutes}",
+    # Chapters (T5.6): where the book is, and moving through it.
+    "chapter_now": "Estás en el capítulo {n} de {total}.",
+    "chapter_now_titled": "Estás en el capítulo {n} de {total}, \"{title}\".",
+    "chapter_playing": "Capítulo {n} de {total}.",
+    "chapter_playing_titled": "Capítulo {n} de {total}, \"{title}\".",
+    "chapter_first": "Ya es el primer capítulo.",
+    "chapter_last": "Ya es el último capítulo.",
+    "chapter_file_start": "No pude llegar al capítulo {n}: vuelvo al principio del archivo.",
+    "no_seek_chapter":
+        "Este sistema no puede saltar a un capítulo que empieza a mitad de un archivo.",
+    "chapter_unplaceable": "No sé dónde empieza ese capítulo en los archivos del libro.",
+    "no_book_playing": "Ahora no suena ningún audiolibro que haya puesto yo.",
     "now_playing": "Está sonando {title}.",
     "now_playing_by": "Está sonando {title} de {artist}.",
     "paused_on": "Está en pausa en {title}.",
@@ -240,6 +270,10 @@ MESSAGES = {
         "Dímelo sin la habitación y lo hago aquí.",
     # See the Italian catalog for why an unresolved room refuses instead of
     # falling back to the default player.
+    # {rooms}: the players a spoken room could be, by their full names.
+    "room_ambiguous":
+        "¿Cuál: {rooms}? "
+        "Repite la orden con el nombre completo de la habitación.",
     "room_unknown":
         "No tengo ningún reproductor que se llame {room}, o no está "
         "conectado. Revisa los nombres de los reproductores.",

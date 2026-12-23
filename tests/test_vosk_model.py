@@ -10,6 +10,7 @@ module is shaped around.
 """
 
 import hashlib
+import http.client
 import io
 import os
 import urllib.error
@@ -303,3 +304,28 @@ def test_an_unpinned_model_says_what_its_fingerprint_was(tmp_path):
     assert hashlib.sha256(GOOD_ZIP).hexdigest() in log
     assert "MODEL_DIGESTS" in log
 
+
+
+# -- an interrupted download must not stop the server --------------------------
+
+@pytest.mark.parametrize("exc", [
+    http.client.IncompleteRead(b"half"), http.client.BadStatusLine("garbage"),
+    http.client.LineTooLong("header"), RuntimeError("anything else"),
+])
+def test_a_reply_cut_in_the_middle_leaves_the_app_able_to_start(tmp_path, exc):
+    # None of these is an OSError or a ValueError, so each went straight
+    # through ensure_model and main(): no server, at every restart, over an
+    # optional engine.
+    model, said = _logged(tmp_path, _opener(error=exc))
+    assert model is None
+    assert "non scaricato" in said
+    assert _leftovers(tmp_path) == []
+
+
+def test_what_a_killed_download_left_is_removed(tmp_path):
+    left = os.path.join(models_dir(str(tmp_path)), ".vosk-abc123")
+    os.makedirs(left)
+    with open(os.path.join(left, "model.zip"), "wb") as f:
+        f.write(b"half")
+    model, _said = _logged(tmp_path, _opener())
+    assert model and not os.path.exists(left)

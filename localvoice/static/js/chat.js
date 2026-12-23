@@ -2,7 +2,7 @@
 // "did you mean" choices, and the send pipeline shared by the text box and
 // both recognisers (Web Speech and the server's local ASR).
 
-import { $, clientId } from "./util.js";
+import { $, clientId, tokenRefused, withToken } from "./util.js";
 import { ui, recLang, getStatusBase } from "./i18n.js";
 import { currentSource, currentPlayer } from "./settings.js";
 import { refreshNowPlaying } from "./nowplaying.js";
@@ -156,9 +156,34 @@ const COMMAND_TIMEOUT_MS = 15000;
 let sending = false;
 /** Is a command in flight? The wake path checks this before beeping. */
 export const isSending = () => sending;
-export async function send(text, alternatives, opts) {
+
+// Said when a command is turned down because another is in flight, and taken
+// back when that one ends: by then the words are waiting in the box — or, for
+// a tapped button, there is nothing to wait for and the old status returns.
+let statusBeforeBusy = null;
+function sayBusy() {
+  if (statusBeforeBusy === null) statusBeforeBusy = $("status").innerHTML;
+  $("status").textContent = ui("still_working");
+}
+function busyOver() {
+  const before = statusBeforeBusy;
+  statusBeforeBusy = null;
+  if (before === null || $("status").textContent !== ui("still_working")) return;
+  if ($("text").value.trim()) $("status").textContent = ui("check_text");
+  else $("status").innerHTML = before;
+}
+
+/** Send a command, one at a time. Answers false, at once, when it was not
+ *  taken — nothing to say, or one still in flight — and the caller must then
+ *  keep the words; otherwise a promise that settles with the reply. */
+export function send(text, alternatives, opts) {
   text = (text || "").trim();
-  if (!text || sending) return;  // one in-flight command at a time
+  if (!text) return false;
+  if (sending) { sayBusy(); return false; }
+  return deliver(text, alternatives, opts);
+}
+
+async function deliver(text, alternatives, opts) {
   sending = true;
   bubble(text, "you");
   // Placeholder bubble with animated dots while the LMS query runs; it is
@@ -172,17 +197,20 @@ export async function send(text, alternatives, opts) {
                  lang: recLang(), player: currentPlayer() };
   if (alternatives && alternatives.length > 1) body.alternatives = alternatives;
   try {
-    const r = await fetch("/api/v1/command", {
+    const r = await withToken(() => fetch("/api/v1/command", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout
         ? AbortSignal.timeout(COMMAND_TIMEOUT_MS) : undefined
-    });
+    }), ui("token_ask"));
     const data = await r.json();
+    if (tokenRefused(r)) { data.speech = ui("token_missing"); data.ok = false; }
     // If the server kept a different alternative than what we heard first,
     // show it in the box so the next correction starts from what worked.
-    if (data.used && data.used.trim() && data.used.trim() !== text) {
+    // Unless something is there already: it is the next command.
+    if (data.used && data.used.trim() && data.used.trim() !== text
+        && !$("text").value.trim()) {
       $("text").value = data.used;
     }
     p.classList.remove("pending");
@@ -213,15 +241,18 @@ export async function send(text, alternatives, opts) {
   } finally {
     sending = false;
     $("send").disabled = false;
+    busyOver();
   }
 }
 
 // Shared by both recognisers (Web Speech and local): put the transcript in
 // the box and either send right away (hands-free) or wait for a check.
+// Answers whether it went: turned down, the words stay in the box.
 export function runCommand(txt, alts) {
   $("text").value = txt;
-  send(txt, alts);
-  $("text").value = "";
+  const sent = send(txt, alts) !== false;
+  if (sent) $("text").value = "";
+  return sent;
 }
 // --- "send right after the mic" ---
 // Persisted like every other toggle in the panel (it wasn't: it reset to off
@@ -251,7 +282,7 @@ export function clearAwaitingReview() { awaitingReview = false; }
 export function handleManualFinal(txt, alts) {
   $("text").value = txt;
   awaitingReview = !$("autosend").checked;
-  if ($("autosend").checked) { runCommand(txt, alts); }
+  if ($("autosend").checked) awaitingReview = !runCommand(txt, alts);
   else { $("status").textContent = ui("check_text"); $("text").focus(); }
 }
 
@@ -272,8 +303,7 @@ export function initChat() {
     localStorage.setItem(AUTOSEND_KEY, $("autosend").checked ? "1" : "0");
 
   const sendTyped = () => {
-    send($("text").value, null, { typed: true });
-    $("text").value = "";
+    if (send($("text").value, null, { typed: true }) !== false) $("text").value = "";
   };
   $("send").onclick = sendTyped;
   $("text").addEventListener("keydown", (e) => {

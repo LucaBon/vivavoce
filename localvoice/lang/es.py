@@ -56,7 +56,7 @@ CODE = "es"
 # composed out of them.
 from .words_es import (  # noqa: F401
     DEV, _ACCLASS, _C_DOWN, _C_UP, _CL, _DE, _END, _L, _LEAD, _LOCAL, _PLAY,
-    _TAIL, _V_DOWN, _V_OFF, _V_ON, _V_UP, acc)
+    _TAIL, _V_DOWN, _V_OFF, _V_ON, _V_UP, COURTESY, acc)
 
 # An explicit source in front of the verb («en Tidal pon Time», «desde Qobuz
 # pon Time»), so the anchor on ``is_play`` does not cost the one phrase shape
@@ -243,7 +243,7 @@ PATTERNS = {
                        rf"([a-z0-9{_ACCLASS}]+){_END}"),
     # «la 2» and ordinals: «la segunda», «pon la segunda canción».
     "choose_article": c(rf"(?:{acc('pon')}{_CL}|elige|escoge|quiero|reproduce)?"
-                        rf"\s*(?:el|la|los|las)\s+([a-z0-9{_ACCLASS}]+)"
+                        rf"\s*(?:el|la|los|las)\s+([a-z0-9ªº{_ACCLASS}]+)"
                         rf"(?:\s+(?:{acc('canción')}|tema|{acc('opción')}))?"
                         rf"{_END}"),
     # The answer to a yes/no offer (see ConversationState._offer). Both are
@@ -258,7 +258,7 @@ PATTERNS = {
     # -- explicit sources ----------------------------------------------------
     # The play verb stays inside the capture — see it.py for why.
     "local_prefix": c(rf"{_LOCAL}\s+(.+?){_END}"),
-    "local_suffix": c(rf"((?:{_PLAY})\s+.+?)\s+{_LOCAL}{_END}"),
+    "local_suffix": c(rf"(\b(?:{_PLAY})\s+.+?)\s+{_LOCAL}{_END}"),
     # ``\b`` in front — see it.py.
     "service": r"\b(?:en {s}|desde {s}|con {s}|por {s})\s+(.+)$",
     # «pon X en Qobuz» — see it.py for why the suffix form exists at all.
@@ -277,7 +277,7 @@ PATTERNS = {
     # is_play and then lose the suffix form, so «escucha Time en Qobuz» would
     # be answered by the default service. Only ``service`` above is still
     # written out, and it has no verb in it to disagree about.
-    "service_suffix": (r"((?:" + _PLAY + r")\s+.+?)\s+"
+    "service_suffix": (r"(\b(?:" + _PLAY + r")\s+.+?)\s+"
                        r"(?:en|desde|con|por) {s}\s*$"),
 
     # -- lists ---------------------------------------------------------------
@@ -291,15 +291,15 @@ PATTERNS = {
     "name_pick": c(rf"(?:(?:{_PLAY})\s+)?(.+?){_END}"),
 
     # -- the named-thing steps -----------------------------------------------
-    "album": c(rf"(?:{_PLAY})\s+(?:{_L})?(?:{acc('álbum')}|disco)\s+(.+?){_END}"),
-    "playlist": c(rf"(?:{_PLAY})\s+(?:{_L})?"
+    "album": c(rf"\b(?:{_PLAY})\s+(?:{_L})?(?:{acc('álbum')}|disco)\s+(.+?){_END}"),
+    "playlist": c(rf"\b(?:{_PLAY})\s+(?:{_L})?"
                   rf"(?:playlist|lista(?:\s+de\s+{acc('reproducción')})?)"
                   rf"\s+(.+?){_END}"),
     # Plural nouns only, for it.py's reason: «pon la canción de Alaska» is a
     # title, not an artist request. The quantifier in front of the noun is open
     # on purpose — see it.py for what one missing partitive costs, and «unas
     # canciones de X» is the ordinary way to ask in Spanish.
-    "artist": c(rf"(?:{_PLAY})\s+"
+    "artist": c(rf"\b(?:{_PLAY})\s+"
                 rf"(?:(?:{_L})?{acc('música')}\s+{_DE}"
                 rf"|(?:algo|todo|un\s+poco)\s+{_DE}"
                 rf"|(?:todas\s+las\s+|las\s+|unas\s+|algunas\s+"

@@ -109,9 +109,25 @@ FUZZY_MIN_CHARS = 4
 TITLE_MIN_SCORE = actions.LOCAL_CONFIDENT
 
 
+# What a name that STARTS with the spoken room scores. A whole word of it —
+# «salotto» for «Salotto Hi-Fi» — outranks a piece of one.
+WHOLE_WORD_SCORE = 0.96
+PIECE_SCORE = 0.95
+
+
 def _match_player(room: str, players: List[Dict[str, Any]]) -> Optional[Dict]:
     """The player whose name best matches a spoken room, or None. Fuzzy on
-    purpose: ASR writes «salotto» for a player named «Salotto Hi-Fi»."""
+    purpose: ASR writes «salotto» for a player named «Salotto Hi-Fi».
+
+    When several players match equally well — «camera», in a house with a
+    «Camera bimbi» and a «Camera matrimoniale» — none of them is *the* room,
+    and the answer says so instead of being the first of the list, which
+    played music in the children's bedroom because LMS happened to name it
+    first: ``{"name": <what was said>, "among": [<their names>]}``, with no
+    ``playerid`` to command. Two players with the very same name are one
+    choice, not two: there is nothing the listener could say to tell them
+    apart, so the first is taken as it always was.
+    """
     room_f = _fold(room)
     for article in _ARTICLES:
         if room_f.startswith(article):
@@ -119,7 +135,7 @@ def _match_player(room: str, players: List[Dict[str, Any]]) -> Optional[Dict]:
             break
     if not room_f:
         return None
-    best, best_score = None, 0.0
+    best, best_score = {}, 0.0    # folded name -> player, all at best_score
     for player in players:
         name_f = _fold(player.get("name"))
         if not name_f or not player.get("playerid"):
@@ -129,13 +145,19 @@ def _match_player(room: str, players: List[Dict[str, Any]]) -> Optional[Dict]:
         if "connected" in player and not player.get("connected"):
             continue
         score = difflib.SequenceMatcher(None, room_f, name_f).ratio()
-        if len(room_f) >= 3 and (name_f.startswith(room_f) or room_f == name_f):
-            score = max(score, 0.96)
+        if len(room_f) >= 3 and name_f.startswith(room_f):
+            if room_f != name_f:   # the exact name keeps its 1.0 and wins
+                score = (PIECE_SCORE if name_f[len(room_f)].isalnum()
+                         else WHOLE_WORD_SCORE)
         elif len(room_f) < FUZZY_MIN_CHARS or score < FUZZY_MIN_RATIO:
             continue   # too short, or too far, for the fuzzy path
         if score > best_score:
-            best, best_score = player, score
-    return best if best_score >= FUZZY_MIN_RATIO else None
+            best, best_score = {}, score
+        if score == best_score:
+            best.setdefault(name_f, player)
+    if len(best) > 1:
+        return {"name": room, "among": [p.get("name") for p in best.values()]}
+    return next(iter(best.values()), None)
 
 
 class MultiRoom:
@@ -234,6 +256,9 @@ class MultiRoom:
         field that carries nothing else. «Breakfast in America» cannot arrive
         down this path.
 
+        A room several players answer to comes back with ``among`` and no
+        ``playerid`` (:func:`_match_player`), and is not to be guessed at.
+
         ``None`` covers both "no such player" and "that player is not
         connected". The caller must not fall back to the default player on it:
         starting the music in the living room because the kitchen did not
@@ -254,7 +279,9 @@ class MultiRoom:
 
     def extract_room(self, text: str, lang: str) -> Tuple[str, Optional[Dict]]:
         """``(text_without_room, player)`` when the phrase carries an
-        «in <room>» that names a real player; ``(text, None)`` otherwise."""
+        «in <room>» that names a real player; ``(text, None)`` otherwise. The
+        player carries ``among`` instead of a ``playerid`` when the room could
+        be several (:func:`_match_player`)."""
         players = self._players_safe()
         if not players:
             return text, None

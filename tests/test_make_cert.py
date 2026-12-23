@@ -76,9 +76,9 @@ def test_somebody_elses_certificate_is_not_replaced(make_cert, issued, tmp_path)
     # A household fronting this with a real certificate mounts it here. Ours
     # is the one our CA signed; anything else is left exactly where it is,
     # however close to its own renewal it happens to be.
-    for name in ("cert.pem", "key.pem"):
-        (tmp_path / name).write_bytes((issued / name).read_bytes())
-    renew, why = make_cert._renewal_verdict(str(tmp_path), 10_000)
+    _somebody_elses(tmp_path)
+    renew, why = make_cert._renewal_verdict(str(tmp_path), 10_000,
+                                            ["nas.example.com"])
     assert renew is False
     assert "non è nostro" in why
 
@@ -88,6 +88,32 @@ def test_somebody_elses_certificate_is_not_replaced(make_cert, issued, tmp_path)
     renew, why = make_cert._renewal_verdict(str(tmp_path), 10_000)
     assert renew is False
     assert "non è firmato dalla CA locale" in why
+
+
+def _somebody_elses(out):
+    """A certificate and key this tool did not make: another issuer."""
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.x509.oid import NameOID
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    now = dt.datetime.now(dt.timezone.utc)
+
+    def name(cn):
+        return x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+    cert = (x509.CertificateBuilder()
+            .subject_name(name("nas.example.com"))
+            .issuer_name(name("A Public CA"))
+            .public_key(key.public_key())
+            .serial_number(x509.random_serial_number())
+            .not_valid_before(now - dt.timedelta(days=60))
+            .not_valid_after(now + dt.timedelta(days=30))
+            .sign(key, hashes.SHA256()))
+    (out / "cert.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    (out / "key.pem").write_bytes(key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.TraditionalOpenSSL,
+        serialization.NoEncryption()))
 
 
 @pytest.fixture
@@ -362,3 +388,74 @@ def test_the_ca_no_longer_runs_to_2044(make_cert, issued):
     years = (expires - dt.datetime.now(dt.timezone.utc)).days / 365.0
     assert make_cert.CA_YEARS - 0.1 <= years <= make_cert.CA_YEARS + 0.1
 
+
+
+# -- what changes after the first start ----------------------------------------
+#
+# The container runs this tool at every boot, so the first certificate, good
+# for 800 days, was also the last thing that ever read VIVAVOCE_CERT_HOSTS.
+
+def _boot(out, *extra):
+    """One start of the container, as deploy/docker/entrypoint.sh does it."""
+    proc = subprocess.run(
+        [sys.executable, "tools/make_cert.py", "--out", str(out),
+         "--renew-within", "30", *extra],
+        cwd=ROOT, capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr[-500:]
+    return proc.stdout
+
+
+def _names(path):
+    from cryptography import x509
+    san = _ca(path).extensions.get_extension_for_class(
+        x509.SubjectAlternativeName).value
+    return (set(san.get_values_for_type(x509.DNSName))
+            | {str(a) for a in san.get_values_for_type(x509.IPAddress)})
+
+
+def test_hosts_added_after_the_first_start_reach_the_certificate(own_copy):
+    ca = (own_copy / "ca.pem").read_bytes()
+    _boot(own_copy, "--hosts", "192.168.77.20,NAS.local")
+    assert {"192.168.77.20", "NAS.local"} <= _names(own_copy / "cert.pem")
+    assert (own_copy / "ca.pem").read_bytes() == ca, "nobody reinstalls anything"
+
+    # Once. The next boots find them there and leave the certificate alone.
+    before = (own_copy / "cert.pem").read_bytes()
+    assert "invariato" in _boot(own_copy, "--hosts", "nas.local,192.168.77.20")
+    assert (own_copy / "cert.pem").read_bytes() == before
+
+
+def test_adding_a_host_never_replaces_the_ca_the_phones_installed(own_copy):
+    # ca-key.pem kept somewhere safer: the certificate cannot be reissued
+    # without it, and a new CA is not the price of one more name.
+    (own_copy / "ca-key.pem").unlink()
+    ca = (own_copy / "ca.pem").read_bytes()
+    assert "senza ca-key.pem" in _boot(own_copy, "--hosts", "192.168.77.20")
+    assert (own_copy / "ca.pem").read_bytes() == ca
+
+
+def test_the_documented_ca_migration_works_in_a_container(make_cert, own_copy):
+    # DEPLOY.md: delete the two files, and start again. The certificate left
+    # behind was then "not ours", no CA was ever made and nothing renewed.
+    _unconstrained_ca(own_copy)
+    (own_copy / "ca.pem").unlink()
+    (own_copy / "ca-key.pem").unlink()
+    _boot(own_copy)
+    assert make_cert.ca_is_constrained(_ca(own_copy / "ca.pem"))
+    assert make_cert._signed_by(_ca(own_copy / "cert.pem"),
+                                _ca(own_copy / "ca.pem"))
+    assert "invariato" in _boot(own_copy)
+
+
+def test_a_certificate_of_the_previous_ca_is_reissued(own_copy):
+    # The migration interrupted halfway: a new CA, and the old certificate.
+    # Both CAs have the same name, so only the signature tells.
+    _unconstrained_ca(own_copy)
+    assert "CA locale precedente" in _boot(own_copy)
+
+
+def test_an_unconstrained_ca_is_reported_at_every_start(make_cert, own_copy):
+    _unconstrained_ca(own_copy)
+    _boot(own_copy)                       # reissued under that CA
+    said = _boot(own_copy)                # and an ordinary start after it
+    assert "invariato" in said and "Name Constraints" in said

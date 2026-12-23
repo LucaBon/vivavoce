@@ -34,7 +34,7 @@ volumes:
   vivavoce-data:
 ```
 
-Pin a version (`:0.8.0`, or `:0.8` to follow patches) instead of `:latest` if
+Pin a version (`:0.9.0`, or `:0.9` to follow patches) instead of `:latest` if
 you would rather choose when to move.
 
 > [!NOTE]
@@ -71,7 +71,7 @@ Everything is configured via environment variables (all optional; the pre-rename
 | `VIVAVOCE_PLAYER` | player MAC | first player found |
 | `VIVAVOCE_PORT` | listen port | `8730` |
 | `VIVAVOCE_HTTPS` | `0` = plain HTTP (mic on localhost only) | `1` |
-| `VIVAVOCE_CERT_HOSTS` | extra SANs for the certificate (comma-separated) | — |
+| `VIVAVOCE_CERT_HOSTS` | extra SANs for the certificate (comma-separated); can be added later, the next start reissues the certificate | — |
 | `VIVAVOCE_MATERIAL_URL` | URL for the "Material Skin" link | `<lms>/material/` |
 
 > [!NOTE]
@@ -346,11 +346,22 @@ fresh on first run.
   padlock into a warning on every device at once. When you are ready:
 
   ```bash
-  rm ca.pem ca-key.pem          # or /data/ca.pem, /data/ca-key.pem
+  rm ca.pem ca-key.pem
   uv run python tools/make_cert.py
   ```
 
-  then remove the old "Vivavoce Local CA" from each device's trusted
+  In the container, delete the same two files from the volume and restart it:
+  the start creates the new CA and a certificate signed by it.
+
+  ```bash
+  docker compose exec vivavoce rm /data/ca.pem /data/ca-key.pem
+  ```
+
+  ```bash
+  docker compose restart vivavoce
+  ```
+
+  Then remove the old "Vivavoce Local CA" from each device's trusted
   credentials and install the new `/ca.pem`. Until you do, everything keeps
   working exactly as before — the old CA is simply trusted for more than it
   needs to be.
@@ -547,10 +558,12 @@ uv run python localvoice/server.py       # "Parola chiave lato server attiva"
   Administrator**). `tools/uninstall_autostart.ps1` removes it.
 - **Linux** (Raspberry Pi / mini-PC): `deploy/vivavoce.service` (systemd). The unit
   runs as its own unprivileged user with the filesystem read-only except the data
-  directory, so there is one step before the usual two:
+  directory, so there is one step before the usual two (the `data` folder has to
+  exist beforehand: without it systemd refuses to start the unit, `226/NAMESPACE`):
 
   ```bash
   sudo useradd --system --home /opt/vivavoce --shell /usr/sbin/nologin vivavoce
+  sudo mkdir -p /opt/vivavoce/data
   sudo chown -R vivavoce:vivavoce /opt/vivavoce
   sudo cp deploy/vivavoce.service /etc/systemd/system/
   sudo systemctl daemon-reload && sudo systemctl enable --now vivavoce
@@ -604,8 +617,10 @@ preserve the client address, say — two flags, and use both:
 ```
 
 `--api-token` is asked for on `/api/v1` and on the proxy to the music server,
-as `Authorization: Bearer <token>`, compared in constant time. It is not a
-login for the page: the page is still the page, and a token in front of the
+as `Authorization: Bearer <token>`, compared in constant time. The page asks for
+it once per browser, at the first command or the first time Material Skin is
+opened, and remembers it. It is not a login for the page: anyone can still open
+it, and the now-playing panel and its buttons answer without a token, and a token in front of the
 two machine-facing surfaces is the difference between "a scanner can play
 music" and "a scanner can install LMS plugins". A reverse proxy that requires
 its own authentication in front of everything is better than either.

@@ -32,6 +32,7 @@ sys.path.insert(0, HERE)  # router, http_api, ...
 
 import appdata
 import audio_engines  # noqa: E402
+import book_progress  # noqa: E402
 import cli  # noqa: E402
 from httpbase import BoundedThreadingHTTPServer  # noqa: E402
 import licensing  # noqa: E402
@@ -84,6 +85,10 @@ _DISCOVERY_PHASES = {
     "full": "Non ancora trovato: scansione completa di 192.168.*...",
 }
 
+#: Ogni riga una volta sola per avvio: la ricerca si ripete finché l'LMS
+#: manca, magari tutta la notte, e ripetere la stessa frase non aggiunge nulla.
+_said_phases: set = set()
+
 
 def optional_groups_unavailable_here() -> str:
     """Why the onnxruntime-backed optional group cannot be installed, or ``""``.
@@ -130,13 +135,15 @@ def _announce_setup(scheme: str, hosts: list, port: int, line: str) -> None:
 
 def _discovery_progress(phase: str) -> None:
     line = _DISCOVERY_PHASES.get(phase)
-    if line:
+    if line and phase not in _said_phases:
+        _said_phases.add(phase)
         print(line)
 
 
 def main() -> int:
     ap = cli.build_parser()
     args = ap.parse_args()
+    cli.stop_on_sigterm()  # before anything that can block: setup, downloads
     # Convalidato come --services: un nome sbagliato e' un refuso all'avvio, e
     # la risposta deve dire cosa si poteva scrivere al suo posto.
     try:
@@ -359,6 +366,11 @@ def main() -> int:
                   f"https://{hosts[0]}:{args.port}/ca.pem sul telefono e installala "
                   "come certificato CA (una volta sola).")
     print("Ctrl+C per fermare.")
+    if books is not None:
+        # Where each book is, saved to Audiobookshelf every half minute — so
+        # that music started from anywhere, Material Skin included, costs the
+        # book at most that (see book_progress.py). Only with --library.
+        book_progress.start(books)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

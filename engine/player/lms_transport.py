@@ -10,9 +10,11 @@ Split out of ``engine/lms.py``; nothing moved changed.
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
+from .errors import PlayerError, PlayerRefused
 from .lms_services import _as_float, _as_int
+from .queue_tail import TURN_RESERVE
 
 
 class LMSTransport:
@@ -93,16 +95,18 @@ class LMSTransport:
         }
 
     # -- playback / controls ----------------------------------------------
-    def play_url(self, url: str) -> Dict[str, Any]:
-        """Play a direct URL (e.g. a track ``tidal://<id>.flc``) on the player."""
-        return self.command("playlist", "play", url)
+    def play_url(self, url: str, title: Optional[str] = None) -> Dict[str, Any]:
+        """Play a direct URL (e.g. a track ``tidal://<id>.flc``) on the player.
+        ``title``: what the queue shows for a remote file until the LMS has
+        streamed it and read its tags (see :meth:`play_tracks`)."""
+        return self.command("playlist", "play", url, *([title] if title else []))
 
     def play_browse_item(self, item_id: str) -> Dict[str, Any]:
         """Play a browseable app-feed node (album/playlist) by its OPML id."""
         return self.command(self.service.tag, "playlist", "play", f"item_id:{item_id}")
 
-    def add_url(self, url: str) -> Dict[str, Any]:
-        return self.command("playlist", "add", url)
+    def add_url(self, url: str, title: Optional[str] = None) -> Dict[str, Any]:
+        return self.command("playlist", "add", url, *([title] if title else []))
 
     def insert_url(self, url: str) -> Dict[str, Any]:
         """Queue a track to play right after the current one ("play next")."""
@@ -131,17 +135,48 @@ class LMSTransport:
         rest. An entry is a url, or a row from :meth:`artist_tracks` — which
         may carry ``item_id`` instead of ``url``. Ids are resolved one at a
         time, in order, so the music starts after a single extra round trip
-        rather than after all twenty."""
-        started = False
-        for entry in tracks or []:
-            url = self._entry_url(entry)
-            if not url:
+        rather than after all twenty.
+
+        An entry may carry a ``queue_title``, sent with its URL: a remote
+        file the LMS has not streamed yet has no tags read, and the queue
+        shows it as «Unknown» until it plays — every chapter still to come of
+        an audiobook, found on the hi-fi. Once it plays, its own tags win.
+        Not ``title``: the rows of :meth:`artist_tracks` already carry one,
+        and a streaming plugin's own metadata is not this code's to
+        override.
+
+        Raises only while nothing is playing. Once the first track has
+        started, a track the server refuses is skipped, a server that stops
+        answering ends the queue where it got to, and a turn running out of
+        time has the rest queued after its reply (``player/queue_tail.py``):
+        none of the three is a hi-fi that cannot be reached."""
+        entries = iter(tracks or [])
+        for entry in entries:
+            ready = self._queueable(entry)
+            if ready is not None:
+                self.play_url(*ready)
+                break
+        for entry in entries:
+            if self._turn_left() < TURN_RESERVE:
+                self._tails.finish(self.player_id, [entry, *entries],
+                                   self._queueable, lambda r: self.add_url(*r))
+                return
+            try:
+                ready = self._queueable(entry)
+                if ready is not None:
+                    self.add_url(*ready)
+            except PlayerRefused:
                 continue
-            if started:
-                self.add_url(url)
-            else:
-                self.play_url(url)
-                started = True
+            except PlayerError:
+                return
+
+    def _queueable(self, entry: Any) -> Optional[Tuple[str, Optional[str]]]:
+        """``(url, queue title)`` for an entry of :meth:`play_tracks`, or
+        ``None`` when it has nothing to play."""
+        url = self._entry_url(entry)
+        if not url:
+            return None
+        return url, entry.get("queue_title") if isinstance(entry, dict) else None
 
     def pause(self) -> Dict[str, Any]:
         return self.command("pause", "1")

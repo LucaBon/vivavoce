@@ -51,6 +51,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
+from httpbase import split_token_cookie
+
 # CometD is long-polling: the LMS holds the connection open on purpose until
 # it has something to say. A timeout of the size a normal request wants would
 # turn Material's live now-playing into a stream of gateway errors.
@@ -234,7 +236,15 @@ def proxy_routes(target_base: str, enabled, opener=None):
             request = urllib.request.Request(base + self.path, data=body,
                                              method=self.command)
             for name, value in self.headers.items():
-                if name.lower() in REQUEST_HEADERS:
+                if name.lower() not in REQUEST_HEADERS:
+                    continue
+                # The token opens THIS server; the music server has no use
+                # for it and would read it as a password of its own.
+                if name.lower() == "cookie":
+                    value = split_token_cookie(value)[1]
+                elif self.api_token and value == f"Bearer {self.api_token}":
+                    continue
+                if value:
                     request.add_header(name, value)
             try:
                 response = opener(request, UPSTREAM_TIMEOUT)

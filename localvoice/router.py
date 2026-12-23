@@ -36,6 +36,7 @@ from conversation import (CANDIDATES_GRACE, CANDIDATES_TTL, MOOD_TTL,
 from alternatives import AlternativeSweep
 from intents import IntentTable
 from intents_spoken import SpokenIntents
+from intents_transport import TransportIntents
 from lang import PACKS
 from messages import msg, set_lang
 from parsing import clean_command
@@ -65,8 +66,8 @@ MOOD_WORDS = {code: pack.MOOD_WORDS for code, pack in PACKS.items()}
 
 
 
-class Router(ConversationState, IntentTable, SpokenIntents, SourceChoice,
-             AlternativeSweep):
+class Router(ConversationState, IntentTable, SpokenIntents, TransportIntents,
+             SourceChoice, AlternativeSweep):
     def __init__(self, lms, default_service="tidal", services=("tidal", "qobuz"),
                  kidsafe=None, client_id="default", multiroom=None,
                  now=time.monotonic, books=None):
@@ -276,7 +277,7 @@ class Router(ConversationState, IntentTable, SpokenIntents, SourceChoice,
         # entrambi senza che nessuno dei due abbia niente da dire in merito.
         self._may_repair = repair
         self._mood_words = MOOD_WORDS.get(lang) or MOOD_WORDS["it"]
-        t = clean_command(text)
+        t = clean_command(text, lang if lang in PATTERNS else "it")
         if t is None:
             return actions.ActionResult(msg("heard_nothing"), ok=False)
         if not t:  # too long to be a sentence anyone spoke — see parsing.py
@@ -324,6 +325,11 @@ class Router(ConversationState, IntentTable, SpokenIntents, SourceChoice,
                         return actions.ActionResult(
                             msg("room_needs_pro",
                                 room=target.get("name") or ""),
+                            ok=False, kind=actions.GATE)
+                    if target.get("among"):  # several rooms by that name: ask
+                        return actions.ActionResult(
+                            msg("room_ambiguous",
+                                rooms=", ".join(target["among"])),
                             ok=False, kind=actions.GATE)
                     t = stripped
                 else:

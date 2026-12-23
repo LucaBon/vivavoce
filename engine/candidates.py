@@ -52,10 +52,16 @@ def top_tracks_list(
         return {"speech": ActionResult(msg("blocked"), ok=False, kind=GATE),
                 "candidates": []}
     try:
-        tracks = lms.artist_top_tracks(artist)["tracks"]
+        found = lms.artist_top_tracks(artist)
     except PlayerError:
         return {"speech": unreachable(),
                 "candidates": []}
+    # Who the service resolved, not what was heard: «eminen» is not a blocked
+    # word and Eminem is, and the rows below do not say whose they are.
+    if guard and guard.blocks_item(found["artist"]):
+        return {"speech": ActionResult(msg("blocked"), ok=False, kind=GATE),
+                "candidates": []}
+    tracks = found["tracks"]
     if guard and guard.restricted:  # drop blocked tracks so they can't be chosen
         tracks = [t for t in tracks if not is_blocked_item(t, guard.blocklist)]
     tracks = tracks[:limit]
@@ -71,7 +77,11 @@ def top_tracks_list(
     # them (Spotty keeps the url one level down — see lms.artist_tracks), and
     # ``_dispatch_play`` resolves it for the ONE row that gets picked rather
     # than for all five that get read out.
-    candidates = [{k: t[k] for k in ("title", "url", "item_id") if k in t}
+    # ``listed_under`` for the guard: a list read out while the parent had it unlocked
+    # can still be picked from after the lock is back.
+    whose = (found["artist"] or {}).get("title")
+    candidates = [{**{k: t[k] for k in ("title", "url", "item_id") if k in t},
+                   "listed_under": t.get("artist") or whose}
                   for t in tracks]
     return {"speech": speech, "candidates": candidates}
 
