@@ -39,10 +39,16 @@ state, kid-safe, multi-room); a pack owns nothing but data:
 ``DURATIONS``
     Tuple of ``(compiled_regex, spec)`` tried in order against the tail of a
     sleep command ("spegni tra <tail>"). ``spec`` is an int (fixed minutes),
-    ``"hours"`` (group 1 is a number of hours) or ``"minutes"`` (group 1 is a
-    number or a MINUTE_WORDS token).
+    ``"hours"`` (group 1 is a number of hours), ``"minutes"`` or ``"seconds"``
+    (group 1 is a number or a MINUTE_WORDS token).
 
-Adding a language is adding one module with these seven names (plus its
+``COURTESY``
+    Two alternations (the second may be ``None``) of the words that end a
+    sentence and belong to nothing in it: what comes off after anything, and
+    what comes off only after a comma or where the sentence names nothing.
+    Read by ``parsing.clean_command``.
+
+Adding a language is adding one module with these names (plus its
 message catalog in ``engine/catalogs/`` and a test suite modeled on
 ``tests/test_english.py``); the registry in ``__init__.py`` finds it by
 itself. It also adds a module in ``engine/connectors/`` for the words that
@@ -69,7 +75,9 @@ without being mistaken for packs — the same way this file does.
 ``spoken_xx.py`` is the seventh, and the one exception to "the pack holds the
 grammar": the phrases for books and for jumping within a track
 (``seek_fwd``, ``seek_back``, ``audiobook``), which ``__init__.py`` folds into
-the pack's ``PATTERNS`` at import. Every language owes one.
+the pack's ``PATTERNS`` at import. ``transport_xx.py`` is folded in the same
+way: the transport phrases that carry a play verb, and the volume by number.
+Every language owes one of each.
 """
 
 from __future__ import annotations

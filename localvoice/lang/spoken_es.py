@@ -5,13 +5,17 @@ from __future__ import annotations
 
 from .base import c
 
-_AMOUNT = r"(?P<n>\d+|[^\W\d_]+(?:[\s-]+[^\W\d_]+){0,3}?)"
-_PLUS = r"(?P<plus>\s+y\s+medi[oa])?"
-_UNIT = r"(?P<unit>segundos?|minutos?)"
+# Not a bare «segundo»: «salta al segundo tema» is no jump.
+_UNIT = (r"(?:segundos|seg|(?:un|medio|1)\s+segundo|minutos?|min|horas?)")
 _VERB = r"(?:adelanta|avanza|retrocede|atrasa|vuelve|rebobina|salta|ve)"
 _DIR = r"(?:hacia\s+)?(?:adelante|delante|atr[aá]s)"
-_BODY = (rf"(?:{_VERB}\s+)?(?:{_DIR}\s+)?(?:unos\s+)?{_AMOUNT}[\s-]+{_UNIT}{_PLUS}"
-         rf"(?:\s+{_DIR})?(?:\s+por\s+favor)?\s*$")
+# Where a jump may start or end, and the unit it must name. What sits between
+# is captured whole and read by ``spans.span_seconds``; when that cannot read
+# it the router asks. It must never fall through: the next step to look at
+# the sentence skips the track. See ``spoken_it.py``.
+_BODY = (rf"(?=(?:{_VERB}|{_DIR})\b|.*\b{_DIR}\s*$)(?=.*\b{_UNIT}\b)"
+         rf"(?:{_VERB}\s+)?(?:{_DIR}\s+)?(?:unos\s+)?(?P<span>.+?)"
+         rf"(?:\s+{_DIR})?\s*$")
 _BACK_WORDS = r"(?:retroced\w*|atras\w*|atr[aá]s|rebobin\w*|vuelve)"
 
 #: «velocidad 1.5», «pon la velocidad a 1.5», «lee más rápido/despacio»,

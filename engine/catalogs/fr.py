@@ -152,10 +152,13 @@ MESSAGES = {
     "previous_track": "Morceau précédent.",
     "volume_up": "Je monte le son.",
     "volume_down": "Je baisse le son.",
+    "volume_set": "Volume à {level}.",
+    "volume_range": "Le volume va de 0 à 100.",
     "ask_sleep":
         "Je n'ai pas saisi dans combien de minutes arrêter. Tu peux répéter ?",
     "sleep_set": "D'accord, j'arrête dans {minutes} minutes.",
     "sleep_set_one": "D'accord, j'arrête dans une minute.",
+    "sleep_set_seconds": "D'accord, j'arrête dans {seconds} secondes.",
     "sleep_too_long":
         "C'est trop loin : je peux arrêter dans {max} minutes au maximum.",
     "sleep_cancelled": "Minuterie annulée.",

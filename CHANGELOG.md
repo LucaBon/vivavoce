@@ -134,6 +134,53 @@
 - **Il servizio systemd parte seguendo la guida.** Mancava la creazione della
   cartella `data`, senza la quale systemd rifiuta di avviarlo.
 
+- **«metti la prossima canzone» salta, non cerca.** Con un verbo di
+  riproduzione davanti, «prossima» e «precedente» finivano nella ricerca di
+  un titolo; lo stesso in inglese, tedesco, francese e spagnolo. «metti La
+  prossima volta» resta un titolo.
+
+- **«smetti di suonare» ferma la musica.** «metti» veniva letto dentro
+  «smetti», e la musica partiva. Ora fermano anche «basta», «spegni» e
+  «interrompi». E «don't play Time» non suona più Time, né «don't stop the
+  music» mette in pausa.
+
+- **«cosa suona adesso» e «chi suona questa canzone» rispondono** invece di
+  cercare un brano, in tutte e cinque le lingue.
+
+- **Un salto nel tempo non cambia più traccia.** «vai avanti di 1 minuto e 30
+  secondi», «di un'ora» o «di 30 secondi, grazie» saltavano al brano dopo,
+  cioè, con un audiolibro in un file unico, fuori dal libro. Ora si leggono
+  ore, minuti e secondi insieme; se la durata non si capisce, Vivavoce la
+  chiede.
+
+- **«stop tra un quarto d'ora» aspetta un quarto d'ora.** Quarti d'ora,
+  «una mezz'ora» e secondi mettevano in pausa subito, e «quarantacinque
+  minuti» a parole non era capito. Il timer ora li accetta in ogni lingua,
+  anche con la durata davanti: «tra 30 minuti ferma la musica» fermava subito.
+
+- **Il volume si può dire col numero.** «metti il volume a 30» cercava una
+  canzone e «alza il volume a 30» lo alzava di uno scatto. Oltre 100 viene
+  rifiutato. Funzionano anche «abbassa la musica» e "turn the music down".
+
+- **«mettimi», «fammi sentire», «voglio sentire» e «vorrei ascoltare»** valgono
+  quanto «metti» dappertutto. «mettimi Don't Stop Me Now» metteva in pausa.
+  Il blueprint di Home Assistant ora passa anche «vorrei ascoltare X» e «cosa
+  suona»: chi lo usa deve reimportarlo.
+
+- **«quali album ho dei Pink Floyd» è capito** come «di Yes»; anche con degli,
+  della, del e dell', e nei «brani più ascoltati dei Queen».
+
+- **Da un elenco si sceglie anche con «metti 2»**, «la 2ª», "the 2nd one" e
+  «la 2ème». Un numero che l'elenco non ha resta un titolo ("play 22").
+
+- **La cortesia finale non rompe più i comandi.** «sì, grazie», «la seconda
+  grazie» e "yes, please" sono risposte valide, e «metti Time in cucina per
+  favore» suona in cucina e non sul lettore predefinito. "play Thank You"
+  cerca ancora Thank You.
+
+- **Titoli che sembrano comandi.** "play Pump Up the Volume" e «metti Alza il
+  volume» cambiavano il volume, e "play The 1975" chiedeva prima un elenco.
+
 ### Internal
 
 - **La CI non fallisce più per aver trovato quello che cercava.** Il

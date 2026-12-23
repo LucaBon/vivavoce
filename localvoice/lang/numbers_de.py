@@ -37,12 +37,24 @@ ORDINAL_WORDS = {
 
 # Durations go beyond list positions: the sleep timer needs the spoken tens
 # too («schalt in dreißig Minuten aus»).
+_TENS = {"zwanzig": 20, "dreißig": 30, "dreissig": 30, "vierzig": 40,
+         "fünfzig": 50, "funfzig": 50, "fuenfzig": 50, "sechzig": 60,
+         "siebzig": 70, "achtzig": 80, "neunzig": 90}
+_UNITS = {"ein": 1, "zwei": 2, "drei": 3, "vier": 4, "fünf": 5, "funf": 5,
+          "fuenf": 5, "sechs": 6, "sieben": 7, "acht": 8, "neun": 9}
 MINUTE_WORDS = dict(NUM_WORDS)
 MINUTE_WORDS.update({
-    "fünfzehn": 15, "funfzehn": 15, "zwanzig": 20,
-    "dreißig": 30, "dreissig": 30, "vierzig": 40,
-    "fünfzig": 50, "funfzig": 50, "sechzig": 60, "neunzig": 90,
+    "null": 0, "elf": 11, "zwölf": 12, "zwolf": 12, "zwoelf": 12,
+    "dreizehn": 13, "vierzehn": 14,
+    "fünfzehn": 15, "funfzehn": 15, "fuenfzehn": 15, "sechzehn": 16,
+    "siebzehn": 17, "achtzehn": 18, "neunzehn": 19,
+    "hundert": 100, "einhundert": 100,
 })
+MINUTE_WORDS.update(_TENS)
+# «fünfundvierzig» is one word, unit first.
+MINUTE_WORDS.update({f"{_unit}und{_ten}": _n + _i
+                     for _ten, _n in _TENS.items()
+                     for _unit, _i in _UNITS.items()})
 
 _NUMTOK = r"(?:\d+|[a-zäöüß]+)"
 
@@ -54,12 +66,15 @@ _NUMTOK = r"(?:\d+|[a-zäöüß]+)"
 # spot instead of in ninety minutes.
 DURATIONS = (
     (c(r"^(?:einer\s+)?halben?\s+stunde\b"), 30),
+    (c(r"^(?:einer\s+)?viertel\s*stunde\b"), 15),
+    (c(r"^(?:einer\s+)?drei\s*viertel\s*stunden?\b"), 45),
     (c(r"^(?:anderthalb|eineinhalb)\s*stunden?\b"), 90),
     (c(rf"^({_NUMTOK})\s*stunden?\s+und\s+({_NUMTOK})\s*(?:minut\w*|min\b)"),
      "hours_minutes"),
     (c(r"^(?:einer|eine|einem|ein|1)\W?\s*stunde\b"), 60),
     (c(rf"^({_NUMTOK})\s*stunden\b"), "hours"),
     (c(rf"^({_NUMTOK})\s*(?:minut\w*|min\b)"), "minutes"),
+    (c(rf"^({_NUMTOK})\s*(?:sekunden?|sek\b)"), "seconds"),
 )
 
 # German is why this table exists at all. The sleep pattern in de.py captures

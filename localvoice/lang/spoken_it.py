@@ -16,20 +16,32 @@ name, which Python refuses.
 
 **Why the unit is required.** «avanti» and «indietro» are already ``next`` and
 ``prev``, and this step runs first. A bare «avanti» must keep skipping the
-track, so nothing here matches without «secondi» or «minuti».
+track, so nothing here matches without a unit of time.
+
+**Why the amount is not parsed here.** The pattern used to spell the amount
+out, so one it did not foresee — «1 minuto e 30 secondi», «un'ora» — was not a
+jump at all, and «avanti» in the same sentence skipped the track. Now a
+direction and a unit are enough to claim the sentence, whatever lies between
+them goes to ``spans.span_seconds``, and what that cannot read is asked again.
+«ora» alone is not a unit: «vai avanti ora» means *now*.
 """
 
 from __future__ import annotations
 
 from .base import c
 
-_AMOUNT = r"(?P<n>\d+|[^\W\d_]+(?:[\s-]+[^\W\d_]+){0,3}?)"
-_PLUS = r"(?P<plus>\s+e\s+mezz[oa])?"
-_UNIT = r"(?P<unit>second[oi]|minut[oi])"
-_VERB = r"(?:vai|va|torna|salta|spostati|sposta|manda|portati|porta|riavvolgi|avanza)"
-_DIR = r"(?:in\s+)?(?:avanti|indietro)"
-_BODY = (rf"(?:{_VERB}\s+)?(?:{_DIR}\s+)?(?:di\s+)?{_AMOUNT}[\s-]+{_UNIT}{_PLUS}"
-         rf"(?:\s+{_DIR})?(?:\s+(?:per\s+favore|grazie))?\s*$")
+_UNIT = (r"(?:secondi|sec|(?:un|mezzo|qualche|\d+)\s*secondo|minut[oi]|min|ore"
+         r"|(?:un|una|mezz|quarto\s+d|quarti\s+d|\d+)\W?\s*ora)")
+_VERB = (r"(?:vai|va|torna|salta|spostati|sposta|manda|portati|porta"
+         r"|riavvolgi|avanza)")
+_DIR = r"(?:in\s+)?(?:avanti|indietro)(?:\s+veloce)?"
+# Where a jump may start or end, and the unit it must name. What sits between
+# is captured whole and read by ``spans.span_seconds``; when that cannot read
+# it the router asks. It must never fall through: the next step to look at
+# the sentence skips the track. See ``spoken_it.py``.
+_BODY = (rf"(?=(?:{_VERB}|{_DIR})\b|.*\b{_DIR}\s*$)(?=.*\b{_UNIT}\b)"
+         rf"(?:{_VERB}\s+)?(?:{_DIR}\s+)?(?:di\s+|per\s+)?(?P<span>.+?)"
+         rf"(?:\s+{_DIR})?\s*$")
 _BACK = r"(?=.*\b(?:indietro|riavvolgi)\b)"
 
 #: «metti a velocità 1.2», «velocità 1,5», «leggi più veloce/lento», «più

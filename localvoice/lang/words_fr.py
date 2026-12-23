@@ -105,6 +105,10 @@ _POLITE = (rf"(?:s{AP}?\s*(?:il\s+)?(?:te|vous|t{AP}\s*)\s*{acc('plaît')}"
            rf"|{acc('steuplaît')}|stp|svp|{acc('merci')}"
            rf"|{acc('sil')}\s+te\s+{acc('plaît')})")
 
+# The same list, taken off the whole sentence by ``parsing.clean_command`` —
+# see words_it.py. ``_END`` below stays: it also drops the filler words.
+COURTESY = (_POLITE, None)
+
 # Words that may stand between a command and its end, and that a router acts
 # on none of. words_de.py's ``_ADV``, transposed — and repeated (``*``) rather
 # than optional (``?``) for the same reason: «coupe la musique maintenant s'il

@@ -17,6 +17,9 @@ from __future__ import annotations
 _LOCAL = (r"(?:aus\s+meiner\s+(?:musik|bibliothek|sammlung)"
           r"|von\s+(?:der\s+)?(?:festplatte|platte)|lokal)")
 
+# Courtesy that ends a sentence — see words_it.py. «Sag Danke» is a title.
+COURTESY = (r"bitte|(?<!sag\s)(?<!tausend\s)danke", None)
+
 # Words that may stand between a verb and its separable particle («hör BITTE
 # auf») or between a noun and the control word after it («mach das Radio
 # WIEDER an»). German drops them everywhere; a router acts on none of them.
@@ -44,6 +47,9 @@ _ADV = (r"(?:bitte|jetzt|endlich|sofort|mal|doch|auch|damit|schon|ganz"
 # and started a stream. Three lists that must agree are three lists that will
 # not. The two cross-product tests in tests/test_german.py assert both
 # directions, so the next gap is a failing test rather than a seventh review.
+# In front of the volume forms that are not anchored: after one of these verbs
+# «Lautstärke» is part of a title («spiel Erhöhe die Lautstärke»).
+_NAMED = r"^(?!(?:spiel(?:e|en)?|starte?|h(?:ö|oe)r(?:e|en)?)\b)"
 _VERB_DEV = r"(?:spiel(?:e|en)?|mach(?:e)?|leg(?:e)?|starte?|schalt(?:e)?)"
 _DEVICE = r"(?:musik|radio(?:sender)?|anlage|mucke)"
 # The ``^`` is in the constant, not in its call sites: three of the four

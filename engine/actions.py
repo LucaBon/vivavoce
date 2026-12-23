@@ -375,7 +375,7 @@ from guard import (BLOCKED_SPEECH, NOT_OWNER_SPEECH, parse_blocklist,
                    is_blocked, ITEM_NAME_FIELDS, add_block, remove_block,
                    list_blocks, editing)
 from transport import (VOLUME_STEP, pause, resume, next_track, previous_track,
-                       change_volume, MAX_SLEEP_MINUTES, set_sleep,
+                       change_volume, set_volume, MAX_SLEEP_MINUTES, set_sleep,
                        cancel_sleep, now_playing, clear_queue, queue_list,
                        MAX_SEEK_SECONDS, _span, _seconds, seek_relative)
 from candidates import (top_tracks_list, _LOCAL_KIND, _dispatch_play,

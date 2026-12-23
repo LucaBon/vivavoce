@@ -111,9 +111,7 @@ triggers:
     command:
       # play: title, artist, album, playlist, radio, favourites, moods
       - "(metti|rimetti|riproduci|suona|fai partire) {query}"
-      # «vorrei ascoltare X» is not here: is_play knows «voglio ascoltare»
-      # and not «vorrei», so only the mood form of it parses.
-      - "voglio ascoltare {query}"
+      - "(voglio|vorrei) ascoltare {query}"
       # Source prefixes: the router reads them, so they must survive intact.
       # Only the services the engine actually has — `engine/lms.py` SERVICES,
       # and a packaging test pins this list to it. Naming one it does not have
@@ -144,8 +142,9 @@ triggers:
       # wins over Home Assistant's own intent and the phrase then dies as a
       # failed library search. «che brano è questo», «quali album hai di X» and
       # «che canzoni di X» are all in that category today; they are not here.
-      # Not «cosa suona»: "suona" is itself a play verb, and nowplaying is
-      # gated on not-a-play so that «metti Suona Chitarra» still plays.
+      # «cosa suona» with nothing after it but "now": "suona" is also a play
+      # verb, and the router reads the question only when it is the sentence.
+      - "cosa suona [adesso|ora]"
       - "(cosa|che) (sta suonando|stiamo ascoltando|canzone è questa)"
       - "(quali|che) album ho di {artist}"
       - "quali brani di {artist}"
