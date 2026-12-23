@@ -29,16 +29,21 @@ import os
 import appdata
 
 
-def build(args, data_dir: str, unavailable_note: str = ""):
+def build(args, data_dir: str, unavailable_note: str = "", when_pro=None):
     """Construct the optional engines and report them.
 
     Returns ``(transcriber, wakeword_sessions, wake_phrase_store)``. Any of
     the first two may be ``None`` or an unavailable engine — every caller
     downstream already treats that as a normal answer.
+
+    ``when_pro`` is ``LicenseManager.when_pro``: it decides when the Whisper
+    model is loaded. Without it nothing is loaded ahead of its first use.
     """
-    # Riconoscimento vocale locale (Pro): il modello si carica solo al primo
-    # /transcribe; i modelli finiscono nella cartella dati (in Docker: il
-    # volume persistente), non nell'immagine. Il default è RAM-aware: sotto
+    # Riconoscimento vocale locale (Pro): il modello si carica qui solo con
+    # Pro attivo, o appena lo diventa — sono 0,7-1 GB di RAM, e senza Pro
+    # /transcribe risponde «pro_required» senza mai usarlo. I modelli
+    # finiscono nella cartella dati (in Docker: il volume persistente), non
+    # nell'immagine. Il default è RAM-aware: sotto
     # ~4 GB resta spento (tiny/base storpiano i titoli inglesi, small non ci
     # sta) a meno che --asr-model non lo forzi esplicitamente.
     try:
@@ -57,9 +62,13 @@ def build(args, data_dir: str, unavailable_note: str = ""):
     elif asr_model:
         transcriber = WhisperTranscriber(
             asr_model, cache_dir=os.path.join(data_dir, "asr-models"))
-        print(f"Riconoscimento vocale locale attivo (faster-whisper, modello "
-              f"{asr_model}): l'audio del microfono resta in casa.")
-        transcriber.warm_up()
+        if when_pro is None or when_pro(transcriber.warm_up):
+            print(f"Riconoscimento vocale locale attivo (faster-whisper, modello "
+                  f"{asr_model}): l'audio del microfono resta in casa.")
+        else:
+            print(f"Riconoscimento vocale locale installato (faster-whisper, "
+                  f"modello {asr_model}): fa parte di Pro, il modello si carica "
+                  f"quando lo attivi, senza riavviare.")
     else:
         print(f"Riconoscimento vocale locale spento: questa macchina ha "
               f"~{total_ram_gib():.1f} GiB di RAM — il modello 'small' vuole "

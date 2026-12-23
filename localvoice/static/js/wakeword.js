@@ -2,8 +2,7 @@
 // token matching against what the recogniser heard, the "listening" beep, and
 // the debounce that turns a growing utterance into exactly one command.
 
-import { $ } from "./util.js";
-import { ui } from "./i18n.js";
+import { rest, say } from "./micstatus.js";
 import { handleManualFinal, autosendOn, isSending } from "./chat.js";
 import { wakeWord } from "./settings.js";
 import { appIsSpeaking } from "./tts.js";
@@ -149,7 +148,7 @@ export function createWakeHandler(rec) {
     clearTimeout(armedTimer);
     armedTimer = setTimeout(() => {
       armed = false;
-      $("status").textContent = ui("listening_wake")(wakeWord());
+      rest();
     }, ARMED_MS);
   }
 
@@ -237,22 +236,22 @@ export function createWakeHandler(rec) {
       // we just asked for a command, in which case this is it.
       const heard = txt.trim();
       if (armed && heard) {
-        $("status").textContent = "… " + heard;
+        say("heard", heard);
         sendWhenDone(heard, alts);
       } else if (!armed) {
-        $("status").textContent = ui("listening_wake")(wakeWord());
+        rest();
       }
       return;
     }
     const cmd = after.trim();
     if (!cmd) {                                 // just the wake word: ask, and wait
       arm();
-      $("status").textContent = ui("say_command");
+      say("say_command");
       return;
     }
 
     disarm();                                   // wake word and command in one breath
-    $("status").textContent = "… " + cmd;
+    say("heard", cmd);
     sendWhenDone(cmd, alts);
   }
 

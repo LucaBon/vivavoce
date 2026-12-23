@@ -234,7 +234,7 @@ def test_unicast_sweep_gives_up_cleanly_when_nobody_answers():
 
 
 def test_discover_base_url_falls_back_to_sweep(monkeypatch):
-    monkeypatch.setattr(discovery, "discover", lambda timeout=2.0: [])
+    monkeypatch.setattr(discovery, "discover", lambda timeout=2.0, first=False: [])
     monkeypatch.setattr(
         discovery, "discover_unicast",
         lambda on_progress=None: [{"ip": "192.168.123.72", "JSON": "9000"}])
@@ -246,11 +246,45 @@ def test_discover_base_url_falls_back_to_sweep(monkeypatch):
 
 def test_discover_base_url_broadcast_wins_without_sweep(monkeypatch):
     monkeypatch.setattr(discovery, "discover",
-                        lambda timeout=2.0: [{"ip": "10.0.0.5", "JSON": "9000"}])
+                        lambda timeout=2.0, first=False: [{"ip": "10.0.0.5", "JSON": "9000"}])
     def boom(**_kw):
         raise AssertionError("sweep must not run when broadcast succeeds")
     monkeypatch.setattr(discovery, "discover_unicast", boom)
     assert discovery.discover_base_url() == "http://10.0.0.5:9000"
+
+
+@pytest.fixture
+def two_servers(monkeypatch):
+    """The broadcast answered by two LMSs, the second a moment later."""
+    class FakeSocket:
+        def __init__(self, *_args):
+            self.replies = [(b"E" + _tlv(NAME="uno", JSON="9000"), ("10.0.0.5", 1)),
+                            (b"E" + _tlv(NAME="due", JSON="9000"), ("10.0.0.6", 1))]
+
+        def setsockopt(self, *_args):
+            pass
+
+        settimeout = sendto = close = setsockopt
+
+        def recvfrom(self, _size):
+            if not self.replies:
+                raise socket.timeout()
+            return self.replies.pop(0)
+
+    made = []
+    monkeypatch.setattr(discovery.socket, "socket",
+                        lambda *a: made.append(FakeSocket()) or made[-1])
+    return made
+
+
+def test_who_shows_the_list_still_gets_every_server(two_servers):
+    assert [s["NAME"] for s in discovery.discover()] == ["uno", "due"]
+
+
+def test_who_needs_one_server_does_not_wait_for_the_others(two_servers):
+    # The two seconds were spent on every start, with the answer in hand.
+    assert discovery.discover_base_url() == "http://10.0.0.5:9000"
+    assert len(two_servers) == 1 and len(two_servers[0].replies) == 1
 
 
 # -- l'indirizzo ricordato (riavvii istantanei) -------------------------------

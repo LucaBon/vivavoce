@@ -38,6 +38,7 @@ from lmsproxy import browse_path, proxy_routes
 from messages import CATALOGS
 from player.protocols import service_label
 from router import Router
+from services import Offered
 from settings_api import settings_routes
 
 # The languages the router can answer in, for the page's read-back: the voice
@@ -69,11 +70,10 @@ def make_handler(lms, material_url: str, services, default_service: str,
     # id; without one they share a single default router.
     routers = collections.OrderedDict()
     lock = threading.Lock()
-    services = list(services)
-    # How each is spelled where the page says it out loud. Asked of the client
-    # — the spelling belongs to the music system, and a table in the JS could
-    # only ever know the ones LMS has. No round trip (player.protocols).
-    service_labels = {name: service_label(lms, name) for name in services}
+    # ``services`` may be a list that is still growing (services.watch), so it
+    # is read when it is needed and never copied here.
+    offered = (services if isinstance(services, Offered)
+               else Offered(services, default_service))
 
     # Material Skin opens inside the page rather than in another tab, which
     # needs it served under this origin — see lmsproxy.py, which also decides
@@ -97,15 +97,14 @@ def make_handler(lms, material_url: str, services, default_service: str,
         with lock:
             r = routers.get(key)
             if r is None:
-                r = Router(client_for(key[1]), default_service=default_service,
-                           services=tuple(services),
-                           kidsafe=kidsafe, client_id=client_id,
+                r = Router(client_for(key[1]), kidsafe=kidsafe, client_id=client_id,
                            multiroom=multiroom, books=books)
                 routers[key] = r
                 while len(routers) > MAX_ROUTERS:
                     routers.popitem(last=False)  # drop the least recently used
             else:
                 routers.move_to_end(key)
+            r.services, r.default_service = offered.names, offered.default
             return r
 
     # The audio-engine endpoints (/asr, /transcribe, /wakeword/*) and the
@@ -136,9 +135,15 @@ def make_handler(lms, material_url: str, services, default_service: str,
             # Whatever is not named here belongs to the music server.
             route = self.path.split("?", 1)[0]
             if route in ("/", "/index.html"):
+                # The labels: how each service is spelled where the page says it
+                # out loud. Asked of the client — the spelling belongs to the
+                # music system, and a table in the JS could only ever know the
+                # ones LMS has. No round trip (player.protocols).
+                names = offered.names
                 self._send(200, staticfiles.index_page(
-                    material_url=material_url, services=services,
-                    service_labels=service_labels, langs=REPLY_LANGS,
+                    material_url=material_url, services=names,
+                    service_labels={n: service_label(lms, n) for n in names},
+                    langs=REPLY_LANGS,
                     version=app_version, browse=browse,
                     token=bool(token)), "text/html",
                     headers=httpbase.PAGE_HEADERS)

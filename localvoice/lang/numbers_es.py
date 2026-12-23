@@ -78,5 +78,4 @@ DURATIONS = (
 )
 
 # See DURATION_TAIL in numbers_it.py.
-DURATION_TAIL = (r"por\s+favor", r"gracias", r"exactamente",
-                 r"m[aá]s\s+o\s+menos")
+DURATION_TAIL = (r"exactamente", r"m[aá]s\s+o\s+menos")

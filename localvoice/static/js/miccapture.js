@@ -14,7 +14,7 @@
 // The dependency runs one way only: nothing here imports mic.js.
 
 import { $, clientId } from "./util.js";
-import { ui, setListeningText } from "./i18n.js";
+import { isMicOn, listensFor, rest, say, setMicOn } from "./micstatus.js";
 import { serverWakePhrase, heardHousePhrase } from "./settings.js";
 import { beep } from "./wakeword.js";
 import { readbackOn, speakAiNotice } from "./tts.js";
@@ -47,7 +47,7 @@ function releaseWakeLock() {
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
   // Re-acquire only if something is still meant to be listening.
-  if (serverWakeRunning() || $("mic").classList.contains("listening")) {
+  if (serverWakeRunning() || isMicOn()) {
     acquireWakeLock();
   }
 });
@@ -62,9 +62,7 @@ export function micUI(listening) {
   // already covered by the notice printed under the microphone, and an app
   // that is mute by design should not start talking to say so.
   if (listening && (readbackOn() || $("wakemode").checked)) speakAiNotice();
-  $("mic").classList.toggle("listening", listening);
-  $("mic").setAttribute("aria-pressed", listening ? "true" : "false");
-  $("micstate").textContent = listening ? ui("micstate_listening") : ui("micstate_idle");
+  setMicOn(listening);
 }
 
 // How long one capture may last, for either engine. Web Speech auto-stops on
@@ -168,15 +166,13 @@ let phraseShown = null;
 // be a lie; the stream stays open, so choosing another phrase is enough.
 let unheard = [];
 const wakeStatus = () => {
-  if (serverTrouble) return ui("wake_server_lost");
+  if (serverTrouble) return ["wake_server_lost"];
   phraseShown = serverWakePhrase();
-  if (unheard.length) return ui("wake_phrase_rejected")(unheard);
-  return ui("listening_wake")(phraseShown);
+  if (unheard.length) return ["wake_phrase_rejected", unheard];
+  return ["listening_wake", phraseShown];
 };
-setListeningText(() => (serverWakeStream && !capturing ? wakeStatus() : null));
 
 export async function startServerWake(onCommand) {
-  const statusEl = $("status");
   serverWakeStarting = true;
   serverWakeCancelled = false;
   let stream, failed = false;
@@ -201,19 +197,19 @@ export async function startServerWake(onCommand) {
         // stop first: it unconditionally resets the status text, and the
         // error message must be the last write, not the one stopped clobbers.
         stopServerWake();
-        statusEl.textContent = ui("mic_error")(e);
+        say("mic_error", e);
       },
-      onTrouble: () => { serverTrouble = true; statusEl.textContent = wakeStatus(); },
-      onRecovered: () => { serverTrouble = false; statusEl.textContent = wakeStatus(); },
+      onTrouble: () => { serverTrouble = true; rest(); },
+      onRecovered: () => { serverTrouble = false; rest(); },
       onPhrase: (phrase, words) => {
         heardHousePhrase(phrase);
         const news = phrase !== phraseShown || words.join() !== unheard.join();
         unheard = words;
-        if (news && !capturing) statusEl.textContent = wakeStatus();
+        if (news && !capturing) rest();
       },
       onRefused: (code) => {
         stopServerWake();
-        statusEl.textContent = ui("wake_gave_up")(code);
+        say("wake_gave_up", code);
       },
     });
   } catch (e) {
@@ -234,7 +230,8 @@ export async function startServerWake(onCommand) {
   }
   serverWakeStream = stream;
   micUI(true);
-  statusEl.textContent = wakeStatus();
+  listensFor(wakeStatus);
+  rest();
 }
 
 function drainQueuedStart() {
@@ -262,7 +259,8 @@ export function stopServerWake() {
     s.stop();
   }
   micUI(false);
-  $("status").textContent = ui("tap_mic");
+  listensFor(null);
+  rest();
 }
 
 // The end of a command capture (Web Speech one-shot or local ASR), whatever
@@ -290,9 +288,8 @@ export function endCommandCapture(keepStatus) {
   if (serverWakeStream) {
     serverWakeStream.resume();
     micUI(true);
-    if (!keepStatus) $("status").textContent = wakeStatus();
   } else {
     micUI(false);
-    if (!keepStatus) $("status").textContent = ui("tap_mic");
   }
+  if (!keepStatus) rest();
 }

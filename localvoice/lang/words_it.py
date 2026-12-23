@@ -4,6 +4,8 @@ pack holds the grammar, its word lists live beside it.
 
 from __future__ import annotations
 
+from .base import Courtesy
+
 _LOCAL = r"(?:dalla mia musica|dal disco|in locale|dalla libreria)"
 
 # The play verbs. ONE list, read by every pattern that needs one, as in
@@ -21,11 +23,9 @@ _PLAY = (r"(?:(?:ri)?metti(?:mi|ci)?|riproduci(?:mi)?|suona(?:mi|ci)?"
 _DI = r"(?:dell['’]\s*|(?:di|dei|degli|delle|dello|della|del)\s+)"
 
 # Courtesy that ends a sentence and is part of nothing (see
-# ``parsing.clean_command``): the first is taken off after anything, the
-# second only after a comma or outside a request that names something.
-# «Mille grazie» is a title; «metti Time grazie» is a person being polite.
-COURTESY = (r"per\s+(?:favore|piacere|cortesia)"
-            r"|(?<!mille\s)(?<!tante\s)(?<!molte\s)grazie", None)
-
-# What may follow the name in «blocca X» and is not part of it.
-_BLOCK_END = r"(?:,?\s+(?:per\s+(?:favore|piacere|cortesia)|grazie))*\s*$"
+# ``parsing.clean_command``). «Mille grazie» is a title; «metti Time grazie»
+# is a person being polite.
+_PLEASE = r"per\s+(?:favore|piacere|cortesia)"
+COURTESY = Courtesy(
+    end=_PLEASE + r"|(?<!mille\s)(?<!tante\s)(?<!molte\s)grazie",
+    front=_PLEASE)

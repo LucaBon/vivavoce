@@ -446,7 +446,9 @@ uv run python localvoice/server.py       # "Riconoscimento vocale locale attivo"
   and mostly speak transport/volume commands, `--asr-model tiny` (~300 MB)
   is a reasonable opt-in. Check your total RAM in Daphile's settings page —
   remember the OS and LMS live in the same total. Runs int8 on CPU, no GPU
-  needed. The model is downloaded once, on the first transcription, into the
+  needed. The model is loaded at start-up when Pro (or the trial) is active,
+  and otherwise as soon as you activate it, with no restart: without Pro it
+  takes neither RAM nor disk. It is downloaded once, that first time, into the
   data directory (`asr-models/`), so in Docker it lands in the persistent
   volume.
 - **Docker**: build the ASR variant with
@@ -633,7 +635,10 @@ Premium account** — it plays through Spotify Connect, which free accounts
 cannot use, and it will not complete its login without one. Then:
 
 By default the server **auto-detects** the installed plugins and the
-page's "Sorgente musica" selector only shows what's really there. Override with
+page's "Sorgente musica" selector only shows what's really there. It keeps
+looking while it runs, so a plugin that was still starting — or that you
+install later — turns up on its own within a few minutes, with no restart
+(reload the page to see it in the selector). Override with
 `--services tidal,qobuz,spotify` (skips detection) and pick which one "auto" mode
 falls back to with `--default-service qobuz`. Spoken phrases «da tidal …» /
 «da qobuz …» / «da spotify …» always win over the selector. (Docker needs

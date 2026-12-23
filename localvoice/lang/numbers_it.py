@@ -75,8 +75,9 @@ DURATIONS = (
     (c(rf"^({_NUMTOK})\s*(?:secondi|sec\b)"), "seconds"),
 )
 
-# What may follow a duration and still leave it a duration: politeness, and
-# the words a speaker rounds with. Merged across every pack by ``parsing.py``,
-# like the word tables — see DURATION_TAIL in numbers_de.py, which is the
-# reason this table is not simply empty everywhere.
-DURATION_TAIL = (r"per\s+favore", r"grazie", r"dai", r"esatt[eiao]", r"circa")
+# What may follow a duration and still leave it a duration: the words a
+# speaker rounds with (the courtesy is gone by then — ``courtesy.py``).
+# Merged across every pack by ``parsing.py``, like the word tables — see
+# DURATION_TAIL in numbers_de.py, which is the reason this table is not simply
+# empty everywhere.
+DURATION_TAIL = (r"dai", r"esatt[eiao]", r"circa")

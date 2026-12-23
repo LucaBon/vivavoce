@@ -21,6 +21,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from .base import Courtesy
+
 # Both apostrophe glyphs, in every pattern that needs one. Nothing upstream
 # normalises them — ``clean_command`` strips trailing punctuation and nothing
 # else — and macOS/iOS Web Speech emits U+2019 where Chrome on Linux and the
@@ -101,13 +103,15 @@ _DE = rf"(?:de\s+la\s+|de\s+l{AP}\s*|du\s+|des\s+|d{AP}\s*|de\s+)"
 # pattern and rides along inside every greedy capture. «mets la radio s'il te
 # plaît» asked LMS for a station called "s'il te plaît", which is German's
 # «mach das Radio bitte aus» bug with a longer tail.
-_POLITE = (rf"(?:s{AP}?\s*(?:il\s+)?(?:te|vous|t{AP}\s*)\s*{acc('plaît')}"
-           rf"|{acc('steuplaît')}|stp|svp|{acc('merci')}"
+_PLEASE = (rf"(?:s{AP}?\s*(?:il\s+)?(?:te|vous|t{AP}\s*)\s*{acc('plaît')}"
+           rf"|{acc('steuplaît')}|stp|svp"
            rf"|{acc('sil')}\s+te\s+{acc('plaît')})")
+_POLITE = rf"(?:{_PLEASE}|{acc('merci')})"
 
 # The same list, taken off the whole sentence by ``parsing.clean_command`` —
-# see words_it.py. ``_END`` below stays: it also drops the filler words.
-COURTESY = (_POLITE, None)
+# see words_it.py. ``_END`` below still steps over it for the sentence that
+# goes on after it: «coupe la musique s'il te plaît maintenant».
+COURTESY = Courtesy(end=_POLITE, front=_PLEASE)
 
 # Words that may stand between a command and its end, and that a router acts
 # on none of. words_de.py's ``_ADV``, transposed — and repeated (``*``) rather

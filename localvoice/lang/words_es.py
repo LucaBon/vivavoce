@@ -37,6 +37,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from .base import Courtesy
+
 # base letter -> every way a recogniser or a keyboard may write it.
 _FAMILIES = {
     "a": "[aá]",
@@ -108,11 +110,13 @@ _DE = r"(?:de\s+la\s+|de\s+los\s+|de\s+las\s+|del\s+|de\s+)"
 # «pon la radio por favor» asks LMS for a station called "por favor" without
 # it. Italian carries «per favore|grazie» in one pattern and gets away with it
 # because it is rarer there; Spanish needs it in nearly all of them.
-_POLITE = r"(?:por\s+favor|porfa|porfi|gracias|si\s+eres\s+tan\s+amable)"
+_PLEASE = r"(?:por\s+favor|porfa|porfi|si\s+eres\s+tan\s+amable)"
+_POLITE = rf"(?:{_PLEASE}|gracias)"
 
 # The same list, taken off the whole sentence by ``parsing.clean_command`` —
-# see words_it.py. ``_END`` below stays: it also drops the filler words.
-COURTESY = (_POLITE, None)
+# see words_it.py. ``_END`` below still steps over it for the sentence that
+# goes on after it: «quita la música por favor ya».
+COURTESY = Courtesy(end=_POLITE, front=_PLEASE)
 
 # Words that may stand between a command and its end, and that the router acts
 # on none of. words_de.py's ``_ADV`` and words_fr.py's, transposed — and

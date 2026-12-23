@@ -251,8 +251,8 @@ PATTERNS = {
     # sentence: «no» is a word people say to a hi-fi for other reasons, and a
     # one-word title would otherwise stop being searched for.
     "yes": c(rf"^(?:{acc('sí')}|claro|vale|de\s+acuerdo|ok(?:ay)?|venga"
-             rf"|por\s+supuesto|{acc('sí')}\s+gracias)\s*$"),
-    "no": c(rf"^(?:no|no\s+gracias|{acc('déjalo')}|nada|{acc('olvídalo')}"
+             rf"|por\s+supuesto)\s*$"),
+    "no": c(rf"^(?:no|{acc('déjalo')}|nada|{acc('olvídalo')}"
             rf"|da\s+igual|no\s+importa)\s*$"),
 
     # -- explicit sources ----------------------------------------------------

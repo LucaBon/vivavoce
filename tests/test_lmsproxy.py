@@ -23,6 +23,7 @@ nothing here touches the network.
 import http.client
 import http.server
 import io
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -137,6 +138,71 @@ def test_a_body_larger_than_one_block_arrives_whole(live_server, upstream):
               ("Content-Length", str(len(payload)))], payload)
     resp = live_server(proxy_open=upstream).get("/material/html/js/bundle.js")
     assert resp.body == payload
+
+
+@pytest.fixture
+def loopback_lms():
+    """A real HTTP server, so that the response being relayed is a real one.
+    It sends half a body, and the rest once the test has seen the first half."""
+    seen = threading.Event()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            framing = self.path.strip("/")
+            self.send_response(200)
+            if framing == "chunked":
+                self.send_header("Transfer-Encoding", "chunked")
+            elif framing == "length":
+                self.send_header("Content-Length", "10")
+            self.end_headers()
+            frame = "5\r\n{}\r\n" if framing == "chunked" else "{}"
+            self.wfile.write(frame.format("first").encode())
+            self.server.in_time = seen.wait(3)
+            self.wfile.write(frame.format("later").encode())
+            if framing == "chunked":
+                self.wfile.write(b"0\r\n\r\n")
+            if framing == "length":
+                # The body is all there and the connection stays open: who is
+                # waiting for its end is waiting for this.
+                self.server.finished.wait(3)
+            self.close_connection = True
+
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    httpd.daemon_threads = True
+    httpd.seen, httpd.finished = seen, threading.Event()
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield httpd
+    httpd.finished.set()
+    httpd.shutdown()
+    httpd.server_close()
+
+
+@pytest.mark.parametrize("framing", ["chunked", "length", "close"])
+def test_a_stream_is_passed_on_as_it_arrives(live_server, loopback_lms, framing):
+    # Waiting for a full 64 KB block held an MP3 stream back for seconds, and
+    # a CometD message until enough others had piled up behind it.
+    def opener(request, timeout):
+        path = urllib.parse.urlsplit(request.full_url).path
+        return urllib.request.urlopen(
+            f"http://127.0.0.1:{loopback_lms.server_port}{path}", timeout=timeout)
+
+    parts = urllib.parse.urlsplit(live_server(proxy_open=opener).url)
+    conn = http.client.HTTPConnection(parts.hostname, parts.port, timeout=5)
+    try:
+        conn.request("GET", "/" + framing)
+        resp = conn.getresponse()
+        assert resp.read(5) == b"first"
+        loopback_lms.seen.set()
+        assert resp.read() == b"later"
+        assert loopback_lms.in_time, "the first half waited for the second"
+        assert not loopback_lms.finished.is_set()
+    finally:
+        conn.close()
 
 
 def test_an_upstream_404_stays_a_404(live_server, upstream):

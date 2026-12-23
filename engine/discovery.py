@@ -81,9 +81,14 @@ def base_url(server: Dict[str, str]) -> str:
     return f"http://{server['ip']}:{int(port)}"
 
 
-def discover(timeout: float = 2.0, port: int = DISCOVERY_PORT) -> List[Dict[str, str]]:
+def discover(timeout: float = 2.0, port: int = DISCOVERY_PORT, *,
+             first: bool = False) -> List[Dict[str, str]]:
     """Broadcast a discovery request and return the LMS servers found on the LAN,
-    each as ``{'ip', 'NAME', 'JSON'(port), 'VERS', ...}``. Never raises."""
+    each as ``{'ip', 'NAME', 'JSON'(port), 'VERS', ...}``. Never raises.
+
+    The whole ``timeout`` is spent listening, because a second server may
+    still be about to answer. ``first`` returns at the first answer instead,
+    for a caller that would only read that one."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     sock.settimeout(timeout)
@@ -106,6 +111,8 @@ def discover(timeout: float = 2.0, port: int = DISCOVERY_PORT) -> List[Dict[str,
         if srv:
             seen.add(addr[0])
             servers.append(srv)
+            if first:
+                break
     sock.close()
     return servers
 
@@ -379,7 +386,7 @@ def discover_base_url(
     """The HTTP base URL (``http://<ip>:<port>``) of the first LMS found, or
     None. Tries broadcast first, then the unicast sweep (``on_progress`` gets
     "sweep" before it starts, then the sweep's phase names)."""
-    servers = discover(timeout)
+    servers = discover(timeout, first=True)
     if not servers:
         if on_progress:
             on_progress("sweep")

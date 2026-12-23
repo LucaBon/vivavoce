@@ -3,8 +3,9 @@
 // both recognisers (Web Speech and the server's local ASR).
 
 import { $, clientId, tokenRefused, withToken } from "./util.js";
-import { ui, recLang, getStatusBase, holdStatus, releaseStatus,
-         refreshStatus } from "./i18n.js";
+import { ui, recLang } from "./i18n.js";
+import { finished, getStatusBase, holdStatus, releaseStatus,
+         say } from "./micstatus.js";
 import { currentSource, currentPlayer } from "./settings.js";
 import { refreshNowPlaying } from "./nowplaying.js";
 import { readbackOn, speak } from "./tts.js";
@@ -160,20 +161,10 @@ export const isSending = () => sending;
 
 // Said when a command is turned down because another is in flight, and taken
 // back when that one ends: by then the words are waiting in the box — or, for
-// a tapped button, there is nothing to wait for and the old status returns.
-let statusBeforeBusy = null;
-function sayBusy() {
-  if (statusBeforeBusy === null) statusBeforeBusy = $("status").innerHTML;
-  holdStatus("still_working");
-}
+// a tapped button, there is nothing to wait for and what was under it returns.
+const sayBusy = () => holdStatus("still_working");
 function busyOver() {
-  const before = statusBeforeBusy;
-  statusBeforeBusy = null;
-  const { shown, outdated } = releaseStatus();
-  if (before === null || !shown) return;
-  if ($("text").value.trim()) $("status").textContent = ui("check_text");
-  else if (outdated) refreshStatus();  // `before` stopped being true meanwhile
-  else $("status").innerHTML = before;
+  if (releaseStatus() && $("text").value.trim()) say("check_text");
 }
 
 /** Send a command, one at a time. Answers false, at once, when it was not
@@ -286,7 +277,7 @@ export function handleManualFinal(txt, alts) {
   $("text").value = txt;
   awaitingReview = !$("autosend").checked;
   if ($("autosend").checked) awaitingReview = !runCommand(txt, alts);
-  else { $("status").textContent = ui("check_text"); $("text").focus(); }
+  else { say("check_text"); $("text").focus(); }
 }
 
 export function initChat() {
@@ -306,7 +297,9 @@ export function initChat() {
     localStorage.setItem(AUTOSEND_KEY, $("autosend").checked ? "1" : "0");
 
   const sendTyped = () => {
-    if (send($("text").value, null, { typed: true }) !== false) $("text").value = "";
+    if (send($("text").value, null, { typed: true }) === false) return;
+    $("text").value = "";
+    finished("check_text");
   };
   $("send").onclick = sendTyped;
   $("text").addEventListener("keydown", (e) => {

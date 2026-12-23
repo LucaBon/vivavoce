@@ -218,6 +218,15 @@ SEARCHES = [
     ("en", "play the album Animals please", "Animals"),
     ("de", "spiel Erhöhe die Lautstärke", "Erhöhe die Lautstärke"),
     ("de", "spiel das Album Animals bitte", "Animals"),
+    # in front, behind the verb, and before the source
+    ("it", "per favore metti Time", "Time"),
+    ("it", "metti per favore Time", "Time"),
+    ("it", "metti Time per favore dalla mia musica", "Time"),
+    ("en", "please, play Time", "Time"),
+    ("en", "play Time please from my music", "Time"),
+    ("de", "spiel bitte Time", "Time"),
+    ("fr", "mets s'il te plaît Time", "Time"),
+    ("es", "pon por favor Time", "Time"),
 ]
 
 
@@ -247,6 +256,9 @@ def test_what_is_looked_for(router, transport, lang, phrase, wanted):
     ("de", "spiel Nicht allein", "Nicht allein"),
     ("fr", "mets Pas toi", "Pas toi"),
     ("fr", "mets Merci", "Merci"),
+    ("en", "play Please Mr Postman", "Please Mr Postman"),
+    ("de", "spiel Bitte bitte", "Bitte bitte"),
+    ("es", "pon Gracias a la vida", "Gracias a la vida"),
 ])
 def test_a_title_that_looks_like_a_command_is_still_a_title(
         router, transport, lang, phrase, wanted):
@@ -392,10 +404,34 @@ def test_an_answer_with_a_comma(router, transport, lang, phrase, yes):
     ("en", "block Thank You", "block Thank You"),
     ("en", "yes thank you", "yes"),
     ("fr", "mets Time s'il te plaît", "mets Time"),
+    ("it", "Per favore, vai avanti di 30 secondi", "vai avanti di 30 secondi"),
+    ("it", "blocca Mille grazie", "blocca Mille grazie"),
+    ("it", "Grazie Roma", "Grazie Roma"),
+    ("en", "please number 2, thanks", "number 2"),
+    ("en", "Please Please Me", "Please Please Me"),
+    ("en", "please", "please"),
+    ("de", "bitte die 2", "die 2"),
+    ("fr", "s'il vous plaît, la 2", "la 2"),
+    ("es", "por favor otra", "otra"),
+    ("es", "Gracias a la vida", "Gracias a la vida"),
     (None, "metti Time per favore", "metti Time per favore"),
 ])
 def test_clean_command_takes_the_courtesy_off(lang, said, left):
     assert clean_command(said, lang) == left
+
+
+def test_no_pattern_steps_over_a_closing_courtesy_of_its_own():
+    """The words live in each pack's COURTESY and come off in one place; a
+    pattern that spells its thanks again is the copy that will disagree."""
+    import re
+
+    from lang import PACKS
+    word = re.compile(r"grazie|thanks|danke|piacere|cortesia")
+    for code, pack in PACKS.items():
+        for key, pattern in pack.PATTERNS.items():
+            text = getattr(pattern, "pattern", pattern)
+            assert not word.search(text), (code, key)
+        assert not any(word.search(t) or "favor" in t for t in pack.DURATION_TAIL)
 
 
 def test_a_long_courteous_ramble_is_not_slow():

@@ -14,7 +14,7 @@ from .numbers_it import (  # noqa: F401
 
 CODE = "it"
 # The closed word lists these patterns are built from.
-from .words_it import _BLOCK_END, _DI, _LOCAL, _PLAY, COURTESY  # noqa: F401
+from .words_it import _DI, _LOCAL, _PLAY, COURTESY  # noqa: F401
 
 # One entry per routing step; the handle() flow is identical across languages.
 # ``service`` is a template expanded per streaming service name.
@@ -94,8 +94,8 @@ PATTERNS = {
               r"(?:\s+di)?\s+(.+)$"),
     # "un'altra" only means anything while a mood is open (the router gates
     # it), so it can't shadow a pick or a transport command the rest of the
-    # time. It has to be the WHOLE phrase (politeness aside): left as a prefix
-    # it caught «cambia canzone» and «un'altra canzone», which mean
+    # time. It has to be the WHOLE phrase (its courtesy is gone
+    # by now): left as a prefix it caught «cambia canzone» and «un'altra canzone», which mean
     # skip-this-track — the very thing the comment claimed to be excluding by
     # leaving «la prossima» out.
     "mood_another": c(r"^(?:no[,\s]+)?(?:"
@@ -103,7 +103,7 @@ PATTERNS = {
                       r"|qualcos['\u2019]?\s*altro"
                       r"|cambia(?:la|\s+musica|\s+genere)?"
                       r"|prova\s+un['\u2019]?\s*altra"
-                      r")(?:\s+(?:per\s+favore|grazie|dai))?\s*$"),
+                      r")(?:\s+dai)?\s*$"),
     # Favorites & radio (LMS core feature — see engine/actions.py).
     "favorites": c(rf"\b{_PLAY}\s+(?:i\s+(?:miei\s+)?)?preferiti\b"),
     "radio": c(r"\bmetti(?:mi)?\s+(?:la\s+)?radio\s+(.+)$"),
@@ -117,8 +117,8 @@ PATTERNS = {
     # sentence: «no» is a word people say to a hi-fi for other reasons, and a
     # one-word title would otherwise stop being searched for.
     "yes": c(r"^(?:s[i\u00ec]|certo|va\s+bene|ok(?:ay)?|d['\u2019]accordo"
-             r"|perch[e\u00e9]\s+no|s[i\u00ec]\s+grazie)\s*$"),
-    "no": c(r"^(?:no|no\s+grazie|lascia\s+stare|niente|non\s+importa)\s*$"),
+             r"|perch[e\u00e9]\s+no)\s*$"),
+    "no": c(r"^(?:no|lascia\s+stare|niente|non\s+importa)\s*$"),
     # Neither half swallows the play verb: the capture is the whole request
     # minus the source phrase, and the router re-reads it with the album /
     # playlist / artist / generic patterns, all of which are anchored on that
@@ -166,10 +166,8 @@ PATTERNS = {
     "generic_play": c(rf"\b{_PLAY}\s+(.+)$"),
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word ("metti Block Rockin' Beats") still routes as a play.
-    # The politeness is not part of the name: «blocca Eminem per favore» stored
-    # "Eminem per favore", which matches no song, and said it was done.
-    "block_add": c(r"^blocca\s+(.+?)" + _BLOCK_END),
-    "block_remove": c(r"^sblocca\s+(.+?)" + _BLOCK_END),
+    "block_add": c(r"^blocca\s+(.+?)\s*$"),
+    "block_remove": c(r"^sblocca\s+(.+?)\s*$"),
     "block_list": c(r"^(?:(?:quali|che)\s+(?:brani|canzoni)\s+sono\s+bloccat|"
                     r"cosa\s+(?:è|e)\s+bloccat|lista\s+(?:dei\s+)?bloccat)"),
 }

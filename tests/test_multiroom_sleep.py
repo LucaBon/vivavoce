@@ -219,7 +219,9 @@ def test_room_suffix_targets_that_player(room_router, transport, make_tidal):
 
 
 @pytest.mark.parametrize("phrase", ["metti Time in cucina per favore",
-                                    "metti Time in cucina, grazie"])
+                                    "metti Time in cucina, grazie",
+                                    "metti Time per favore in cucina",
+                                    "per favore, in cucina metti Time"])
 def test_courtesy_after_the_room_does_not_lose_the_room(room_router, transport,
                                                         make_tidal, phrase):
     # The room is read off the end of the sentence, so «per favore» there made
@@ -230,6 +232,7 @@ def test_courtesy_after_the_room_does_not_lose_the_room(room_router, transport,
     )
     room_router.handle(phrase, source="tidal")
     assert ("bb:bb", ["playlist", "play", "tidal://42.flc"]) in transport.calls
+    assert "favore" not in str(transport.commands())
 
 
 def test_room_prefix_targets_that_player(room_router, transport, make_tidal):

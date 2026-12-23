@@ -33,6 +33,7 @@
   "engine/wakematch.py",
   "localvoice/alternatives.py",
   "localvoice/conversation.py",
+  "localvoice/courtesy.py",
   "localvoice/intents.py",
   "localvoice/intents_spoken.py",
   "localvoice/intents_transport.py",
