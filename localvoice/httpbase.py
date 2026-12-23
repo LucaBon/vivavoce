@@ -15,6 +15,7 @@ supplies the ``host_policy`` class attribute when it builds the handler.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import secrets
 import socket
@@ -61,6 +62,11 @@ def body_size(headers):
         return None
     return int(value)
 
+
+def url_host(host: str) -> str:
+    """``host`` as a URL spells it: an IPv6 address goes in brackets, and the
+    ``%`` of its interface name is escaped."""
+    return f"[{host.replace('%', '%25')}]" if ":" in host else host
 
 
 #: Where the page keeps the ``--api-token`` a person typed into it (util.js).
@@ -306,10 +312,29 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
     #: has ``--api-token`` to put in front of it.
     allow_public_peers = False
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, server_address, *args, **kwargs):
         self._slots = threading.BoundedSemaphore(self.max_workers)
         self._said_refused = False
-        super().__init__(*args, **kwargs)
+        # socketserver fixes the family per class, at IPv4: an IPv6 address
+        # handed to it died in a gaierror before anything was served. The
+        # lookup and not the bare address, because a link-local one carries
+        # its interface in the rest of the tuple.
+        host, port = server_address[:2]
+        if ":" in host:
+            self.address_family = socket.AF_INET6
+            server_address = socket.getaddrinfo(
+                host, port, socket.AF_INET6, socket.SOCK_STREAM)[0][4]
+        super().__init__(server_address, *args, **kwargs)
+
+    def server_bind(self):
+        # "::" is every interface, IPv4 ones included — which is what the
+        # printed addresses are. Windows and some Linux setups default to IPv6
+        # alone. For a single address the option means nothing.
+        if self.address_family == socket.AF_INET6:
+            with contextlib.suppress(AttributeError, OSError):
+                self.socket.setsockopt(socket.IPPROTO_IPV6,
+                                       socket.IPV6_V6ONLY, 0)
+        super().server_bind()
 
     def verify_request(self, request, client_address) -> bool:
         """Refuse a connection from outside the house before it is served.

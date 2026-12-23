@@ -36,6 +36,7 @@ The other three, cheapest first:
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
 from typing import Optional, Sequence
 
@@ -91,7 +92,9 @@ def _split_host(value: str) -> str:
     """The hostname part of a ``Host`` header, lowercased, port removed."""
     value = (value or "").strip().lower()
     if value.startswith("["):                      # [::1]:8730
-        return value.partition("]")[0][1:]
+        # Nothing but a port may follow: "[::1].evil.example" is a name.
+        literal = re.match(r"\[([^\]]*:[^\]]*)\](:\d*)?\Z", value)
+        return literal.group(1) if literal else ""
     return value.rsplit(":", 1)[0] if value.count(":") == 1 else value
 
 
@@ -158,8 +161,10 @@ def cross_site_reason(headers, host_policy: HostPolicy,
     origin = headers.get("Origin")
     if origin and origin.lower() != "null":
         from urllib.parse import urlsplit
-        parsed = urlsplit(origin)
-        origin_host = (parsed.hostname or "").lower()
+        try:
+            origin_host = (urlsplit(origin).hostname or "").lower()
+        except ValueError:         # an unclosed "[": not an address at all
+            return "cross_site"
         if origin_host != host:
             return "cross_site"
     if not host_policy.allows(headers.get("Host") or ""):

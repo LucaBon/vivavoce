@@ -34,7 +34,7 @@ import appdata
 import audio_engines  # noqa: E402
 import book_progress  # noqa: E402
 import cli  # noqa: E402
-from httpbase import BoundedThreadingHTTPServer  # noqa: E402
+from httpbase import BoundedThreadingHTTPServer, url_host  # noqa: E402
 import licensing  # noqa: E402
 import pro_features  # noqa: E402
 import servicestate  # noqa: E402
@@ -197,7 +197,7 @@ def main() -> int:
     # that cannot be told where to look cannot fix anything.
     scheme = "https" if (args.cert and args.key) else "http"
     if args.host not in ("0.0.0.0", "", "::"):
-        hosts = [args.host]
+        hosts = [url_host(args.host)]
     else:
         hosts = lan_ips() or ["<ip-di-questo-pc>"]
 

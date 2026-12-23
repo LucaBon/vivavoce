@@ -84,7 +84,9 @@ def build_parser() -> argparse.ArgumentParser:
                          "dei file in coda sull'impianto, dove chi guarda la "
                          "coda la vede: creala per un utente che può solo "
                          "ascoltare.")
-    ap.add_argument("--host", default="0.0.0.0")
+    ap.add_argument("--host", default="0.0.0.0",
+                    help="indirizzo su cui ascoltare (default: tutti quelli "
+                         "IPv4; \"::\" per IPv4 e IPv6 insieme)")
     ap.add_argument("--port", type=int, default=int(appdata.env("PORT", "8730")))
     ap.add_argument("--cert", help="certificato TLS (per il mic da altri device)")
     ap.add_argument("--key", help="chiave TLS")
