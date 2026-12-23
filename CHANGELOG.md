@@ -181,6 +181,56 @@
 - **Titoli che sembrano comandi.** "play Pump Up the Volume" e «metti Alza il
   volume» cambiavano il volume, e "play The 1975" chiedeva prima un elenco.
 
+- **Un LMS bloccato non fa più aspettare 10 secondi a ogni frase.** Se il
+  server accettava la connessione e poi taceva, la protezione che dopo tre
+  fallimenti risponde subito non scattava mai. Ora scatta: dalla quarta frase
+  la risposta è immediata, e ogni 15 secondi si riprova.
+
+- **«avanti» non esclude più un servizio funzionante.** Saltare un brano
+  appena partito, o metterne subito un altro, faceva credere che TIDAL non
+  suonasse, e lo escludeva per 24 ore.
+
+- **Un artista con molti brani non dà più un falso errore.** La musica partiva,
+  ma riempire la coda superava i 10 secondi e la risposta era «non riesco a
+  contattare l'impianto». Ora la risposta arriva appena parte il primo brano
+  e il resto della coda si aggiunge dopo.
+
+- **La parola di attivazione sopravvive a un errore di rete.** Con l'ascolto
+  sul server bastava una richiesta fallita per spegnerlo. Ora la pagina
+  riprova da sola, lo dice se il server continua a non rispondere, e dopo lo
+  stop non torna più a mostrare «In ascolto».
+
+- **Nessun comando perso o eseguito due volte.** Una frase detta mentre il
+  comando precedente è in corso resta nella casella invece di sparire, e la
+  parola di attivazione non manda più due volte lo stesso comando.
+
+- **«in camera» con due camere chiede quale.** Con «Camera bimbi» e «Camera
+  matrimoniale» la musica partiva nella prima dell'elenco. Ora Vivavoce le
+  nomina e chiede di ripetere il comando con il nome intero; vale anche per
+  il campo `room` dell'API.
+
+- **`cert_hosts` vale anche dopo il primo avvio.** Un indirizzo aggiunto più
+  tardi veniva ignorato finché il certificato non scadeva. Ora al riavvio il
+  certificato viene riemesso con la stessa CA: chi l'ha installata non deve
+  fare niente, gli altri rivedono l'avviso del browser una volta.
+
+- **La migrazione della CA descritta in `DEPLOY.md` funziona in Docker.**
+  Cancellati i due file, il certificato rimasto non veniva più riconosciuto:
+  niente CA nuova e niente rinnovi, per sempre. Ora il riavvio crea la CA e
+  un certificato firmato da lei. L'avviso su una CA senza limiti compare a
+  ogni avvio, come diceva la guida.
+
+- **Attivare una chiave nuova non viene più annullato dal controllo della
+  vecchia.** Se il controllo periodico era in corso, la sua risposta
+  sovrascriveva la chiave appena attivata, e Pro si spegneva.
+
+- **Un download interrotto del modello Vosk non impedisce più l'avvio.** Resta
+  spenta solo la parola chiave libera, e si riprova all'avvio dopo. I file
+  lasciati a metà da un arresto forzato vengono rimossi.
+
+- **`docker stop` ferma il container subito.** Il server ignorava il segnale di
+  arresto e veniva chiuso con la forza dopo 10 secondi.
+
 ### Internal
 
 - **La CI non fallisce più per aver trovato quello che cercava.** Il
