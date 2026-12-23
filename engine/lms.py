@@ -38,6 +38,7 @@ from player.errors import (PlayerError, PlayerRefused, PlayerUnreachable,
 # here and imported on purpose: they were part of this module's surface
 # before the move, and tests/test_lms_resilience.py still reaches for them.
 from player.silence import SilentServices
+from player.queue_tail import QueueTails
 from player.resilience import (BREAKER_COOLDOWN, BREAKER_THRESHOLD,  # noqa: F401
                                Breaker as _Breaker, Resilient)
 from player.lms_catalog import LMSCatalog
@@ -96,6 +97,27 @@ def _lms_repeat_safe(cmd: List[str]) -> bool:
 
 
 
+def _lms_replaces_queue(cmd: List[str]) -> bool:
+    """Whether an LMS command puts another queue on the player, or empties it:
+    «playlist play|clear», «<service> playlist play», «playlistcontrol
+    cmd:load»."""
+    words = [str(w).lower() for w in cmd]
+    if words[:1] == ["playlistcontrol"]:
+        return "cmd:load" in words
+    if "playlist" not in words[:2]:
+        return False
+    verb = words[words.index("playlist") + 1:][:1]
+    return verb in (["play"], ["clear"])
+
+
+def _lms_moves_player(cmd: List[str]) -> bool:
+    """Whether what the player reads next is no longer about the track it was
+    on: a new queue, a skip, a jump."""
+    words = [str(w).lower() for w in cmd]
+    return (_lms_replaces_queue(words) or words[:1] == ["time"]
+            or words[:2] == ["playlist", "index"])
+
+
 class LMSClient(LMSCatalog, LMSFeed, LMSLibrary, LMSTransport, Resilient,
                 SilentServices):
     #: Every round trip this client makes fails as an LMSError, breaker
@@ -152,6 +174,9 @@ class LMSClient(LMSCatalog, LMSFeed, LMSLibrary, LMSTransport, Resilient,
         # "this service plays nothing today", shared between the clones for the
         # same reason (player/silence.py).
         self._init_silence()
+        # What is still being queued on each player after its reply, shared
+        # like the rest: the command that replaces it is another clone's.
+        self._tails = QueueTails()
         # timeout, breaker and per-turn budget, all shared with every other
         # backend. The breaker is deliberately a mutable object the shallow
         # copies of for_service()/for_player() SHARE, like the search-node
@@ -185,6 +210,13 @@ class LMSClient(LMSCatalog, LMSFeed, LMSLibrary, LMSTransport, Resilient,
 
     # -- low level ---------------------------------------------------------
     def _rpc(self, player: str, cmd: List[Any]) -> Dict[str, Any]:
+        # Before sending, not after: a command whose reply is lost may still
+        # have been carried out.
+        if player == self.player_id:
+            if _lms_replaces_queue(cmd):
+                self._tails.replaced(player)
+            if _lms_moves_player(cmd):
+                self.forget_start()
         result = self._guarded([player, [str(c) for c in cmd]])
         if not isinstance(result, dict):
             raise LMSRefused(f"Unexpected LMS result type: {type(result)!r}")

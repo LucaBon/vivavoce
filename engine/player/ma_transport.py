@@ -128,6 +128,13 @@ class MusicAssistantCalls:
         "players/cmd/volume_up", "players/cmd/volume_down",
     })
 
+    #: Commands after which the player reads as something other than the last
+    #: start (``SilentServices.forget_start``).
+    _MOVES_PLAYER = frozenset({
+        "players/cmd/next", "players/cmd/previous", "players/cmd/seek",
+        "player_queues/clear",
+    })
+
     def _repeat_safe(self, request: Dict[str, Any]) -> bool:
         command = request.get("command")
         if command in self._NOT_REPEATABLE:
@@ -170,6 +177,10 @@ class MusicAssistantCalls:
         optional argument on the server has a default worth having, and
         spelling it ``null`` overrides it with nothing.
         """
+        if command in self._MOVES_PLAYER or (
+                command == "player_queues/play_media"
+                and args.get("option") == "replace"):
+            self.forget_start()
         return self._guarded({
             "command": command,
             "args": {k: v for k, v in args.items() if v is not None},
