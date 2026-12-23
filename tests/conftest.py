@@ -386,6 +386,8 @@ class UpstreamResponse:
     def read(self, size=-1):
         return self._body.read(size)
 
+    read1 = read
+
     def close(self):
         self.closed = True
 

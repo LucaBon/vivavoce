@@ -58,8 +58,9 @@ from httpbase import split_token_cookie
 # turn Material's live now-playing into a stream of gateway errors.
 UPSTREAM_TIMEOUT = 70
 
-# Copied through in blocks rather than buffered: `_send()` takes a whole body,
-# which is the wrong shape for a JS bundle, a cover or a track download.
+# Copied through rather than buffered: `_send()` takes a whole body, which is
+# the wrong shape for a JS bundle, a cover or a track download. The most taken
+# at a time, not an amount to wait for: see _relay.
 BLOCK = 64 * 1024
 
 # Request bodies here are JSON-RPC and CometD envelopes — a few KB. The
@@ -278,7 +279,14 @@ def proxy_routes(target_base: str, enabled, opener=None):
 
         def _relay(self, response):
             """Copy status, the allowed headers and the body back to the
-            client, in blocks."""
+            client, passing the body on as it arrives.
+
+            ``read1`` and not ``read``: ``read(BLOCK)`` returns when the block
+            is full, so a stream reached the listener 64 KB late (seconds, for
+            an MP3) and a CometD message waited for the ones after it. The
+            length is counted here because ``read1`` does not on every Python
+            this runs on, and would then wait for the end of a connection
+            nobody is closing."""
             status = getattr(response, "status", None) or response.code
             self.send_response(status)
             has_length = False
@@ -309,10 +317,16 @@ def proxy_routes(target_base: str, enabled, opener=None):
             self.end_headers()
             if bodyless:
                 return
-            while True:
-                block = response.read(BLOCK)
+            left = None
+            if not getattr(response, "chunked", False):
+                declared = response.headers.get("Content-Length") or ""
+                left = int(declared) if declared.strip().isdigit() else None
+            while left != 0:
+                block = response.read1(BLOCK if left is None else min(BLOCK, left))
                 if not block:
                     break
                 self.wfile.write(block)
+                if left is not None:
+                    left -= len(block)
 
     return ProxyRoutes
