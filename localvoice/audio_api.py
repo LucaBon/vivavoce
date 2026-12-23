@@ -11,8 +11,8 @@ it —
 * the work costs the server's CPU, so it is Pro-gated server-side — the
   browser mic and the language picker are trust-based by construction, these
   two are not (see ``licensing.py``);
-* the body is bounded before it is read, and refused bodies are still drained
-  so keep-alive survives a rejection.
+* the body is bounded before it is read, and a refused one is settled by
+  ``httpbase`` so keep-alive survives a rejection.
 
 The routes are a mixin over the ``http_api`` handler, which supplies
 ``_send`` and ``_query_params``; the two halves are only ever combined there.
@@ -64,18 +64,9 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
         # rather than buffering an unbounded body.
         MAX_WAKEWORD_CHUNK_BYTES = 256 * 1024
 
-        def _refuse_audio(self, length: int, error: str):
-            """Reject a binary POST without reading it as audio. Drains the
-            body first: a refusal that leaves it unread desynchronises the
-            connection, so the *next* request on it fails too. Drained in
-            chunks — an oversized body is refused precisely because we don't
-            want it in memory."""
-            remaining = length
-            while remaining > 0:
-                chunk = self.rfile.read(min(remaining, 65536))
-                if not chunk:
-                    break
-                remaining -= len(chunk)
+        def _refuse_audio(self, error: str):
+            """Reject a binary POST without reading it as audio. The body it
+            leaves behind is ``httpbase.RequestBase.end_headers``'s to settle."""
             self._send(200, json.dumps({"ok": False, "error": error}))
 
         def _audio_body_error(self, length: int, engine, max_bytes: int):
@@ -125,9 +116,9 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
             error = self._audio_body_error(length, transcriber,
                                            self.MAX_AUDIO_BYTES)
             if error:
-                self._refuse_audio(length, error)
+                self._refuse_audio(error)
                 return
-            audio = self.rfile.read(length)
+            audio = self.read_body(length)
             lang = (self._query_params().get("lang") or ["it"])[0]
             try:
                 result = transcriber.transcribe(audio, lang)
@@ -153,10 +144,10 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
             error = self._audio_body_error(length, wakeword_sessions,
                                            self.MAX_WAKEWORD_CHUNK_BYTES)
             if error:
-                self._refuse_audio(length, error)
+                self._refuse_audio(error)
                 return
             client_id = (self._query_params().get("client") or ["default"])[0]
-            audio = self.rfile.read(length)
+            audio = self.read_body(length)
             detector = wakeword_sessions.get_or_create(client_id)
             try:
                 triggered = detector.process(audio)
@@ -196,12 +187,12 @@ def audio_routes(license_mgr=None, transcriber=None, wakeword_sessions=None,
         def _wake_phrase_set(self):
             length = self.content_length()
             if wake_phrase_store is None:
-                self._refuse_audio(length, "unavailable")
+                self._refuse_audio("unavailable")
                 return
             if length > self.MAX_PHRASE_BYTES:
-                self._refuse_audio(length, "too_large")
+                self._refuse_audio("too_large")
                 return
-            raw = self.rfile.read(length) if length else b""
+            raw = self.read_body(length) if length else b""
             try:
                 phrase = (json.loads(raw or b"{}").get("phrase") or "").strip()
             except (ValueError, AttributeError):

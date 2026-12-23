@@ -37,6 +37,31 @@ MAX_JSON_BYTES = 64 * 1024
 # seconds is far more than any real request here needs.
 REQUEST_TIMEOUT = 30
 
+# How much of a body nobody wanted is read and thrown away to keep the
+# connection usable. Twice the largest body any route takes (audio_api's
+# 15 MB), so a recording that came out too long still gets its answer; past
+# it the connection is closed instead, and nobody reads an announced gigabyte.
+MAX_DISCARD_BYTES = 32 * 1024 * 1024
+
+
+def body_size(headers):
+    """The length of a request's body, or ``None`` when it cannot be known.
+
+    Chunked, not a plain number, or two lengths that disagree: whatever is
+    guessed there, the bytes left over are read as the next request on the
+    connection, so the caller has to close it.
+    """
+    if (headers.get("Transfer-Encoding") or "").strip():
+        return None
+    given = {value.strip() for value in headers.get_all("Content-Length") or ()}
+    if not given:
+        return 0
+    value = given.pop()
+    if given or not (value.isascii() and value.isdigit()) or len(value) > 18:
+        return None
+    return int(value)
+
+
 
 #: Where the page keeps the ``--api-token`` a person typed into it (util.js).
 #: A cookie and not a header, because the Material panel is an ``<iframe>``:
@@ -92,7 +117,41 @@ class RequestBase:
         that happen to need it today.
         """
         set_lang(DEFAULT_LANG)
+        self._unread = 0
         super().handle_one_request()
+
+    #: Bytes of the current request's body still on the connection; ``None``
+    #: when there is no telling how many (see :func:`body_size`).
+    _unread = 0
+
+    def parse_request(self):
+        ok = super().parse_request()
+        if ok:
+            self._unread = body_size(self.headers)
+        return ok
+
+    def read_body(self, length: int) -> bytes:
+        """``length`` bytes of the body. Routes read through here and not from
+        ``rfile``, so that what they leave behind is known."""
+        data = self.rfile.read(length)
+        if self._unread:
+            self._unread -= len(data)
+        return data
+
+    def end_headers(self):
+        """Settle the body before answering: discard it, or say goodbye.
+
+        Here because every reply passes through, refusals included. A body
+        left unread is parsed as the next request on a keep-alive connection,
+        and a route that has no use for one has no reason to remember that.
+        """
+        if self._unread and self._unread <= MAX_DISCARD_BYTES:
+            while self._unread and self.read_body(min(self._unread, 65536)):
+                pass
+        if self._unread != 0 and not self.close_connection:
+            self.send_header("Connection", "close")  # sets close_connection
+        super().end_headers()
+
     # Set by make_handler: which Host values this server acts on.
     host_policy = None
 
@@ -115,19 +174,15 @@ class RequestBase:
     def content_length(self, cap=None) -> int:
         """The declared body length, sanitised.
 
-        A missing, negative or non-numeric ``Content-Length`` reads as 0
+        A missing, negative or non-numeric ``Content-Length`` reads as 0 —
+        and so does a chunked body, which has no length to declare —
         rather than raising: ``int("abc")`` used to escape uncaught and
         drop the connection with no response at all, which is exactly the
         5xx-shaped failure this module promises never to produce. A
         ``cap`` clamps the value, so an announced gigabyte is read as at
         most ``cap`` bytes.
         """
-        try:
-            length = int(self.headers.get("Content-Length", 0) or 0)
-        except (TypeError, ValueError):
-            return 0
-        if length < 0:
-            return 0
+        length = body_size(self.headers) or 0
         return min(length, cap) if cap is not None else length
 
     def _read_json_object(self) -> dict:
@@ -139,21 +194,13 @@ class RequestBase:
         uncaught, that drops the connection with no response, breaking
         this module's own "never a 5xx" guarantee.
 
-        Bounded at MAX_JSON_BYTES, and whatever is left over is drained:
-        with keep-alive on, an unread remainder desynchronises the
-        connection and the *next* request on it fails too.
+        Bounded at MAX_JSON_BYTES: past it nothing is read here, and
+        ``end_headers`` disposes of the body.
         """
-        declared = self.content_length()
-        length = min(declared, MAX_JSON_BYTES)
-        raw = self.rfile.read(length) if length else b"{}"
-        remaining = declared - length
-        while remaining > 0:                       # drain the excess
-            chunk = self.rfile.read(min(remaining, 65536))
-            if not chunk:
-                break
-            remaining -= len(chunk)
-        if declared > MAX_JSON_BYTES:
+        length = self.content_length()
+        if length > MAX_JSON_BYTES:
             return {}
+        raw = self.read_body(length) if length else b"{}"
         try:
             payload = json.loads(raw.decode("utf-8"))
         except (ValueError, UnicodeDecodeError):
@@ -174,16 +221,6 @@ class RequestBase:
     #: exposes this server has instead of the peer check below.
     api_token = ""
 
-    def _drain(self) -> None:
-        """Read and discard the body. A refusal that leaves it unread
-        desynchronises the next request on a keep-alive connection."""
-        declared = self.content_length()
-        while declared > 0:
-            chunk = self.rfile.read(min(declared, 65536))
-            if not chunk:
-                break
-            declared -= len(chunk)
-
     def _reject_cross_site(self) -> bool:
         """True (and a 403 already sent) when this request must not act."""
         reason = webguard.cross_site_reason(
@@ -191,7 +228,6 @@ class RequestBase:
             require_json=self.path.split("?", 1)[0] in webguard.JSON_ROUTES)
         if reason is None:
             return False
-        self._drain()
         self._send(403, json.dumps({"ok": False, "error": reason}))
         return True
 
@@ -213,7 +249,6 @@ class RequestBase:
             if secrets.compare_digest(given.encode("utf-8", "replace"),
                                       self.api_token.encode("utf-8")):
                 return False
-        self._drain()
         # The header tells our refusal from the music server's own 401, which
         # arrives through the same proxy and wants a different password.
         self._send(401, json.dumps({"ok": False, "error": "unauthorized"}),
