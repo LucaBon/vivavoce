@@ -358,11 +358,12 @@ def test_sigterm_ends_the_server_cleanly(tmp_path):
         [sys.executable, "-u", os.path.join(ROOT, "localvoice", "server.py"),
          "--lms", "http://127.0.0.1:9", "--host", "127.0.0.1", "--port", "0",
          "--data-dir", str(tmp_path), "--wakeword-no-download"],
-        env=dict(os.environ, VIVAVOCE_NO_REVALIDATE="1"),
+        # Offline: with the asr group installed it would fetch a speech model.
+        env=dict(os.environ, VIVAVOCE_NO_REVALIDATE="1", HF_HUB_OFFLINE="1"),
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
-        for line in proc.stdout:          # nothing answers there: it waits on
-            if line.startswith("Pronto"):  # the setup page, like a first start
+        for line in proc.stdout:
+            if line.startswith("Pronto"):
                 break
         proc.send_signal(signal.SIGTERM)
         _out, err = proc.communicate(timeout=5)
@@ -370,3 +371,21 @@ def test_sigterm_ends_the_server_cleanly(tmp_path):
         proc.kill()
     assert proc.returncode == 0
     assert "Traceback" not in err
+
+
+@pytest.mark.skipif(os.name == "nt", reason="no SIGTERM to send on Windows")
+def test_sigterm_does_not_wait_for_a_download_in_another_thread():
+    # The speech model's downloader runs in threads Python joins on the way
+    # out: a stop during a first start lasted as long as the download did.
+    code = ("import sys, threading, time; sys.path[:0] = ['localvoice', 'engine']\n"
+            "import cli; cli.STOP_GRACE = 0.3; cli.stop_on_sigterm()\n"
+            "threading.Thread(target=time.sleep, args=(60,)).start()\n"
+            "print('up', flush=True); time.sleep(60)")
+    proc = subprocess.Popen([sys.executable, "-c", code], cwd=ROOT,
+                            stdout=subprocess.PIPE, text=True)
+    try:
+        assert proc.stdout.readline() == "up\n"
+        proc.send_signal(signal.SIGTERM)
+        assert proc.wait(timeout=10) == 0
+    finally:
+        proc.kill()

@@ -10,11 +10,16 @@ both are present, which is what every ``default=appdata.env(...)`` below says.
 from __future__ import annotations
 
 import argparse
+import os
 import signal
 import threading
 
 import appdata
 from player import registry as player_registry
+
+
+# Well inside the ten seconds `docker stop` waits before a SIGKILL.
+STOP_GRACE = 3.0
 
 
 def stop_on_sigterm() -> None:
@@ -26,11 +31,18 @@ def stop_on_sigterm() -> None:
     waited out its ten seconds and ended in a SIGKILL. ``SystemExit`` and not
     ``os._exit``: the ``finally`` blocks still run, and a model download cut
     short takes its scratch directory with it.
+
+    Python then joins every thread that is not a daemon, and the ones that
+    download the speech model (half a gigabyte, on a first start) are not ours
+    to make daemons: after ``STOP_GRACE`` seconds nobody waits for them.
     """
     if threading.current_thread() is not threading.main_thread():
         return    # signal.signal refuses anywhere else
 
     def stop(_signum, _frame):
+        overdue = threading.Timer(STOP_GRACE, os._exit, (0,))
+        overdue.daemon = True
+        overdue.start()
         raise SystemExit(0)
     signal.signal(signal.SIGTERM, stop)
 
