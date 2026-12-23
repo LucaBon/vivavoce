@@ -7,13 +7,16 @@ from __future__ import annotations
 
 from .base import c
 
-_AMOUNT = r"(?P<n>\d+|[^\W\d_]+(?:[\s-]+[^\W\d_]+){0,3}?)"
-_PLUS = r"(?P<plus>\s+und\s+(?:eine\s+)?halbe?)?"
-_UNIT = r"(?P<unit>sekunden?|minuten?)"
+_UNIT = r"(?:sekunden?|sek|minuten?|min|(?:drei)?(?:viertel)?stunden?)"
 _VERB = r"(?:spule?|springe?|gehe?|mach)"
 _DIR = r"(?:vor(?:w[aä]rts)?|zur[uü]ck|nach\s+vorne|weiter)"
-_BODY = (rf"(?:{_VERB}\s+)?(?:{_DIR}\s+)?(?:um\s+)?{_AMOUNT}[\s-]+{_UNIT}{_PLUS}"
-         rf"(?:\s+{_DIR})?(?:\s+bitte)?\s*$")
+# Where a jump may start or end, and the unit it must name. What sits between
+# is captured whole and read by ``spans.span_seconds``; when that cannot read
+# it the router asks. It must never fall through: the next step to look at
+# the sentence skips the track. See ``spoken_it.py``.
+_BODY = (rf"(?=(?:{_VERB}|{_DIR})\b|.*\b{_DIR}\s*$)(?=.*\b{_UNIT}\b)"
+         rf"(?:{_VERB}\s+)?(?:{_DIR}\s+)?(?:um\s+)?(?P<span>.+?)"
+         rf"(?:\s+{_DIR})?\s*$")
 _BACK = r"(?=.*\bzur[uü]ck\b)"
 
 #: «Geschwindigkeit 1,5», «stell die Geschwindigkeit auf 1.5», «lies

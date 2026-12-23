@@ -62,18 +62,81 @@ _TRAILING_PUNCT = re.compile(r"[.!?…]+$")
 _LEADING_PUNCT = re.compile(r"^[¿¡]+")
 
 
-def clean_command(text):
+def _names_nothing_yet(head, P):
+    """Whether ``head`` stops right where a name is due: «metti», "play the
+    album", "block". What follows is then the name, courteous or not."""
+    return any(m and m.group(1).strip() == "x" for m in (
+        P[key].search(f"{head} x") for key in (
+            "generic_play", "album", "playlist", "artist", "radio",
+            "block_add", "block_remove")))
+
+
+def _names_something(head, P):
+    """A request with a name in it — and not a pick, which has none."""
+    if P["choose_article"].match(head) or P["choose_number"].match(head):
+        return False
+    return bool(P["is_play"].search(head) or P["block_add"].match(head)
+                or P["block_remove"].match(head))
+
+
+def _without_courtesy(t, pack):
+    """``t`` without the «per favore» / «grazie» it ends with.
+
+    Done once, here, because it is part of no command and it broke every
+    pattern that ends at «$»: «la seconda grazie» was no pick, «sì, grazie»
+    no answer, «vai avanti di 30 secondi, grazie» a skipped track, and «metti
+    Time in cucina per favore» no room.
+
+    Titles end in these words too, so the word stays when it is the name
+    itself ("play Thank You", «blocca Grazie»), when it only repeats what
+    comes before it ("Please Please Please"), and — for the words a pack
+    lists apart — when a request names something and no comma sets it off
+    ("play I Thank You"). What that costs is a title that ends in "please"
+    after another word, bar the ones the pack exempts.
+    """
+    always, apart = pack.COURTESY
+    P = pack.PATTERNS
+    while True:
+        for words, needs_comma in ((always, False), (apart, True)):
+            m = words and re.search(rf"(?:\s*(,)\s*|\s+)((?:{words}))$", t, re.I)
+            if not m:
+                continue
+            head, said = t[:m.start()].rstrip(" ,"), m.group(2).lower()
+            if not head or head.lower().endswith(said):
+                continue
+            if not m.group(1) and (_names_nothing_yet(head, P) or (
+                    needs_comma and _names_something(head, P))):
+                continue
+            t = head
+            break
+        else:
+            return t
+
+
+def clean_command(text, lang=None):
     """What was said, ready to route — or ``None`` when there is nothing to
     route and ``""`` when it is too long to be a sentence anyone spoke.
 
     Three outcomes rather than two because the router owes the two silences
     different answers: nothing heard, and a body that is not a command.
+
+    ``lang`` also takes the closing courtesy off (:func:`_without_courtesy`),
+    in that language alone: an Italian asking for an English title that ends
+    in "please" is naming it.
     """
     t = _TRAILING_PUNCT.sub("", (text or "").strip()).strip()
     t = _LEADING_PUNCT.sub("", t).strip()
     if not t:
         return None
-    return "" if len(t) > MAX_COMMAND_CHARS else t
+    if len(t) > MAX_COMMAND_CHARS:
+        return ""
+    pack = PACKS.get(lang)
+    return _without_courtesy(t, pack) if pack else t
+
+
+#: «la 2ª», "the 2nd", «la 2ème», «der 2.»: a digit with its ordinal ending.
+_DIGIT_ORDINAL = re.compile(
+    r"(\d+)(?:st|nd|rd|th|[ªº°aoe]|er|[eè]re|[eè]me|te[rns]?)$")
 
 
 def _reportable(alt):
@@ -94,6 +157,9 @@ def _as_number(token, ordinals=False):
     number = _NUM_WORDS.get(token)
     if number is None and ordinals:
         number = _ORDINAL_WORDS.get(token)
+        digits = _DIGIT_ORDINAL.match(token)
+        if number is None and digits:
+            number = int(digits.group(1))
     return number
 
 
@@ -130,7 +196,8 @@ def _starts_like_duration(tail):
 
 def _parse_minutes(tail):
     """A spoken duration ('30 minuti', "mezz'ora", 'an hour') -> minutes, or
-    None when the tail isn't a duration (then the phrase wasn't a sleep
+    (a fraction of one when it was said in seconds), or None when the tail
+    isn't a duration (then the phrase wasn't a sleep
     command and routing falls through). Tries every language's DURATIONS in
     pack order. Those patterns are *mostly* language-disjoint; the generic
     minute form is not — German's ``30 minuten`` and Italian's ``30 minuti``
@@ -160,6 +227,9 @@ def _parse_minutes(tail):
                 return hours * 60 if hours else None
             if spec == "minutes":
                 return _minutes_of(m.group(1))
+            if spec == "seconds":
+                seconds = _minutes_of(m.group(1))
+                return seconds / 60 if seconds else None
             if spec == "hours_half":
                 hours = _minutes_of(m.group(1))
                 return hours * 60 + 30 if hours else None

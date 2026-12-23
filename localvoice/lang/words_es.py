@@ -110,6 +110,10 @@ _DE = r"(?:de\s+la\s+|de\s+los\s+|de\s+las\s+|del\s+|de\s+)"
 # because it is rarer there; Spanish needs it in nearly all of them.
 _POLITE = r"(?:por\s+favor|porfa|porfi|gracias|si\s+eres\s+tan\s+amable)"
 
+# The same list, taken off the whole sentence by ``parsing.clean_command`` —
+# see words_it.py. ``_END`` below stays: it also drops the filler words.
+COURTESY = (_POLITE, None)
+
 # Words that may stand between a command and its end, and that the router acts
 # on none of. words_de.py's ``_ADV`` and words_fr.py's, transposed — and
 # repeated (``*``) rather than optional (``?``) for the same reason: «quita la

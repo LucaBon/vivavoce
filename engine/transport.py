@@ -62,23 +62,40 @@ def change_volume(lms, direction: str) -> ActionResult:
                         ok=True)
 
 
+def set_volume(lms, level: int) -> ActionResult:
+    """Set the volume to ``level`` on the 0-100 scale. A number past the end
+    is refused, not clamped: «volume a 300» is a misheard 30 far more often
+    than a request for the loudest the speakers go."""
+    if not 0 <= level <= 100:
+        return ActionResult(msg("volume_range"), ok=False)
+    try:
+        lms.volume_set(level)
+    except PlayerError:
+        return unreachable()
+    return ActionResult(msg("volume_set", level=level), ok=True)
+
+
 # A sleep timer beyond half a day is a misheard number, not a request
 # («spegni tra 100000 minuti» was armed as-is).
 MAX_SLEEP_MINUTES = 12 * 60
 
 
-def set_sleep(lms, minutes: int) -> ActionResult:
-    """Arm the LMS sleep timer: playback stops after ``minutes``."""
+def set_sleep(lms, minutes: float) -> ActionResult:
+    """Arm the LMS sleep timer: playback stops after ``minutes`` — a fraction
+    of one when the delay was said in seconds."""
     if not minutes or minutes <= 0:
         return ActionResult(msg("ask_sleep"), ok=False)
-    minutes = int(minutes)
     if minutes > MAX_SLEEP_MINUTES:
         return ActionResult(msg("sleep_too_long", max=MAX_SLEEP_MINUTES),
                             ok=False)
     try:
-        lms.sleep(minutes * 60)
+        lms.sleep(round(minutes * 60))
     except PlayerError:
         return unreachable()
+    if minutes != int(minutes):
+        return ActionResult(msg("sleep_set_seconds", seconds=round(minutes * 60)),
+                            ok=True)
+    minutes = int(minutes)
     key = "sleep_set_one" if minutes == 1 else "sleep_set"
     return ActionResult(msg(key, minutes=minutes), ok=True)
 

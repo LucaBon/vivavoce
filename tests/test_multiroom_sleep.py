@@ -218,6 +218,20 @@ def test_room_suffix_targets_that_player(room_router, transport, make_tidal):
     assert ("bb:bb", ["playlist", "play", "tidal://42.flc"]) in transport.calls
 
 
+@pytest.mark.parametrize("phrase", ["metti Time in cucina per favore",
+                                    "metti Time in cucina, grazie"])
+def test_courtesy_after_the_room_does_not_lose_the_room(room_router, transport,
+                                                        make_tidal, phrase):
+    # The room is read off the end of the sentence, so «per favore» there made
+    # it no room at all, and the music started on the default player.
+    transport.responses["tidal"] = make_tidal(
+        categories={"Songs": "S"},
+        items={"S": [{"isaudio": 1, "url": "tidal://42.flc", "name": "Time"}]},
+    )
+    room_router.handle(phrase, source="tidal")
+    assert ("bb:bb", ["playlist", "play", "tidal://42.flc"]) in transport.calls
+
+
 def test_room_prefix_targets_that_player(room_router, transport, make_tidal):
     transport.responses["tidal"] = make_tidal(
         categories={"Songs": "S"},

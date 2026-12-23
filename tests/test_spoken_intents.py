@@ -221,6 +221,7 @@ JUMPS = [
     ("en", "skip ahead one and a half minutes", 190.0),
     ("fr", "avance de quatre-vingt-dix secondes", 190.0),
     ("fr", "avance de vingt et une secondes", 121.0),
+    ("it", "vai avanti di quarantacinque secondi", 145.0),
 ]
 
 
@@ -252,7 +253,7 @@ def test_a_title_after_a_play_verb_is_not_a_jump(player):
 @pytest.mark.parametrize("phrase", [
     "vai avanti di tanti secondi",
     "torna indietro di mezzo secondo",
-    "vai avanti di quarantacinque secondi",
+    "vai avanti di qualche secondo",
 ])
 def test_a_jump_nobody_could_measure_is_asked_again(player, phrase):
     # Asked, and neither a guess nor a track change.

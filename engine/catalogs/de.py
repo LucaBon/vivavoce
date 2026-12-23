@@ -156,10 +156,13 @@ MESSAGES = {
     "previous_track": "Vorheriger Titel.",
     "volume_up": "Lauter.",
     "volume_down": "Leiser.",
+    "volume_set": "Lautstärke auf {level}.",
+    "volume_range": "Die Lautstärke geht von 0 bis 100.",
     "ask_sleep": "Ich habe nicht verstanden, in wie vielen Minuten ich ausschalten "
                  "soll. Kannst du das wiederholen?",
     "sleep_set": "Alles klar, ich schalte in {minutes} Minuten aus.",
     "sleep_set_one": "Alles klar, ich schalte in einer Minute aus.",
+    "sleep_set_seconds": "Alles klar, ich schalte in {seconds} Sekunden aus.",
     "sleep_too_long": "Das ist zu weit weg: Ich kann h\u00f6chstens in {max} Minuten "
                       "ausschalten.",
     "sleep_cancelled": "Schlaftimer abgebrochen.",
