@@ -129,7 +129,9 @@ export function initMic() {
 
     // mode: "off" (idle) | "manual" (one tap-to-talk shot) | "wake" (continuous,
     // listening for the wake word). `active` mirrors whether the recogniser runs.
-    let mode = "off", active = false;
+    // `restarting`: between two sessions of wake mode. Still listening, as far
+    // as whoever taps the button to stop it is concerned.
+    let mode = "off", active = false, restarting = false;
     // Chrome ends a silent continuous session with `no-speech` roughly every
     // 8 seconds, and `aborted` whenever a session is replaced. Neither is
     // something to tell the user about: printing them made wake mode flip
@@ -212,7 +214,7 @@ export function initMic() {
       startSession("wake", true);
     }
     function stopAll() {
-      mode = "off"; wake.clearCap();
+      mode = "off"; restarting = false; wake.clearCap();
       startAttempt++;  // drop any recovery scheduled by startSession
       // Unconditionally, not just when `active`: a session that never reached
       // onstart can still fail afterwards, and that is precisely the case
@@ -234,13 +236,10 @@ export function initMic() {
       // Il microfono è una funzione Pro: da bloccato porta al pannello licenza.
       if (!isPro()) { showProUpsell(); return; }
       if ($("wakemode").checked) {
-        if (serverWakeOn()) {
-          // A tap during the opening window counts as "stop": the cancel flag
-          // in miccapture.js makes the pending start land on the floor.
-          if (serverWakeRunning() || serverWakeStartPending()) {
-            stopWakeListening(stopAll);
-          } else startServerWake(captureCommand);
-        } else if (active) stopAll();
+        if (serverWakeOn()) {  // a tap while it is opening stops it, as above
+          if (serverWakeRunning() || serverWakeStartPending()) stopWakeListening(stopAll);
+          else startServerWake(captureCommand);
+        } else if (active || restarting) stopWakeListening(stopAll);  // tells the UI too
         else startWake();
       }
       // The local-recognition toggle only replaces tap-to-talk: the wake word
@@ -250,7 +249,7 @@ export function initMic() {
       else startManual();
     };
     rec.onstart = () => {
-      active = true; tornDown = false; wakeFailures = 0;
+      active = true; restarting = tornDown = false; wakeFailures = 0;
       errorShown = false; fallBackToLocal = false;
       wake.newSession();  // before micUI: it is micUI that starts the app talking
       micUI(true);
@@ -268,6 +267,7 @@ export function initMic() {
         // Brief flicker while Chrome cycles the continuous session — except
         // while a command has been asked for and not yet given, where going
         // dark reads as "it stopped listening" exactly when it hasn't.
+        restarting = true;
         if (!wake.isArmed()) micUI(false);
         setTimeout(() => {
           if (mode !== "wake" || active) return;
@@ -277,6 +277,7 @@ export function initMic() {
             // iOS Safari refuses to reopen the microphone outside a user
             // gesture, and the throw was swallowed: the panel kept saying
             // "In ascolto" over a recogniser that had stopped for good.
+            restarting = false;
             statusEl.textContent = ui("tap_to_resume");
             micUI(false);
           }

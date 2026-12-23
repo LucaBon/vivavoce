@@ -134,6 +134,7 @@ export const UI_EN = {
   tap_to_resume: "Listening stopped — tap the microphone to resume.",
   wake_gave_up: (e) => "Continuous listening stopped: " + micWhy(MIC_WHY_EN, e) +
     " Tap the microphone to start again.",
+  wake_server_lost: "The server is not answering: listening resumes by itself when it is back.",
   mic_error: (e) => "Microphone: " + micWhy(MIC_WHY_EN, e),
   cmd_timeout: "No answer from the server. Is it still running?",
   still_working: "Still working on the previous command\u2026",

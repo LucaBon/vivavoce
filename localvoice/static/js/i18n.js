@@ -63,9 +63,16 @@ export function refreshStatus() {
   } else if (statusBase === "offline") {
     statusEl.innerHTML = '<span class="warn">' + ui("offline") + "</span>";
   } else {
-    statusEl.textContent = ui(micLocked ? "status_locked" : "status_tap_write");
+    statusEl.textContent = (listeningText && listeningText())
+      || ui(micLocked ? "status_locked" : "status_tap_write");
   }
 }
+
+// What "nothing is wrong" reads as while the server-side wake word listens
+// (miccapture.js knows; it returns null when it doesn't). Without it, a hi-fi
+// that came back put "tap the microphone" over a page already listening.
+let listeningText = null;
+export function setListeningText(f) { listeningText = f; }
 
 // The free tier's knob is visibly off and opens the Pro panel when tapped; a
 // status line still saying "tap the microphone and speak" under it contradicts

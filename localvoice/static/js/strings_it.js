@@ -43,6 +43,7 @@ export const UI_IT = {
   tap_to_resume: "Ascolto interrotto \u2014 tocca il microfono per riprendere.",
   wake_gave_up: (e) => "Ascolto continuo interrotto: " + micWhy(MIC_WHY_IT, e) +
     " Tocca il microfono per ricominciare.",
+  wake_server_lost: "Il server non risponde: l'ascolto riprende da solo appena torna.",
   mic_error: (e) => "Microfono: " + micWhy(MIC_WHY_IT, e),
   cmd_timeout: "Nessuna risposta dal server. \u00c8 ancora acceso?",
   still_working: "Sto ancora eseguendo il comando precedente\u2026",

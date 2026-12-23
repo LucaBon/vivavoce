@@ -14,7 +14,7 @@
 // The dependency runs one way only: nothing here imports mic.js.
 
 import { $, clientId } from "./util.js";
-import { ui } from "./i18n.js";
+import { ui, setListeningText } from "./i18n.js";
 import { wakeWord } from "./settings.js";
 import { beep } from "./wakeword.js";
 import { readbackOn, speakAiNotice } from "./tts.js";
@@ -158,6 +158,13 @@ let captureWatchdog = null;
 // loan. Slightly longer than LOCALREC_MAX_MS, the longest legitimate capture.
 const CAPTURE_MAX_MS = LOCALREC_MAX_MS + 5000;
 
+// The server has not answered the last few chunks: the stream keeps trying,
+// and meanwhile the page must not claim to be hearing anything.
+let serverTrouble = false;
+const wakeStatus = () =>
+  serverTrouble ? ui("wake_server_lost") : ui("listening_wake")(wakeWord());
+setListeningText(() => (serverWakeStream && !capturing ? wakeStatus() : null));
+
 export async function startServerWake(onCommand) {
   const statusEl = $("status");
   serverWakeStarting = true;
@@ -185,6 +192,12 @@ export async function startServerWake(onCommand) {
         // error message must be the last write, not the one stopped clobbers.
         stopServerWake();
         statusEl.textContent = ui("mic_error")(e);
+      },
+      onTrouble: () => { serverTrouble = true; statusEl.textContent = wakeStatus(); },
+      onRecovered: () => { serverTrouble = false; statusEl.textContent = wakeStatus(); },
+      onRefused: (code) => {
+        stopServerWake();
+        statusEl.textContent = ui("wake_gave_up")(code);
       },
     });
   } catch (e) {
@@ -222,7 +235,7 @@ export function restartServerWake(onCommand) {
 }
 
 export function stopServerWake() {
-  capturing = false;
+  capturing = serverTrouble = false;
   serverWakeQueued = null;  // a plain stop is not a restart
   clearTimeout(captureWatchdog);
   if (serverWakeStarting) serverWakeCancelled = true;
@@ -260,9 +273,7 @@ export function endCommandCapture(keepStatus) {
   if (serverWakeStream) {
     serverWakeStream.resume();
     micUI(true);
-    if (!keepStatus) {
-      $("status").textContent = ui("listening_wake")(wakeWord());
-    }
+    if (!keepStatus) $("status").textContent = wakeStatus();
   } else {
     micUI(false);
     if (!keepStatus) $("status").textContent = ui("tap_mic");

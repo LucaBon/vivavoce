@@ -565,3 +565,105 @@ def test_switching_engine_while_the_stream_is_opening_still_ends_up_listening(
     assert sessions.chunk_calls > 0, (
         "the restart cancelled the pending start and began nothing")
     assert page.eval_on_selector("#mic", "el => el.classList.contains('listening')")
+
+
+# --- the network under the stream --------------------------------------------
+#
+# One lost chunk — three go out every second — used to end hands-free for good
+# and print "Microfono: (TypeError)"; and a server that answered ok:false was
+# not noticed at all, "In ascolto…" over an engine that could not hear.
+
+# `window.__chunk` decides each chunk: "real" (default), "lost", or a body.
+SCRIPTED_CHUNKS = """
+    window.__chunk = "real"; window.__chunks = 0;
+    const realFetch = window.fetch.bind(window);
+    window.fetch = (url, opts) => {
+      if (!String(url).startsWith("/wakeword/chunk")) return realFetch(url, opts);
+      window.__chunks++;
+      const how = window.__chunk;
+      if (how === "real") return realFetch(url, opts);
+      if (how === "lost") return Promise.reject(new TypeError("Failed to fetch"));
+      if (how === "held") return new Promise((go) => { window.__answer = (b) =>
+        go(new Response(JSON.stringify(b))); });
+      return Promise.resolve(new Response(JSON.stringify(how)));
+    };
+"""
+
+_LISTENING = ("() => document.getElementById('mic')"
+              ".classList.contains('listening')")
+_status_says = "(t) => document.getElementById('status').textContent.includes(t)"
+
+
+def _streaming(page, web):
+    page.add_init_script(FAKE_SPEECH_RECOGNITION)
+    page.add_init_script(SCRIPTED_CHUNKS)
+    sessions = FakeSessions()
+    _start_server_wake(page, web(license_mgr=_ProLicense(),
+                                 wakeword_sessions=sessions))
+    page.wait_for_function("() => window.__chunks >= 2", timeout=8000)
+    return sessions
+
+
+def test_one_lost_chunk_changes_nothing(page_with_fake_mic, web):
+    page = page_with_fake_mic
+    sessions = _streaming(page, web)
+    page.evaluate("window.__chunk = 'lost'; window.__chunks = 0")
+    page.wait_for_function("() => window.__chunks >= 1", timeout=5000)
+    page.evaluate("window.__chunk = 'real'")
+    heard = sessions.chunk_calls
+    for _ in range(50):
+        if sessions.chunk_calls >= heard + 2:
+            break
+        page.wait_for_timeout(100)
+    assert sessions.chunk_calls >= heard + 2, "listening ended over one chunk"
+    assert page.evaluate(_LISTENING)
+    assert page.evaluate(_status_says, "In ascolto")
+
+
+def test_a_server_that_goes_away_is_said_and_forgiven(page_with_fake_mic, web,
+                                                      mic_problem):
+    page = page_with_fake_mic
+    _streaming(page, web)
+    page.evaluate("window.__chunk = 'lost'")
+    page.wait_for_function(_status_says, arg="Il server non risponde", timeout=8000)
+    assert not mic_problem.shown(page), "the microphone is fine"
+    page.evaluate("window.__chunk = 'real'")
+    page.wait_for_function(_status_says, arg="In ascolto", timeout=10000)
+
+    # The hi-fi's lamp going red and green again must not say "tap the mic"
+    # over a page that is listening.
+    page.evaluate("window.vivavoce.setLmsDown(true); window.vivavoce.setLmsDown(false)")
+    assert page.evaluate(_status_says, "In ascolto")
+
+
+def test_an_engine_that_fails_every_chunk_is_not_listening(page_with_fake_mic, web):
+    page = page_with_fake_mic
+    _streaming(page, web)
+    page.evaluate("window.__chunk = { ok: false, error: 'wakeword_failed' }")
+    page.wait_for_function(_status_says, arg="Il server non risponde", timeout=8000)
+
+
+def test_a_server_that_will_never_listen_ends_it_and_says_why(
+        page_with_fake_mic, web):
+    page = page_with_fake_mic
+    _streaming(page, web)
+    page.evaluate("window.__chunk = { ok: false, error: 'pro_required' }")
+    page.wait_for_function(_status_says, arg="licenza", timeout=5000)
+    assert not page.evaluate(_LISTENING)
+    asked = page.evaluate("window.__chunks")
+    page.wait_for_timeout(1000)  # three chunks' worth
+    assert page.evaluate("window.__chunks") == asked
+
+
+def test_a_trigger_that_arrives_after_the_stop_opens_nothing(
+        page_with_fake_mic, web):
+    page = page_with_fake_mic
+    _streaming(page, web)
+    page.evaluate("window.__chunk = 'held'")
+    page.wait_for_function("() => !!window.__answer", timeout=5000)
+    page.click("#mic")  # stop, with one answer still on its way
+    captures = page.evaluate("window.__sr.captureStarts")
+    page.evaluate("window.__answer({ ok: true, triggered: true })")
+    page.wait_for_timeout(500)
+    assert page.evaluate("window.__sr.captureStarts") == captures
+    assert page.evaluate(_status_says, "Tocca il microfono")

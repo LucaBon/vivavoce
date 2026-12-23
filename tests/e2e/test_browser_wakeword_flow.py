@@ -37,12 +37,19 @@ FAKE_CONTINUOUS_SPEECH = """
       }
       start() {
         if (this._on) throw new DOMException("busy", "InvalidStateError");
-        this._on = true; this._acc = [];
+        this._on = true; this._open = false; this._acc = [];
         window.__sr.sessions++; window.__sr.live = this;
-        setTimeout(() => { if (this.onstart) this.onstart(); }, 0);
+        setTimeout(() => { this._open = true; if (this.onstart) this.onstart(); }, 0);
         this._auto = setTimeout(() => this._end(), SESSION_MS);
       }
-      stop() { this._end(); }
+      stop() {
+        // What the specification allows and `lateFinal` turns on: stop() still
+        // delivers a final result for the audio already captured.
+        if (this._on && window.__sr.lateFinal && this._acc.length) {
+          this.sayAll([this._acc[this._acc.length - 1]]);
+        }
+        this._end();
+      }
       _end() {
         if (!this._on) return;
         this._on = false; clearTimeout(this._auto);
@@ -130,20 +137,20 @@ def _wait_until_quiet(page):
 
 
 def _say(page, text):
-    return page.evaluate(f"window.__sr.live.say({text!r})")
+    """Speak into whichever session is live, as soon as one is.
 
-
-def _say_when_listening(page, text):
-    """Speak into whichever session is live, waiting for one if need be.
-
-    The fake ends a session 1200 ms after the last thing said, and the page
-    reopens it 350 ms later — so any test that waits longer than that between
-    two phrases can land in the gap, where ``say()`` answers SESSION_CLOSED
-    and the phrase is simply never delivered.
+    The fake ends a session 1200 ms after the last thing said and the page
+    reopens it 350 ms later, forever: nearly a quarter of the time there is no
+    session, ``say()`` answers SESSION_CLOSED and nobody hears the phrase. This
+    used to ignore that answer, and a test failed whenever the machine's timing
+    put its phrase in the gap — about one run in eight for the one below about
+    auto-send. Finding the session and speaking into it are one step in the
+    page, or the session could close between the two.
     """
     page.wait_for_function(
-        "() => window.__sr.live && window.__sr.live._on", timeout=5000)
-    return _say(page, text)
+        "(text) => { const s = window.__sr.live;"
+        "            return !!s && s._open && s.say(text) === 'ok'; }",
+        arg=text, timeout=5000)
 
 
 def _wait_new_session(page):
@@ -165,7 +172,7 @@ def test_wake_word_alone_then_command_in_a_later_session(page, web):
     srv = web(license_mgr=_ProLicense())
     _start_browser_wake(page, srv)
 
-    assert _say(page, "vivavoce") == "ok"
+    _say(page, "vivavoce")
     page.wait_for_function(
         "() => document.getElementById('status').textContent.includes('Dimmi il comando')",
         timeout=3000)
@@ -175,7 +182,7 @@ def test_wake_word_alone_then_command_in_a_later_session(page, web):
     assert "Dimmi il comando" in page.eval_on_selector("#status", "el => el.textContent")
     assert page.eval_on_selector("#mic", "el => el.classList.contains('listening')")
 
-    assert _say(page, "pausa") == "ok"
+    _say(page, "pausa")
     page.wait_for_function(
         "() => [...document.querySelectorAll('#log .bubble')]"
         "        .some(b => b.textContent === 'pausa')", timeout=5000)
@@ -194,7 +201,7 @@ def test_wake_word_alone_then_command_in_the_same_session(page, web):
     page.wait_for_function(
         "() => document.getElementById('status').textContent.includes('Dimmi il comando')",
         timeout=3000)
-    assert _say(page, "pausa") == "ok"  # same session: no restart in between
+    _say(page, "pausa")
     page.wait_for_function(
         "() => [...document.querySelectorAll('#log .bubble')]"
         "        .some(b => b.textContent === 'pausa')", timeout=5000)
@@ -455,7 +462,7 @@ def test_the_wake_word_from_the_loudspeaker_is_not_a_command(page, web):
     # And the room is heard again the moment the app stops talking.
     page.evaluate("window.__tts.speaking = false")
     page.wait_for_timeout(1000)  # ECHO_TAIL_MS
-    _say_when_listening(page, "vivavoce pausa")
+    _say(page, "vivavoce pausa")
     page.wait_for_function(
         "() => [...document.querySelectorAll('#log .bubble')]"
         "        .some(b => b.textContent === 'pausa')", timeout=5000)
@@ -501,3 +508,136 @@ def test_a_speech_engine_stuck_speaking_does_not_deafen_the_microphone(page, web
 
     page.evaluate("window.__tts.speaking = true")
     page.wait_for_function("() => !window.vivavoce.appIsSpeaking()", timeout=15000)
+
+
+# --- stopping, and commands that were lost or doubled ------------------------
+
+_LISTENING = ("() => document.getElementById('mic')"
+              ".classList.contains('listening')")
+
+
+def _status(page):
+    return page.eval_on_selector("#status", "el => el.textContent")
+
+
+def test_tapping_the_mic_to_stop_says_it_stopped(page, web):
+    # Nobody told the page: the status line went on reading "In ascolto…" and
+    # the button went on glowing over a recogniser that was off, so the next
+    # natural tap — to switch it off, it says it is on — switched it back on.
+    srv = web(license_mgr=_ProLicense())
+    _start_browser_wake(page, srv)
+    page.wait_for_function("() => window.__sr.live._open && window.__sr.live._on")
+    page.wait_for_function(_LISTENING)
+
+    page.click("#mic")
+    page.wait_for_timeout(700)  # past the 350 ms after which a session reopens
+    assert "Tocca il microfono" in _status(page)
+    assert not page.evaluate(_LISTENING)
+    assert not page.evaluate("window.__sr.live._on")
+
+
+def test_a_stop_tapped_between_two_sessions_is_a_stop(page, web):
+    # Chrome closes a silent session every few seconds and the page reopens it
+    # a third of a second later: a tap in between found nothing running and
+    # started listening again.
+    srv = web(license_mgr=_ProLicense())
+    _start_browser_wake(page, srv)
+    # The tap is made from the page the moment the session ends, or the gap
+    # would be over before a click from here arrived.
+    page.evaluate("""() => {
+        const rec = window.__sr.live, ended = rec.onend;
+        rec.onend = () => { rec.onend = ended; ended();
+                            document.getElementById('mic').click();
+                            window.__tapped = window.__sr.sessions; };
+    }""")
+    page.wait_for_function("() => window.__tapped", timeout=5000)
+    page.wait_for_timeout(700)
+    assert page.evaluate("window.__sr.sessions === window.__tapped"), (
+        "the stop was taken for a start")
+    assert "Tocca il microfono" in _status(page)
+
+
+def _slow_commands(page):
+    """Hold every command until the test lets it go; the ones sent, in order."""
+    page.evaluate("""() => {
+        const real = window.fetch.bind(window);
+        window.__sent = []; window.__held = [];
+        window.fetch = (url, opts) => {
+          if (!String(url).includes("/api/v1/command")) return real(url, opts);
+          window.__sent.push(JSON.parse(opts.body).text);
+          return new Promise((go) => window.__held.push(
+            () => go(new Response(JSON.stringify({ ok: true, speech: "Fatto." })))));
+        };
+    }""")
+
+
+def test_a_command_finalised_late_is_sent_once(page, web):
+    # The debounce sends a second after the last word and closes the session,
+    # which makes the recogniser finalise the same words once more: «prossima»
+    # skipped two tracks.
+    srv = web(license_mgr=_ProLicense())
+    _start_browser_wake(page, srv)
+    _slow_commands(page)
+    page.evaluate("window.__sr.lateFinal = true")
+    _say(page, "vivavoce prossima")
+    page.wait_for_function("() => window.__sent.length === 1", timeout=5000)
+    page.evaluate("window.__held.shift()()")
+    page.wait_for_timeout(1500)  # past the debounce a second one would wait out
+    assert page.evaluate("window.__sent") == ["prossima"]
+
+    # And only that session is done with: the next one is heard again.
+    page.evaluate("window.__sr.lateFinal = false")
+    _say(page, "vivavoce prossima")
+    page.wait_for_function("() => window.__sent.length === 2", timeout=5000)
+
+
+def test_a_spoken_command_during_another_keeps_its_words(page, web):
+    srv = web(license_mgr=_ProLicense())
+    _start_browser_wake(page, srv)
+    _slow_commands(page)
+    _say(page, "vivavoce prossima")
+    page.wait_for_function("() => window.__sent.length === 1", timeout=5000)
+    _say(page, "vivavoce volume su")
+    page.wait_for_function(
+        "() => document.getElementById('text').value === 'volume su'", timeout=5000)
+    assert "Sto ancora eseguendo" in _status(page)
+    page.evaluate("window.__held.shift()()")
+    page.wait_for_function("() => document.getElementById('status')"
+                           ".textContent.includes('Controlla il testo')")
+    assert page.evaluate("window.__sent") == ["prossima"]
+
+
+def test_a_typed_command_during_another_is_not_lost(page, web):
+    srv = web(license_mgr=_ProLicense())
+    page.goto(srv.url)
+    page.wait_for_function("!!window.vivavoce")
+    _slow_commands(page)
+    page.fill("#text", "metti Time")
+    page.press("#text", "Enter")
+    page.fill("#text", "volume su")
+    page.press("#text", "Enter")     # the button is off, Enter never was
+
+    assert page.input_value("#text") == "volume su"
+    assert "Sto ancora eseguendo" in _status(page)
+    assert page.evaluate("window.__sent") == ["metti Time"]
+
+    page.evaluate("window.__held.shift()()")
+    page.wait_for_function("() => !document.getElementById('send').disabled")
+    assert page.input_value("#text") == "volume su"
+    page.press("#text", "Enter")
+    assert page.evaluate("window.__sent") == ["metti Time", "volume su"]
+    assert page.input_value("#text") == ""
+
+
+def test_a_button_tapped_during_a_command_says_so_and_then_stops(page, web):
+    srv = web(license_mgr=_ProLicense())
+    page.goto(srv.url)
+    page.wait_for_function("!!window.vivavoce")
+    _slow_commands(page)
+    before = _status(page)
+    page.evaluate("() => { window.vivavoce.send('pausa'); }")  # not awaited
+    assert page.evaluate("window.vivavoce.send('riprendi')") is False
+    assert "Sto ancora eseguendo" in _status(page)
+    page.evaluate("window.__held.shift()()")
+    page.wait_for_function("() => !document.getElementById('send').disabled")
+    assert _status(page) == before

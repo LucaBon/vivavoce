@@ -138,6 +138,10 @@ export function createWakeHandler(rec) {
   // moment the loudspeaker fell silent. Everything before this index was
   // heard through the speaker and is not something anybody said.
   let ignoreBefore = 0;
+  // This session's command has been acted on. Closing the session makes the
+  // recogniser finalise what it already heard, so the same words can come
+  // back once more — wake word included — and were sent a second time.
+  let handled = false;
 
   function disarm() { armed = false; clearTimeout(armedTimer); }
   function arm() {
@@ -168,18 +172,18 @@ export function createWakeHandler(rec) {
       // that did nothing here while governing every other way of speaking.
       awaitingReview = !autosendOn();
       // A command that can't be sent right now must not be confirmed as if
-      // it had been: with one already in flight, send() drops this one.
-      if (autosendOn() && isSending()) {
-        $("status").textContent = ui("still_working");
-        return;
-      }
-      beep();                                   // confirm: the command is going
+      // it had been: with one already in flight, send() turns this one down.
+      // handleManualFinal keeps the words in the box and says so.
+      if (autosendOn() && isSending()) awaitingReview = true;
+      else beep();                              // confirm: the command is going
       handleManualFinal(cmd, cleanAlts.length ? cleanAlts : [cmd]);
+      handled = true;
       try { rec.stop(); } catch (e) {}          // reset the session; onend restarts fresh
     }, 1000);
   }
 
   function wakeResult(e) {
+    if (handled) return;
     // The app is talking: whatever the microphone is picking up right now is
     // the loudspeaker, not the room. Remember how far the transcript has got
     // so the cumulative snapshots that follow don't hand it back to us.
@@ -257,7 +261,7 @@ export function createWakeHandler(rec) {
     // A session's result indices start again from zero, so what we chose to
     // ignore in the last one means nothing in this one. mic.js calls this
     // from rec.onstart, where the other per-session state is already reset.
-    newSession: () => { ignoreBefore = 0; },
+    newSession: () => { ignoreBefore = 0; handled = false; },
     // mic.js consults this so a session restart mid-question doesn't wipe the
     // "tell me the command" prompt, nor blink the button as if listening had
     // stopped while it is in fact still waiting for an answer.
@@ -267,7 +271,8 @@ export function createWakeHandler(rec) {
     // and a session restart must not answer that with "listening…" either.
     isAwaitingReview: () => awaitingReview,
     clearCap: () => {
-      clearTimeout(capTimer); disarm(); awaitingReview = false; ignoreBefore = 0;
+      clearTimeout(capTimer); disarm();
+      awaitingReview = handled = false; ignoreBefore = 0;
     },
   };
 }
