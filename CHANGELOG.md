@@ -17,6 +17,15 @@
   aspettava di riempire un blocco da 64 KB prima di inoltrare: con un flusso
   lento il primo byte arrivava dopo quasi due secondi, ora subito.
 
+- **«Metti i Queen» mette in coda i Queen.** Il nome di un artista detto da
+  solo («metti Pink Floyd», "play Queen", «mets les Beatles», «spiel Die
+  Ärzte», «pon a Rosalía») faceva partire un brano solo, o la canzone di un
+  altro che si chiama così. Ora riempie la coda con la sua musica, anche con
+  «aggiungi i Queen alla coda» e «metti i Queen dopo questa», e la risposta
+  dice il nome come lo scrive il catalogo. **Cambia il senso di qualche
+  frase**: «metti Black Sabbath» ora è il gruppo; per il brano si dice «metti
+  la canzone Black Sabbath».
+
 - **L'LMS si trova subito all'avvio.** La ricerca in rete aspettava sempre due
   secondi, anche se il server rispondeva al primo istante. Ora si ferma al
   primo.
@@ -27,6 +36,13 @@
   diventa, senza riavviare.
 
 ### Fixed
+
+- **Se dici di chi è, non parte più il disco di un altro.** Quando nessun
+  titolo somigliava a quello chiesto, «X dei Queen» faceva partire il primo
+  risultato, di chiunque fosse. Ora suona solo un brano dei Queen dal titolo
+  quasi uguale; altrimenti propone quelli che ha trovato, o dice che non c'è.
+  E «qualcosa dei Queen» non fa più partire Queen Latifah spacciandola per
+  loro.
 
 - **Capisce molte più frasi di tutti i giorni**, in tutte e cinque le lingue.
   «Metti qualcosa dei Pink Floyd», «una canzone dei Beatles», «un disco dei
