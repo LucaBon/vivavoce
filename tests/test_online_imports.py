@@ -102,7 +102,7 @@ def test_a_generic_request_is_not_answered_by_the_imported_rows(
     # Same for the generic branch, which scores albums, artists and tracks
     # against each other: all three categories are TIDAL's here.
     assert str(router.handle("metti Teddy Swims", source="auto")) == \
-        "Riproduco Lose Control di Teddy Swims da Qobuz."
+        "Riproduco la musica di Teddy Swims da Qobuz."
 
 
 # -- a plugin that is logged IN is not touched -------------------------------

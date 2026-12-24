@@ -38,3 +38,9 @@ OF = r"by\s+(?:the\s+)?"
 # "some Pink Floyd": no connector, so "Some Might Say" is only told apart by
 # there being a record of that name. No bare "a little": "A Little Respect".
 SOME = r"some|a\s+(?:little\s+)?bit\s+of"
+
+# No ending a sentence adds to a name: that is German's dative.
+CASE_ENDING = None
+
+# None is put before a band that has none: "The" is part of the name.
+BAND_ARTICLE = None

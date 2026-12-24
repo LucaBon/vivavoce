@@ -95,6 +95,8 @@ MESSAGES = {
     "queued_by": "Added {name} by {artist} to the queue.",
     "queued_next": "I'll play {name} right after this one.",
     "queued_next_by": "I'll play {name} by {artist} right after this one.",
+    "queued_artist": "Added music by {artist} to the queue.",
+    "queued_next_artist": "I'll play music by {artist} right after this one.",
     "playing_track_from_album_queued":
         "Added {title} from the album {album} to the queue.",
     "playing_track_from_album_queued_next":

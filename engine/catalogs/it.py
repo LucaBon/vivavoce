@@ -101,6 +101,8 @@ MESSAGES = {
     "queued_by": "Ho aggiunto {name} di {artist} alla coda.",
     "queued_next": "Metto {name} subito dopo questa.",
     "queued_next_by": "Metto {name} di {artist} subito dopo questa.",
+    "queued_artist": "Ho aggiunto la musica di {artist} alla coda.",
+    "queued_next_artist": "Metto la musica di {artist} subito dopo questa.",
     "playing_track_from_album_queued":
         "Ho aggiunto {title} dall'album {album} alla coda.",
     "playing_track_from_album_queued_next":

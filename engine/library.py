@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
-from artists import is_them
+from artists import is_them, same_artist, without_band_article
 from candidates import _dispatch_play
 from connectors import for_lang
 from guard import Guard, is_blocked_item
@@ -72,6 +72,9 @@ def _local_group(lms, cands, query, kind, action, guard, blocked=None):
         if guard and guard.restricted and is_blocked_item(c, guard.blocklist):
             continue
         s = _score(query, c.get("title"))
+        # «acdc» is AC/DC, whatever the letters score.
+        if kind == "artist" and same_artist(query, c.get("title")):
+            s = max(s, 0.95)
         if s < LOCAL_CONFIDENT:
             continue
         offline = lms.blocking_service(c, kind)
@@ -148,10 +151,9 @@ def play_local(lms, query: Optional[str], *, mode: str = "play",
     if guard and guard.blocks(query):
         return ActionResult(msg("blocked"), ok=False, kind=GATE)
     try:
-        if mode == "play":
-            some = _some_local_artist(lms, query, guard)
-            if some is not None:
-                return some
+        some = _some_local_artist(lms, query, guard, mode=mode)
+        if some is not None:
+            return some
         blocked = set()
         groups = [
             g for g in (
@@ -163,6 +165,13 @@ def play_local(lms, query: Optional[str], *, mode: str = "play",
                              "track", "play_track_id", guard, blocked),
             ) if g
         ]
+        bare = without_band_article(query)
+        if not groups and not blocked and bare != query:
+            # «metti i Queen»: the library files them without the article.
+            rows = [a for a in lms.local_artist_candidates(bare)
+                    if same_artist(bare, a.get("title"))]
+            groups = [g for g in (_local_group(
+                lms, rows, bare, "artist", "play_artist_id", guard, blocked),) if g]
         if not groups:
             if blocked:
                 return _import_offline(lms, query, blocked)
@@ -187,8 +196,8 @@ def play_local(lms, query: Optional[str], *, mode: str = "play",
         return unreachable()
 
 
-def _some_local_artist(lms, query: str,
-                       guard: Optional[Guard]) -> Optional[ActionResult]:
+def _some_local_artist(lms, query: str, guard: Optional[Guard], *,
+                       mode: str = "play") -> Optional[ActionResult]:
     """``artists.some_artist`` against the local library: None when ``query``
     asks for no artist, or is the name of a track here, or names nobody here
     without saying it was a name ("some …")."""
@@ -202,9 +211,11 @@ def _some_local_artist(lms, query: str,
     if any(is_called(query, t.get("title"))
            for t in lms.local_track_candidates(query)):
         return None
-    if any(is_them(who, a.get("title"))
-           for a in lms.local_artist_candidates(who)):
-        return play_local_artist(lms, who, guard=guard)
+    rows = lms.local_artist_candidates(who)
+    them = ([a for a in rows if same_artist(who, a.get("title"))]
+            or [a for a in rows if is_them(who, a.get("title"))])
+    if them:
+        return _play_local_rows(lms, who, them, mode, guard)
     if said and for_lang(get_lang()).some_alone.match(title or ""):
         return ActionResult(msg("local_not_found", query=query), ok=False)
     return None
@@ -234,22 +245,31 @@ def play_local_artist(lms, query: Optional[str], *,
     if guard and guard.blocks(query):
         return ActionResult(msg("blocked"), ok=False, kind=GATE)
     try:
-        blocked = set()
-        scored = _local_group(lms, lms.local_artist_candidates(query), query,
-                              "artist", "play_artist_id", guard, blocked)
-        if not scored:
-            if blocked:
-                return _import_offline(lms, query, blocked)
-            return ActionResult(msg("local_no_artist", artist=query), ok=False)
-        distinct = _dedup_by_title_artist([cand for _s, cand in scored])
-        if len(distinct) >= 2:
-            return _did_you_mean(query, distinct)
-        item = distinct[0]
-        _dispatch_play(lms, item)
-        return ActionResult(msg("playing_local", title=item["title"]),
-                            ok=True, terms=[item["title"]])
+        return _play_local_rows(lms, query, lms.local_artist_candidates(query),
+                                "play", guard)
     except PlayerError:
         return unreachable()
+
+
+def _play_local_rows(lms, query: str, rows: List[Dict], mode: str,
+                     guard: Optional[Guard]) -> ActionResult:
+    """The artist among ``rows`` who is ``query``; a question if several are."""
+    if guard and guard.blocks(query):
+        return ActionResult(msg("blocked"), ok=False, kind=GATE)
+    blocked = set()
+    scored = _local_group(lms, rows, query, "artist", "play_artist_id", guard,
+                          blocked)
+    if not scored:
+        if blocked:
+            return _import_offline(lms, query, blocked)
+        return ActionResult(msg("local_no_artist", artist=query), ok=False)
+    distinct = _dedup_by_title_artist([cand for _s, cand in scored])
+    if len(distinct) >= 2:
+        return _did_you_mean(query, distinct)
+    item = distinct[0]
+    _dispatch_play(lms, item, mode=mode)
+    return ActionResult(msg("playing_local" + _MODE_SUFFIX[mode], title=item["title"]),
+                        ok=True, terms=[item["title"]])
 
 
 def local_albums_list(

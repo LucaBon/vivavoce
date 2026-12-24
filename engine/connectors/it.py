@@ -59,3 +59,10 @@ OF = (r"dell['’]\s*|d['’]\s*|dei\s+|degli\s+|delle\s+|della\s+|dello\s+"
 
 # Italian always says the «di».
 SOME = None
+
+# No ending a sentence adds to a name: that is German's dative.
+CASE_ENDING = None
+
+# The article put before a band that has none: «i Queen». The plural only: a
+# singular one opens too many titles.
+BAND_ARTICLE = r"i|gli|le"

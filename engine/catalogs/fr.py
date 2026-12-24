@@ -103,6 +103,8 @@ MESSAGES = {
     "queued_by": "J'ai ajouté {name} de {artist} à la file d'attente.",
     "queued_next": "Je mets {name} juste après celle-là.",
     "queued_next_by": "Je mets {name} de {artist} juste après celle-là.",
+    "queued_artist": "J'ai ajouté la musique de {artist} à la file d'attente.",
+    "queued_next_artist": "Je mets la musique de {artist} juste après celle-là.",
     "playing_track_from_album_queued":
         "J'ai ajouté {title} de l'album {album} à la file d'attente.",
     "playing_track_from_album_queued_next":

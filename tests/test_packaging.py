@@ -1011,7 +1011,7 @@ def test_the_launch_posts_promise_the_trial_and_the_refund():
 # the test suite cannot see.
 
 ENGINE_PARTS = ("matching", "guard", "transport", "candidates", "library",
-                "playback", "artists")
+                "playback", "artists", "songs")
 
 
 def _module_level_names(path):

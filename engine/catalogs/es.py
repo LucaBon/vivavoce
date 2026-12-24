@@ -105,6 +105,8 @@ MESSAGES = {
     "queued_by": "He añadido {name} de {artist} a la cola.",
     "queued_next": "Pongo {name} justo después de esta.",
     "queued_next_by": "Pongo {name} de {artist} justo después de esta.",
+    "queued_artist": "He añadido la música de {artist} a la cola.",
+    "queued_next_artist": "Pongo la música de {artist} justo después de esta.",
     "playing_track_from_album_queued":
         "He añadido {title} del álbum {album} a la cola.",
     "playing_track_from_album_queued_next":

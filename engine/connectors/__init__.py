@@ -47,7 +47,8 @@ from collections import namedtuple
 from messages import DEFAULT_LANG
 
 FIELDS = ("LEAD_FILLER", "ALBUM_SEP", "ARTIST_SEP", "NOT_AN_ARTIST",
-          "PICK_FILLER", "SOME_OF", "OF", "SOME")
+          "PICK_FILLER", "SOME_OF", "OF", "SOME", "CASE_ENDING",
+          "BAND_ARTICLE")
 
 # What a language that declares no such connector compiles to. It has to be a
 # pattern that can never match anything: an empty group ``(?:)`` matches the
@@ -64,10 +65,15 @@ _NEVER = r"(?!)"
 #: connector (``OF``, which may elide where ``ARTIST_SEP`` may not: nothing
 #: here splits a title), "some X" has none. ``some_alone`` is the first half
 #: with nobody named after it.
+#:
+#: ``case_ending`` is what a sentence may add to the end of a name: «von den
+#: Ärzten» asks for Die Ärzte; ``band_article`` what it may put in front of
+#: one: «i Queen».
 ConnectorSet = namedtuple(
     "ConnectorSet",
     "lead_filler album_sep artist_sep not_an_artist pick_filler "
-    "some_of some_alone some of")
+    "some_of some_alone some of case_ending "
+    "band_article")
 
 
 def _build(mod) -> ConnectorSet:
@@ -88,6 +94,9 @@ def _build(mod) -> ConnectorSet:
         some_alone=re.compile(rf"^(?:{alts('SOME_OF')})$", re.IGNORECASE),
         some=re.compile(rf"^({alts('SOME')})\s+(.+)$", re.IGNORECASE),
         of=re.compile(rf"^(?:{alts('OF')})(.+)$", re.IGNORECASE),
+        case_ending=re.compile(rf"(?:{alts('CASE_ENDING')})$", re.IGNORECASE),
+        band_article=re.compile(rf"^(?:{alts('BAND_ARTICLE')})\s+(?=\S)",
+                                re.IGNORECASE),
     )
 
 

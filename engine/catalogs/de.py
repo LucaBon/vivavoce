@@ -103,6 +103,8 @@ MESSAGES = {
     "queued_by": "Ich habe {name} von {artist} zur Warteschlange hinzugef\u00fcgt.",
     "queued_next": "Ich spiele {name} gleich nach diesem Titel.",
     "queued_next_by": "Ich spiele {name} von {artist} gleich nach diesem Titel.",
+    "queued_artist": "Ich habe Musik von {artist} zur Warteschlange hinzugefügt.",
+    "queued_next_artist": "Ich spiele Musik von {artist} gleich nach diesem Titel.",
     "playing_track_from_album_queued":
         "Ich habe {title} aus dem Album {album} zur Warteschlange hinzugef\u00fcgt.",
     "playing_track_from_album_queued_next":

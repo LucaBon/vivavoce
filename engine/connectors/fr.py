@@ -54,3 +54,10 @@ OF = r"de\s+la\s+|de\s+l['’]\s*|d['’]\s*|des\s+|du\s+|de\s+"
 
 # «mets du Pink Floyd».
 SOME = r"du"
+
+# No ending a sentence adds to a name: that is German's dative.
+CASE_ENDING = None
+
+# The article put before a band that has none: «les Queen». The plural only: a
+# singular one opens too many titles.
+BAND_ARTICLE = r"les"

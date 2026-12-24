@@ -66,3 +66,10 @@ OF = r"de\s+la\s+|de\s+los\s+|de\s+las\s+|del\s+|de\s+"
 # The personal «a»: «pon a los Beatles». A person follows it, or a title does
 # («A mi manera», «A Dios le pido») — a record of that name settles it.
 SOME = r"a\s+(?:los|las|la)|al|a"
+
+# No ending a sentence adds to a name: that is German's dative.
+CASE_ENDING = None
+
+# The article put before a band that has none: «los Queen». The plural only: a
+# singular one opens too many titles.
+BAND_ARTICLE = r"los|las"

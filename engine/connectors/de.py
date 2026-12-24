@@ -47,3 +47,10 @@ OF = r"von\s+den\s+|von\s+der\s+|von\s+"
 
 # «ein bisschen Pink Floyd», «etwas Queen». No bare «was»: «Was ist das».
 SOME = r"ein\s+bisschen|ein\s+wenig|etwas"
+
+# The dative plural: «von den Ärzten» are Die Ärzte.
+CASE_ENDING = r"n"
+
+# The article put before a band that has none: «die Queen». The plural only: a
+# singular one opens too many titles.
+BAND_ARTICLE = r"die"
