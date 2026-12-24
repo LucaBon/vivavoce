@@ -4,6 +4,15 @@
 
 ### New
 
+- **I comandi di tutti i giorni che mancavano**, in tutte e cinque le lingue,
+  con LMS e con Music Assistant. «Metti in ordine casuale», «ripeti questa
+  canzone» o «ripeti tutto», «togli l'audio» e «riattiva l'audio», «ricomincia
+  da capo», «aggiungi ai preferiti» e «cosa sai fare», che risponde con poche
+  frasi che su quell'impianto funzionano. Nei preferiti va solo il brano che
+  sta suonando, una volta sola, e mai uno che kid-safe non farebbe partire. Se
+  l'impianto non sa fare una di queste cose lo dice. I titoli restano titoli:
+  «metti Shuffle», «metti Help!», «metti la canzone Da capo».
+
 - **I servizi di streaming si trovano anche dopo l'avvio.** Se Vivavoce
   partiva prima che l'LMS avesse caricato i plugin (casa riaccesa dopo un
   blackout), restava senza streaming fino al riavvio. Ora continua a
@@ -12,6 +21,10 @@
   mano la lista resta quella.
 
 ### Changed
+
+- **«Coupe le son», «mach den Ton aus» e «quita el sonido» tolgono l'audio**
+  invece di mettere in pausa, e «remets le son» lo riattiva. Per la pausa si
+  nomina la musica: «coupe la musique».
 
 - **Material Skin e lo streaming passano dal proxy appena arrivano.** Il proxy
   aspettava di riempire un blocco da 64 KB prima di inoltrare: con un flusso
@@ -36,6 +49,12 @@
   diventa, senza riavviare.
 
 ### Fixed
+
+- **Con il volume bloccato non dice più «volume abbassato».** Quando l'uscita
+  del lettore ha il volume fisso (su Daphile capita spesso) il comando parte
+  lo stesso, perché qualche plugin lo passa all'amplificatore, ma la risposta
+  dice di usare la manopola se non cambia niente; per il silenzio propone la
+  pausa. Nella pagina il cursore del volume è spento e spiega perché.
 
 - **Se dici di chi è, non parte più il disco di un altro.** Quando nessun
   titolo somigliava a quello chiesto, «X dei Queen» faceva partire il primo
