@@ -79,3 +79,6 @@
 #npvol::-moz-range-thumb { width: 12px; height: 12px; border: none;
          border-radius: 50%; background: var(--amber);
          box-shadow: 0 0 0 2px rgba(0,0,0,.35), 0 0 8px var(--amber); }
+#npvol:disabled { opacity: .4; cursor: not-allowed; }
+#npvolnote { color: var(--text-muted); font-size: .8rem; }
+#npvolnote[hidden] { display: none; }

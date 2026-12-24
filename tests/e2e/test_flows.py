@@ -90,6 +90,31 @@ def test_nowplaying_panel_renders_the_track(page, web, transport):
         " document.getElementById('nptoggle').getAttribute('aria-label')") == "Riproduci"
 
 
+def test_a_fixed_volume_turns_the_slider_off_and_says_why(page, web, transport):
+    # Simulated: the two status fields were read in LMS's source, not off a
+    # real player with a fixed output.
+    status = {"mode": "play", "time": 1, "mixer volume": 100,
+              "use_volume_control": 0,
+              "playlist_loop": [{"title": "Time", "duration": 421}]}
+    transport.responses["status"] = status
+    page.goto(web().url)
+    page.wait_for_selector("#npvolnote:not([hidden])")
+    assert page.is_disabled("#npvol")
+    assert "amplificatore" in page.inner_text("#npvolnote")
+    assert page.get_attribute("#npvol", "aria-describedby") == "npvolnote"
+
+    page.eval_on_selector("#settings", "el => { el.open = true; }")
+    page.select_option("#reclang", "en")
+    page.wait_for_function(
+        "document.getElementById('npvolnote').textContent.includes('amplifier')")
+
+    # Another player, or the setting changed: the slider comes back.
+    status["use_volume_control"] = 1
+    page.wait_for_function("!document.getElementById('npvol').disabled",
+                           timeout=15000)
+    assert not page.is_visible("#npvolnote")
+
+
 def test_an_audiobook_shows_the_book_the_author_and_the_chapter(page, web,
                                                                 transport):
     # Found on the hi-fi: the player knows only the file, so the panel showed

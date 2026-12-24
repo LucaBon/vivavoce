@@ -89,6 +89,12 @@ export function renderNowPlaying(d) {
     volrow.hidden = false;
     if (!npVolDrag) setVolUI(d.volume);
   }
+  // A fixed output takes the command and changes nothing: a slider that moves
+  // and does nothing reads as broken, so it is off and says why.
+  const fixed = d.volume != null && Boolean(d.volume_fixed);
+  $("npvol").disabled = fixed;
+  $("npvolnote").textContent = ui("np_vol_fixed");
+  $("npvolnote").hidden = !fixed;
   $("nptitle").textContent = d.title;
   $("npsub").textContent = [d.artist, d.album].filter(Boolean).join(" · ");
   // Its own line, number first, so a long chapter name loses its tail and

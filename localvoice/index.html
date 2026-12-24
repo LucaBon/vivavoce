@@ -61,8 +61,9 @@
     </div>
     <div id="npvolrow" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.5 8.5H3v7h3.5L11 19z"/><path d="M15 9.5a4 4 0 0 1 0 5"/><path d="M17.5 7a7.5 7.5 0 0 1 0 10"/></svg>
-      <input id="npvol" type="range" min="0" max="100" step="1" value="50">
+      <input id="npvol" type="range" min="0" max="100" step="1" value="50" aria-describedby="npvolnote">
     </div>
+    <div id="npvolnote" hidden></div>
   </div>
   <div id="log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Cronologia comandi"></div>
   <div id="empty">
@@ -188,6 +189,8 @@
       <li>«spegni tra 30 minuti» · «annulla il timer» · «metti … in cucina»</li>
       <li>«aggiungi … alla coda» · «metti … dopo questa» · «cosa c'è in coda» · «svuota la coda»</li>
       <li>«riproduci i preferiti» · «metti la radio …»</li>
+      <li>«mischia le canzoni» · «ripeti questa canzone» · «ricomincia da capo» · «togli l'audio»</li>
+      <li>«aggiungi ai preferiti» · «cosa sai fare»</li>
     </ul>
     <div data-i18n="tip_names">Suggerimento: se un <b>nome inglese</b> viene capito male (es. «Audioslave» →
       «audio slave»), correggilo nella casella e premi Invia.</div>

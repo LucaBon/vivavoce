@@ -74,7 +74,9 @@ export const UI_EN = {
     "<li>“pause” · “resume” · “next” · “volume up” · “what's playing”</li>" +
     "<li>“stop in 30 minutes” · “cancel the timer” · “play … in the kitchen”</li>" +
     "<li>“add … to the queue” · “play … next” · “what's in the queue” · “clear the queue”</li>" +
-    "<li>“play my favorites” · “play the radio …”</li>",
+    "<li>“play my favorites” · “play the radio …”</li>" +
+    "<li>“shuffle the songs” · “repeat this song” · “start this song over” · “mute”</li>" +
+    "<li>“add this to my favorites” · “what can you do”</li>",
   tip_names: "Tip: if a name is <b>misheard</b>, fix it in the box and press Send.",
   install_summary: "Install as an app (no certificate warnings)",
   install_steps: '<li>Download the local CA: <a id="calink" href="/ca.pem">ca.pem</a> (once per device).</li>' +
@@ -158,6 +160,7 @@ export const UI_EN = {
   np_next: "Next track",
   np_seek: "Track position",
   np_vol: "Volume",
+  np_vol_fixed: "This player's volume is fixed: use the knob on the amplifier.",
   pro_activate: "Activate",
   pro_key_lbl: "Pro license key",
   pro_buy: "Buy the Pro license ↗",

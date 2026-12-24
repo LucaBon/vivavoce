@@ -67,6 +67,7 @@ export const UI_IT = {
   np_next: "Brano successivo",
   np_seek: "Posizione nel brano",
   np_vol: "Volume",
+  np_vol_fixed: "Il volume di questo lettore è fisso: usa la manopola dell'amplificatore.",
   pro_activate: "Attiva",
   pro_key_lbl: "Chiave di licenza Pro",
   pro_buy: "Acquista la licenza Pro ↗",
