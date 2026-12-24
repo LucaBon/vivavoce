@@ -130,12 +130,16 @@ class LMSTransport:
         item_id = entry.get("item_id")
         return self.track_url(item_id) if item_id else None
 
-    def play_tracks(self, tracks: List[Any]) -> None:
+    def play_tracks(self, tracks: List[Any], mode: str = "play") -> None:
         """Play the first playable entry (replacing the queue) then enqueue the
-        rest. An entry is a url, or a row from :meth:`artist_tracks` — which
-        may carry ``item_id`` instead of ``url``. Ids are resolved one at a
-        time, in order, so the music starts after a single extra round trip
-        rather than after all twenty.
+        rest; or ``add`` them all at the end, or ``insert`` them after the
+        current track — last one first, because each insert lands right after
+        the current track, in front of the one before it.
+
+        An entry is a url, or a row from :meth:`artist_tracks` — which may
+        carry ``item_id`` instead of ``url``. Ids are resolved one at a time,
+        so the music starts after a single extra round trip rather than after
+        all twenty.
 
         An entry may carry a ``queue_title``, sent with its URL: a remote
         file the LMS has not streamed yet has no tags read, and the queue
@@ -145,30 +149,37 @@ class LMSTransport:
         and a streaming plugin's own metadata is not this code's to
         override.
 
-        Raises only while nothing is playing. Once the first track has
+        Raises only while nothing has been sent. Once the first track has
         started, a track the server refuses is skipped, a server that stops
         answering ends the queue where it got to, and a turn running out of
         time has the rest queued after its reply (``player/queue_tail.py``):
         none of the three is a hi-fi that cannot be reached."""
-        entries = iter(tracks or [])
+        first, then = {
+            "play": (self.play_url, self.add_url),
+            "add": (self.add_url, self.add_url),
+            "insert": (self._insert_ready, self._insert_ready)}[mode]
+        entries = iter((tracks or [])[::-1] if mode == "insert" else tracks or [])
         for entry in entries:
             ready = self._queueable(entry)
             if ready is not None:
-                self.play_url(*ready)
+                first(*ready)
                 break
         for entry in entries:
             if self._turn_left() < TURN_RESERVE:
                 self._tails.finish(self.player_id, [entry, *entries],
-                                   self._queueable, lambda r: self.add_url(*r))
+                                   self._queueable, lambda r: then(*r))
                 return
             try:
                 ready = self._queueable(entry)
                 if ready is not None:
-                    self.add_url(*ready)
+                    then(*ready)
             except PlayerRefused:
                 continue
             except PlayerError:
                 return
+
+    def _insert_ready(self, url: str, _title: Optional[str] = None) -> Any:
+        return self.insert_url(url)
 
     def _queueable(self, entry: Any) -> Optional[Tuple[str, Optional[str]]]:
         """``(url, queue title)`` for an entry of :meth:`play_tracks`, or

@@ -219,10 +219,10 @@ class PlayerTransport(Protocol):
     def insert_url(self, url: str) -> Any:
         """Queue ``url`` right after the current track."""
 
-    def play_tracks(self, tracks: List[Any]) -> None:
-        """Replace the queue with several tracks and start it. A ``{"url"}``
-        entry may also carry a ``"queue_title"`` for the queue to show before
-        the file has played; a backend that has no use for it ignores it."""
+    def play_tracks(self, tracks: List[Any], mode: str = "play") -> None:
+        """Start several tracks as the queue, or ``add``/``insert`` them in
+        order. A ``{"url"}`` may carry a ``"queue_title"``, for the queue to
+        show before the file has played; a backend may ignore it."""
 
     # -- which player ------------------------------------------------------
     def get_players(self) -> List[Dict[str, Any]]:

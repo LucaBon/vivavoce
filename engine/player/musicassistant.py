@@ -292,14 +292,14 @@ class MusicAssistantClient(MusicAssistantCalls, Resilient,
     def insert_url(self, url: str) -> Any:
         return self._enqueue(url, "insert")
 
-    def play_tracks(self, tracks: List[Any]) -> None:
-        """Replace the queue with several tracks. One call, not one per track:
-        play_media takes a list, and enqueuing them one at a time would race
-        the first one starting."""
+    def play_tracks(self, tracks: List[Any], mode: str = "play") -> None:
+        """Play, add or insert several tracks. One call, not one per track:
+        play_media takes a list and keeps its order, and enqueuing them one at
+        a time would race the first one starting."""
         urls = [t.get("url") for t in tracks
                 if isinstance(t, dict) and t.get("url")]
         if urls:
-            self._enqueue(urls, "play")
+            self._enqueue(urls, mode)
 
     # -- which player, which service --------------------------------------
     def get_players(self) -> List[Dict[str, Any]]:
