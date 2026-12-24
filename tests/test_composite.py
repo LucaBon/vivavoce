@@ -45,6 +45,10 @@ class ShelfWithTracks(Shelf):
 class Queue:
     """A transport that remembers what it holds and what is playing."""
 
+    # Nothing beyond the controls every player has: with no declaration at
+    # all it would be taken to do everything, shuffle included.
+    capabilities = Capabilities()
+
     def __init__(self, tracks=(), current=0):
         self.tracks = list(tracks)
         self.current = current
@@ -1026,5 +1030,6 @@ def test_lms_starts_the_first_chapter_and_appends_the_rest(composite, lms,
     composite.enqueue(lms, "book", "play")
     playlist = [cmd for _, cmd in transport.calls if cmd[0] == "playlist"]
     assert [cmd[:3] for cmd in playlist] == [
+        ["playlist", "shuffle", "0"],    # or the chapters play in any order
         ["playlist", "play", "ch1"], ["playlist", "add", "ch2"],
         ["playlist", "add", "ch3"]]

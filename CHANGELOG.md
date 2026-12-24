@@ -62,6 +62,10 @@
 
 ### Fixed
 
+- **Un audiolibro suona sempre in ordine.** La riproduzione casuale resta
+  accesa sul lettore anche dopo la musica, e un libro in più file partiva con
+  i capitoli mescolati. Ora si spegne quando il libro parte, e resta spenta.
+
 - **Con il volume bloccato non dice più «volume abbassato».** Quando l'uscita
   del lettore ha il volume fisso (su Daphile capita spesso) il comando parte
   lo stesso, perché qualche plugin lo passa all'amplificatore, ma la risposta

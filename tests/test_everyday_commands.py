@@ -16,11 +16,13 @@ import actions
 from conftest import FakeLicense
 from lang import PACKS
 from messages import msg, set_lang
+from player.composite import Composite
 from player.errors import PlayerRefused
-from player.protocols import EVERYTHING
+from player.protocols import EVERYTHING, Capabilities
 from pro.kidsafe import KidSafe
 from router import Router
 from test_common_phrases import searched
+from test_composite import ShelfWithTracks
 from test_spoken_intents import THREE_FILES, Player, book_playing
 
 LANGS = sorted(PACKS)
@@ -269,6 +271,53 @@ def test_an_audiobook_is_neither_saved_nor_shuffled(phrase):
     reply = said(router, phrase)
     assert str(reply) == msg("not_for_books") and not reply.ok
     assert not {"favorites_add", "shuffle"} & set(player.names())
+
+
+def sent_before(commands, first, then):
+    return commands.index(first) < commands.index(then)
+
+
+HOBBIT_FILES = [{"url": f"http://abs/{n}.mp3", "duration": 600.0} for n in (1, 2, 3)]
+
+
+def a_shelf(files=HOBBIT_FILES):
+    return Composite(ShelfWithTracks({"b1": files}), Capabilities(streamable=True))
+
+
+@pytest.mark.parametrize("start, first", [(0, "1"), (700, "2")])
+def test_a_book_turns_off_the_shuffle_left_on(lms, transport, start, first):
+    # From the beginning and from where it was left: the two ways it starts.
+    a_shelf().enqueue(lms, "b1", start=start)
+    assert sent_before(transport.commands(), ORDER,
+                       ["playlist", "play", f"http://abs/{first}.mp3"])
+
+
+@pytest.mark.parametrize("mode", ["add", "insert"])
+def test_a_book_put_on_the_queue_keeps_its_order_too(lms, transport, mode):
+    a_shelf().enqueue(lms, "b1", mode)
+    assert transport.commands()[0] == ORDER
+
+
+def test_a_book_turns_off_the_shuffle_on_music_assistant(ma, ma_transport):
+    ma_playing(ma_transport)
+    a_shelf().enqueue(ma, "b1")
+    assert ma_transport.args_for("player_queues/shuffle")["shuffle_enabled"] is False
+    assert sent_before(ma_transport.commands(), "player_queues/shuffle",
+                       "player_queues/play_media")
+
+
+def test_a_book_starts_even_if_the_shuffle_will_not_go_off(ma, ma_transport):
+    ma_playing(ma_transport)
+    ma_transport.raise_on.add("player_queues/shuffle")
+    assert a_shelf().enqueue(ma, "b1") == 3
+    assert "player_queues/play_media" in ma_transport.commands()
+
+
+def test_the_shuffle_is_left_alone_when_there_is_no_order_to_keep(lms, transport):
+    a_shelf(HOBBIT_FILES[:1]).enqueue(lms, "b1")    # one file
+    a_shelf().enqueue(lms, "b1", start=1300)        # only the last one left
+    a_shelf([]).enqueue(lms, "b1")                  # nothing to hear
+    assert ORDER not in transport.commands()
 
 
 # -- help ---------------------------------------------------------------------------

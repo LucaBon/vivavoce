@@ -30,7 +30,7 @@ from .errors import PlayerError
 from .book_position import (CHAPTER_SLACK, LENGTH_TOLERANCE, chapter_point,
                             file_chapters, file_titles, resume_point, seconds,
                             seek_landed)
-from .book_listening import Listening, _from_library, _player_key
+from .book_listening import Listening, _from_library, _in_order, _player_key
 from .protocols import Capabilities, supports
 
 #: How the engine's three enqueue modes are spelled, as elsewhere
@@ -121,6 +121,7 @@ class Composite(Listening):
         if not urls:
             return 0
         key = _player_key(transport)
+        _in_order(transport, urls)
         if mode == "play":
             # One call, the one the protocol has for exactly this: Music
             # Assistant takes the whole list at once, and a play_url followed
@@ -177,6 +178,7 @@ class Composite(Listening):
         # resume point — through the old record, too, if this player had one.
         key = _player_key(transport)
         self._playing.pop(key, None)
+        _in_order(transport, urls[index:])
         transport.play_tracks(_queued(urls, book)[index:])
         # Where the file begins, not ``start - offset``: resume_point may
         # have moved the offset off ``start`` (the end margin).
