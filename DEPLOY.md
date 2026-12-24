@@ -594,6 +594,28 @@ uv run python localvoice/server.py       # "Parola chiave lato server attiva"
 7. Want the reply read aloud too? Tick **"🔊 leggi la risposta ad alta voce"**; the
    **Voci & lingue** panel then lets you pick natural per-language voices.
 
+### Material Skin inside the page
+
+On an LMS the link at the bottom of the page opens Material Skin over the
+scrolling area, with the microphone and the text box still one tap away. It runs
+from the plugin already installed on your LMS; the page is HTTPS and the music
+server is not, and a browser refuses to frame the second inside the first, so
+Vivavoce serves it under its own address.
+
+**The honest part.** This makes the server a front door to your LMS for
+everything it does not answer itself, behind the same Host allow-list and
+cross-site guard as every other route — and a stricter one, because the LMS
+classic interface acts on GET, so a cross-site GET arriving here is refused too
+(see [`localvoice/lmsproxy.py`](localvoice/lmsproxy.py)). Whatever your music
+server serves is then same-origin with the app: framing somebody's interface
+means trusting the machine behind it as much as this one. What the proxy cannot
+do is reach a *different* machine: the target is fixed when the server starts and
+no request can steer it. Long-lived replies (Material's live updates, audio
+played through the panel) each hold one of the 128 connection slots for as long
+as they last, which is a household-sized limit. Point `--material-url` at a
+Material somewhere else and both the panel and the forwarding switch off: you get
+a plain external link.
+
 ### Do not put this on the internet — and what to do if you must
 
 This server has **no accounts and no password**, by design: it is on your LAN,
@@ -653,6 +675,11 @@ nothing: detection is the default.)
 > of those four: when nothing matches your words it says so. Ask for a title it
 > has and it plays it; ask for something it does not and you get an answer
 > rather than a surprise.
+>
+> The audio is the second difference: Spotify Lossless is not delivered to
+> third-party Connect clients, so Spotty (librespot) still receives lossy Ogg
+> Vorbis at 320 kbps. On a bit-perfect chain TIDAL or Qobuz is the better
+> source.
 >
 > Note also that **a Spotty that is installed but not logged in still shows up**
 > as an available source: its menu is a "Spotify Credentials missing" notice and
