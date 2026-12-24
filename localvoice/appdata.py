@@ -18,7 +18,6 @@ import os
 import re
 import tempfile
 import threading
-import time
 from typing import Any, Dict, Optional
 
 import statefile
@@ -179,29 +178,6 @@ def lock_for(path: str) -> "threading.RLock":
 
 _write_lock = threading.Lock()
 
-# How long a write waits for whoever is reading the file on Windows, in
-# seconds before each new attempt: under a second in all. A state file is read
-# in well under a millisecond, and an antivirus lets go of it soon after.
-_REPLACE_WAITS = (0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.4)
-
-
-def _replace(tmp: str, path: str) -> None:
-    """``os.replace``, also while somebody is reading ``path``.
-
-    Windows refuses to replace a file that is open, even for reading, with a
-    ``PermissionError``: a phone asking for the licence at the moment another
-    one activated it was enough to lose the write. Elsewhere the same error is
-    a real permission problem, and is raised at once.
-    """
-    if os.name == "nt":
-        for wait in _REPLACE_WAITS:
-            try:
-                statefile.replace(tmp, path)
-                return
-            except PermissionError:
-                time.sleep(wait)
-    os.replace(tmp, path)
-
 
 def atomic_write_json(path: str, obj: Any, *, mode: Optional[int] = None) -> None:
     """Write ``obj`` as JSON, atomically and durably.
@@ -227,7 +203,7 @@ def atomic_write_json(path: str, obj: Any, *, mode: Optional[int] = None) -> Non
                 f.flush()
                 os.fsync(f.fileno())
             os.chmod(tmp, mode if mode is not None else 0o644)
-            _replace(tmp, path)
+            statefile.replace(tmp, path)
         except BaseException:
             try:
                 os.unlink(tmp)

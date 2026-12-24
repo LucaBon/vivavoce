@@ -33,6 +33,7 @@
   "engine/player/resilience.py",
   "engine/results.py",
   "engine/songs.py",
+  "engine/statefile.py",
   "engine/transport.py",
   "engine/wakematch.py",
   "localvoice/alternatives.py",

@@ -66,6 +66,11 @@
 
 ### Fixed
 
+- **Su Windows un salvataggio non si perde più se il file è in lettura.** PIN,
+  blocchi di kid-safe, licenza e prova stanno in piccoli file: salvarne uno
+  mentre un'altra richiesta lo leggeva poteva fallire, e una lettura in quel
+  momento lo dava per vuoto, cioè senza PIN o senza Pro. Ora si aspettano.
+
 - **Un audiolibro suona sempre in ordine.** La riproduzione casuale resta
   accesa sul lettore anche dopo la musica, e un libro in più file partiva con
   i capitoli mescolati. Ora si spegne quando il libro parte, e resta spenta.

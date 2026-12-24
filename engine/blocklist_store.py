@@ -20,6 +20,8 @@ import tempfile
 import threading
 from typing import List
 
+import statefile
+
 # The file holds the kid-safe PIN hash and the wrong-PIN lockout alongside the
 # terms, so it is written from two places (here and pro/kidsafe.py) and read
 # by every request. One process-wide lock keeps those writes from interleaving.
@@ -52,7 +54,7 @@ def _write_json_durably(path: str, state: dict) -> None:
                 f.flush()
                 os.fsync(f.fileno())
             os.chmod(tmp, 0o600)
-            os.replace(tmp, path)
+            statefile.replace(tmp, path)
         except BaseException:
             try:
                 os.unlink(tmp)
@@ -87,8 +89,7 @@ class JsonBlocklistStore:
 
     def _read_state(self) -> dict:
         try:
-            with open(self.path, encoding="utf-8") as f:
-                data = json.load(f)
+            data = json.loads(statefile.read_text(self.path))
             return data if isinstance(data, dict) else {}
         except (OSError, ValueError):
             return {}
@@ -107,8 +108,7 @@ class JsonBlocklistStore:
         carries the same pair, and the same reasoning at length).
         """
         try:
-            with open(self.path, encoding="utf-8") as f:
-                data = json.load(f)
+            data = json.loads(statefile.read_text(self.path))
         except FileNotFoundError:
             return {}
         return data if isinstance(data, dict) else {}

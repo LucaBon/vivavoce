@@ -126,45 +126,6 @@ def test_two_writers_never_promote_a_half_written_file(tmp_path):
     assert appdata.read_json(path) in payloads
 
 
-def _refuse_replacing(monkeypatch, times):
-    """``os.replace`` as Windows answers it while the file is being read."""
-    real, calls = os.replace, []
-
-    def replace(src, dst):
-        calls.append(dst)
-        if len(calls) <= times:
-            raise PermissionError(13, "Access is denied")
-        real(src, dst)
-
-    monkeypatch.setattr(appdata.os, "replace", replace)
-    monkeypatch.setattr(appdata.time, "sleep", lambda _: None)
-    return calls
-
-
-def test_on_windows_a_write_waits_for_the_reader(tmp_path, monkeypatch):
-    path = str(tmp_path / "state.json")
-    monkeypatch.setattr(appdata.os, "name", "nt")
-    calls = _refuse_replacing(monkeypatch, times=3)
-    appdata.atomic_write_json(path, {"v": 1})
-    monkeypatch.undo()
-    assert len(calls) == 4
-    assert appdata.read_json(path) == {"v": 1}
-
-
-@pytest.mark.parametrize("system, attempts", [
-    ("nt", len(appdata._REPLACE_WAITS) + 1), ("posix", 1)])
-def test_a_file_that_stays_locked_is_still_an_error(system, attempts, tmp_path,
-                                                    monkeypatch):
-    path = str(tmp_path / "state.json")
-    monkeypatch.setattr(appdata.os, "name", system)
-    calls = _refuse_replacing(monkeypatch, times=1000)
-    with pytest.raises(PermissionError):
-        appdata.atomic_write_json(path, {"v": 1})
-    monkeypatch.undo()
-    assert len(calls) == attempts
-    assert list(tmp_path.iterdir()) == []
-
-
 def test_no_temp_files_are_left_behind(tmp_path):
     appdata.atomic_write_json(str(tmp_path / "state.json"), {"v": 1})
     assert [p.name for p in tmp_path.iterdir()] == ["state.json"]
