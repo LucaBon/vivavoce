@@ -28,6 +28,24 @@
 
 ### Fixed
 
+- **Capisce molte più frasi di tutti i giorni**, in tutte e cinque le lingue.
+  «Metti qualcosa dei Pink Floyd», «una canzone dei Beatles», «un disco dei
+  Queen», "play some Oasis", «mets du Queen», «pon a los Beatles» mettono in
+  coda l'artista; se però esiste un brano con quel nome (*Qualcosa di grande*,
+  *Quelque chose de Tennessee*, *A mi manera*) suona quello, e se l'artista non
+  si trova lo dice invece di far partire altro. Funzionano anche «il disco X»,
+  «die Platte X», "put the album X on", le richieste gentili («puoi mettere…»,
+  «ich würde gern … hören»), «cambia canzone», «rimetti quella di prima», «chi
+  canta?», «di chi è questa canzone?».
+
+- **Il volume si regola anche senza nominarlo.** «Abbassa un po'», «è troppo
+  forte», «volume a metà», «al massimo» (100) e «al minimo» (0). Un volume che
+  non si riesce a leggere («metti il volume come prima») riceve una risposta, e
+  non fa più partire una canzone.
+
+- **In tedesco, «mach die Musik in 30 Minuten aus» è un timer.** Prima fermava
+  la musica subito.
+
 - **Le parole di cortesia non confondono più i comandi.** «Metti Time in
   cucina per favore» suona in cucina, «metti Time per favore in cucina» cerca
   *Time*, «per favore vai avanti di 30 secondi» non salta più il brano. In
