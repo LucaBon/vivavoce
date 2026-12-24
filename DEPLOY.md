@@ -577,7 +577,7 @@ uv run python localvoice/server.py       # "Parola chiave lato server attiva"
 
 ### Using it from a phone
 1. Same Wi-Fi as the server PC.
-2. Open **Chrome/Edge** at `https://<this-pc-ip>:8730`.
+2. Open **Chrome** at `https://<this-pc-ip>:8730`.
 3. First time: "connection not private" (self-signed cert) → **Advanced → Proceed**, once.
 4. The page opens the *"📱 Installa come app"* panel by itself, because it can tell the
    certificate is not trusted. Follow its two steps — they are the ones for **your**

@@ -43,13 +43,12 @@ unlocks the hands-free features and funds development:
 
 | Free | Pro (one-time license) |
 |---|---|
-| Typed commands (the text box, works on every device over plain HTTP) | 🎙️ **Microphone** tap-to-talk |
-| All search & playback: local library, TIDAL, Qobuz, Spotify, "did you mean" with tappable choices | 🪄 **Wake word** («vivavoce metti Time») |
-| Transport, volume slider, sleep timer, now-playing panel with artwork | 🌍 **Multilingual read-back voices** |
-| Docker / Home Assistant app / bare Python, HTTPS + PWA install | 🧒 **Kid-safe**: PIN-protected blocklist, enforced server-side for every device *asking Vivavoce*[^kidsafe] |
-| Updates | 🛋️ **Multi-room**: room selector + «metti X **in cucina**» voice targeting |
-| | 🏠 **Local speech recognition**: Whisper on *your* server — mic audio never leaves the LAN |
-| | Future Pro features — and priority on your feedback |
+| 🎙️ **Microphone**, tap-to-talk, with the browser's own speech recognition | 🪄 **Wake word** («vivavoce metti Time») |
+| Typed commands (the text box, works on every device over plain HTTP) | 🌍 **Multilingual read-back voices** |
+| All search & playback: local library, TIDAL, Qobuz, Spotify, "did you mean" with tappable choices | 🧒 **Kid-safe**: PIN-protected blocklist, enforced server-side for every device *asking Vivavoce*[^kidsafe] |
+| Transport, volume slider, sleep timer, now-playing panel with artwork | 🛋️ **Multi-room**: room selector + «metti X **in cucina**» voice targeting |
+| Docker / Home Assistant app / bare Python, HTTPS + PWA install | 🏠 **Local speech recognition**: Whisper on *your* server — mic audio never leaves the LAN |
+| Updates | Future Pro features — and priority on your feedback |
 
 [^kidsafe]: To be exact about what it covers, because a child-safety promise
     deserves it: the blocklist is enforced on the server, so it holds for
@@ -63,7 +62,7 @@ unlocks the hands-free features and funds development:
     assistant safe to hand to a child; it does not make the whole system
     child-proof.
 
-**Every install starts with 14 days of full Pro**, microphone included — no
+**Every install starts with 14 days of full Pro** — no
 key, no card, no account. The window opens the first time the server starts
 and is stored next to the license, so it cannot be re-armed by clearing the
 browser. When it ends nothing breaks and nothing is deleted: you are back to
@@ -150,9 +149,9 @@ English page):
 > Where the browser's own recogniser cannot reach its cloud service — **Edge**,
 > often: the mic lights up and goes dark half a second later — the page carries
 > on by itself with **local recognition** on the server, and continuous listening
-> with the **server-side wake word**: `docker compose` builds both in (`ASR=1`,
+> with the **server-side wake word** (both Pro): `docker compose` builds both in (`ASR=1`,
 > `WAKEWORD_VOSK=1`), `uv sync --group asr --group wakeword-vosk` installs them.
-> Without them, the page offers to open itself in Chrome.
+> Without them, or without Pro, the page says so and offers to open itself in Chrome.
 > The **text box works everywhere**, even plain HTTP. Full setup — Docker, HTTPS,
 > autostart on Windows/Linux — is in **[DEPLOY.md](DEPLOY.md)**.
 

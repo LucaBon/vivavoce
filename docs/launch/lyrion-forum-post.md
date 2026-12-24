@@ -85,17 +85,17 @@ back to a plain link to it.
   report **on your device** and opens a pre-filled GitHub issue you can read
   before sending — nothing is sent by itself. (Full PRIVACY.md in the repo.)
 
-**Model**: the core is free and **open source (AGPL)** — typed commands, all
-the search/playback, transport, now-playing, queue, favourites. The hands-free
-extras (mic, wake word, read-back voices, local speech recognition, multi-room,
+**Model**: the core is free and **open source (AGPL)** — tap-to-talk, typed
+commands, all the search/playback, transport, now-playing, queue, favourites. The
+hands-free extras (wake word, read-back voices, local speech recognition, multi-room,
 PIN-protected kid-safe) are a one-time **Pro license: 11,90 €, launch price
 8,90 €** for the household, up to 5 devices, no subscription, works offline
 forever.
 
-**Every install starts with 14 days of full Pro**, microphone included — no
+**Every install starts with 14 days of full Pro** — no
 key, no card, no account, and no network call: it's a timestamp in the data
 directory. When it ends nothing breaks and nothing is deleted, you're just back
-to typed commands. And if you buy and change your mind, Lemon Squeezy refunds
+to tap-to-talk and typed commands. And if you buy and change your mind, Lemon Squeezy refunds
 within **14 days, no questions asked** — I never see your payment data.
 
 The license check is deliberately trust-based and unobfuscated — the key is

@@ -60,16 +60,16 @@ field says so instead of accepting it. Both engines are offered, pick either. Th
 installing the local CA for *your* device and verifies by itself that it
 worked. No telemetry, no account, nothing leaves your LAN.
 
-**Price:** core is free and open source (AGPL) — typing, all search/playback,
-transport, now-playing, queue, favourites. Hands-free (mic, wake word,
+**Price:** core is free and open source (AGPL) — tap-to-talk, typing, all
+search/playback, transport, now-playing, queue, favourites. Hands-free (wake word,
 read-back voices, local speech recognition, multi-room, PIN-protected
 kid-safe) is a one-time **Pro license, 11.90 € (8.90 € at launch)** per
 household, 5 devices, offline forever, no subscription. The gate is
 trust-based and unobfuscated by design.
 
 **You don't have to decide up front:** every install gets
-**14 days of full Pro**, mic included, with no key and no card. When it ends
-nothing breaks — typed commands keep working. And Lemon Squeezy refunds within
+**14 days of full Pro**, with no key and no card. When it ends
+nothing breaks — tap-to-talk and typed commands keep working. And Lemon Squeezy refunds within
 14 days, no questions asked.
 
 Repo: **https://github.com/LucaBon/vivavoce** · Pro: **<<LEMON SQUEEZY LINK>>**
