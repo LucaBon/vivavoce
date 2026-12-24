@@ -45,7 +45,7 @@ CAPABILITY_METHODS = {
     "favorites": ("favorites_items", "favorites_playlist_play"),
     "favorites_add": ("favorites_add",),
     "shuffle": ("shuffle",),
-    "repeat": ("repeat",),
+    "repeat": ("repeat", "repeat_mode"),
     "mute": ("mute",),
     "genres": ("local_genres", "play_local_genre"),
     "years": ("local_years", "play_local_year"),

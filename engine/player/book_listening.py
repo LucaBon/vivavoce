@@ -126,18 +126,25 @@ def _from_library(fetch, item_id: str) -> Any:
         raise
 
 
-def _in_order(transport: Any, urls: List[str]) -> None:
-    """Shuffle off, before the files of a book go on the queue. It is the
-    player's standing setting, not the queue's: left on by last night's music,
-    it would play the chapters in any order. It stays off afterwards — nobody
-    is listening for the moment the book ends.
+def _in_order(transport: Any, urls: List[str], mode: str = "play") -> None:
+    """Nothing left on by last night's music may play the files of a book in
+    any order, or the first one for ever. Shuffle and repeat are the player's
+    standing settings, not the queue's. Turned off before the files are sent,
+    and left off — nobody is listening for the moment the book ends.
 
-    A book in one file has no order to lose, and leaves the setting alone. A
-    player that refuses costs the order, not the book; one that is not there
+    A book in one file has no order to lose, so its shuffle is left alone. Of
+    the repeats only the single track's goes: the whole queue's does no harm
+    until the book is over, and may be how the household always listens. That
+    takes a reading. A book going in behind something (``add``, ``insert``)
+    leaves it, because the track repeating is the one playing.
+
+    A player that refuses costs the order, not the book; one that is not there
     says so when the files are sent.
     """
     if len(urls) > 1 and supports(transport, "shuffle"):
-        try:
+        with contextlib.suppress(PlayerError):
             transport.shuffle(False)
-        except PlayerError:
-            pass
+    if mode == "play" and supports(transport, "repeat"):
+        with contextlib.suppress(PlayerError):
+            if transport.repeat_mode() == "one":
+                transport.repeat("off")

@@ -121,7 +121,7 @@ class Composite(Listening):
         if not urls:
             return 0
         key = _player_key(transport)
-        _in_order(transport, urls)
+        _in_order(transport, urls, mode)
         if mode == "play":
             # One call, the one the protocol has for exactly this: Music
             # Assistant takes the whole list at once, and a play_url followed

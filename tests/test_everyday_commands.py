@@ -320,6 +320,46 @@ def test_the_shuffle_is_left_alone_when_there_is_no_order_to_keep(lms, transport
     assert ORDER not in transport.commands()
 
 
+@pytest.mark.parametrize("start, first", [(0, "1"), (700, "2"), (1300, "3")])
+def test_a_book_turns_off_the_repeat_of_one_track(lms, transport, start, first):
+    # Or its first file plays for ever — the last one too, when that is all
+    # there is left to hear.
+    transport.responses["status"] = status(**{"playlist repeat": 1})
+    a_shelf().enqueue(lms, "b1", start=start)
+    assert sent_before(transport.commands(), NO_REPEAT,
+                       ["playlist", "play", f"http://abs/{first}.mp3"])
+
+
+@pytest.mark.parametrize("said_", [{}, {"playlist repeat": 0}, {"playlist repeat": 2}])
+def test_a_book_leaves_every_other_repeat_as_it_was(lms, transport, said_):
+    transport.responses["status"] = status(**said_)
+    a_shelf().enqueue(lms, "b1")
+    assert not [c for c in transport.commands() if c[:2] == ["playlist", "repeat"]]
+
+
+@pytest.mark.parametrize("mode", ["add", "insert"])
+def test_the_track_playing_goes_on_repeating_when_a_book_is_queued(lms, transport, mode):
+    transport.responses["status"] = status(**{"playlist repeat": 1})
+    a_shelf().enqueue(lms, "b1", mode)
+    assert NO_REPEAT not in transport.commands()
+
+
+def test_a_repeat_that_cannot_be_read_does_not_cost_the_book(lms, transport):
+    transport.raise_on.add("status")
+    assert a_shelf().enqueue(lms, "b1") == 3
+    assert ["playlist", "play", "http://abs/1.mp3"] in transport.commands()
+
+
+@pytest.mark.parametrize("was, sent", [("one", {"repeat_mode": "off"}), ("all", None),
+                                       ("off", None)])
+def test_the_same_repeat_on_music_assistant(ma, ma_transport, was, sent):
+    ma_playing(ma_transport)
+    ma_transport.responses["player_queues/get"]["repeat_mode"] = was
+    a_shelf().enqueue(ma, "b1")
+    args = ma_transport.args_for("player_queues/repeat")
+    assert (args and {"repeat_mode": args["repeat_mode"]}) == sent
+
+
 # -- help ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("lang", LANGS)

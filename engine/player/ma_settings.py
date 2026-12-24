@@ -32,6 +32,11 @@ class MusicAssistantSettings:
         return self._call("player_queues/repeat", queue_id=self._queue_id(),
                           repeat_mode=mode)
 
+    def repeat_mode(self) -> str:
+        """The queue's ``repeat_mode``: ``"off"`` when not said."""
+        queue = self._dict("player_queues/get", queue_id=self._queue_id())
+        return str(queue.get("repeat_mode") or "off")
+
     def mute(self, on: bool = True) -> Any:
         """Silence the player without stopping it. Refused by a player that
         has no mute of its own."""

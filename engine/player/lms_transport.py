@@ -265,6 +265,11 @@ class LMSTransport:
         """Repeat ``"one"`` track, the queue (``"all"``) or nothing (``"off"``)."""
         return self.command("playlist", "repeat", _REPEAT[mode])
 
+    def repeat_mode(self) -> str:
+        """What :meth:`repeat` last set, by anyone: ``"off"`` when not said."""
+        said = str(self.command("status", "-", "1", "tags:a").get("playlist repeat"))
+        return next((mode for mode, n in _REPEAT.items() if n == said), "off")
+
     def sleep(self, seconds: int) -> Dict[str, Any]:
         """Stop playback after ``seconds`` (LMS native sleep timer); 0 cancels."""
         return self.command("sleep", str(max(0, int(seconds))))

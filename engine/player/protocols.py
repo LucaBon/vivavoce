@@ -224,7 +224,7 @@ class MusicLibrary(Protocol):
     #   favorites_add  favorites_add(playing) -> "added" | "exists" |
     #                  "unsavable"; ``playing`` is a now_playing_info()
     #   shuffle        shuffle(on)
-    #   repeat         repeat("one" | "all" | "off")
+    #   repeat         repeat("one" | "all" | "off"), repeat_mode()
     #   mute           mute(on)
     #   services       installed_services, known_services, can_search,
     #                  can_play, note_playback_failure,
