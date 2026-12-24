@@ -14,12 +14,15 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
+from artists import is_them
 from candidates import _dispatch_play
+from connectors import for_lang
 from guard import Guard, is_blocked_item
 from matching import (GATE, LIST_LIMIT, LOCAL_CONFIDENT, ActionResult,
                       _MODE_SUFFIX, _dedup_by_title_artist, _did_you_mean,
-                      _score, _strip_lead_filler, unreachable)
-from messages import msg
+                      _score, _strip_lead_filler, is_called, parse_some,
+                      parse_song_query, unreachable)
+from messages import get_lang, msg
 from player.errors import PlayerError
 from player.protocols import service_label
 
@@ -145,6 +148,10 @@ def play_local(lms, query: Optional[str], *, mode: str = "play",
     if guard and guard.blocks(query):
         return ActionResult(msg("blocked"), ok=False, kind=GATE)
     try:
+        if mode == "play":
+            some = _some_local_artist(lms, query, guard)
+            if some is not None:
+                return some
         blocked = set()
         groups = [
             g for g in (
@@ -178,6 +185,29 @@ def play_local(lms, query: Optional[str], *, mode: str = "play",
         return ActionResult(speech, ok=True, terms=[item["title"]])
     except PlayerError:
         return unreachable()
+
+
+def _some_local_artist(lms, query: str,
+                       guard: Optional[Guard]) -> Optional[ActionResult]:
+    """``artists.some_artist`` against the local library: None when ``query``
+    asks for no artist, or is the name of a track here, or names nobody here
+    without saying it was a name ("some …")."""
+    some = parse_some(query)
+    if some is None:
+        return None
+    who, said = some
+    if not who:
+        return ActionResult(msg("ask_title"), ok=False)
+    title = parse_song_query(query)["title"]
+    if any(is_called(query, t.get("title"))
+           for t in lms.local_track_candidates(query)):
+        return None
+    if any(is_them(who, a.get("title"))
+           for a in lms.local_artist_candidates(who)):
+        return play_local_artist(lms, who, guard=guard)
+    if said and for_lang(get_lang()).some_alone.match(title or ""):
+        return ActionResult(msg("local_not_found", query=query), ok=False)
+    return None
 
 
 def play_local_artist(lms, query: Optional[str], *,

@@ -2,6 +2,7 @@
  "ref": "v0.9.0",
  "files": [
   "engine/actions.py",
+  "engine/artists.py",
   "engine/blocklist_store.py",
   "engine/candidates.py",
   "engine/catalogs/__init__.py",

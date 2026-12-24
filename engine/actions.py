@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import Dict, Optional
 
+from artists import album_of_artist, play_artist, some_artist
 from guard import Guard, is_blocked_item
 from matching import (CONFIDENT_SCORE, DIDYOUMEAN_LIMIT, EXACT_SCORE, GATE,
                       UNREACHABLE, unreachable,
@@ -91,6 +92,10 @@ def play_song(lms, query: Optional[str], *, mode: str = "play",
         # both — then rank/disambiguate using the parsed parts.
         search_text = " ".join(p for p in (title, artist) if p) or title
         tracks = lms.search_tracks(search_text)
+        if mode == "play":  # «una canzone dei Beatles», "some Pink Floyd"
+            some = some_artist(lms, query, title, tracks, guard=guard)
+            if some is not None:
+                return some
         if not tracks:
             return ActionResult(msg("no_track_found", title=title), ok=False)
         return _resolve_song(lms, tracks, title, artist, mode=mode, guard=guard,
@@ -232,6 +237,9 @@ def play_album(lms, album: Optional[str], *, guard: Optional[Guard] = None) -> A
         return ActionResult(msg("blocked"), ok=False, kind=GATE)
     try:
         cands = lms.album_candidates(album)
+        theirs = album_of_artist(lms, album, cands, guard=guard)
+        if theirs is not None:  # «il disco dei Queen»
+            return theirs
         if not cands:
             return ActionResult(msg("album_not_found", album=album), ok=False)
         item = _rank(album, cands)[0][1]  # best title match, not blindly the first
@@ -245,39 +253,6 @@ def play_album(lms, album: Optional[str], *, guard: Optional[Guard] = None) -> A
     name = item["title"] or album
     return started(lms, ActionResult(msg("playing_album", album=name),
                                      ok=True, terms=[name]), guard)
-
-
-def play_artist(lms, artist: Optional[str], *, guard: Optional[Guard] = None) -> ActionResult:
-    artist = (artist or "").strip()
-    if not artist:
-        return ActionResult(msg("ask_artist"), ok=False)
-    if guard and guard.blocks(artist):
-        return ActionResult(msg("blocked"), ok=False, kind=GATE)
-    try:
-        cands = lms.artist_candidates(artist)
-        if not cands:
-            return ActionResult(msg("artist_not_found", artist=artist), ok=False)
-        # Best name match, not blindly the first — the same shape play_album
-        # and play_playlist already use. The search is an ARTIST search, so its
-        # top row is usually right; "usually" is what put a lullaby label ahead
-        # of the band one layer down, and this costs nothing.
-        item = _rank(artist, cands)[0][1]
-        if not _resolved_enough(lms, artist, item):
-            return ActionResult(msg("artist_not_found", artist=artist), ok=False)
-        if guard and guard.blocks_item(item):
-            return ActionResult(msg("blocked"), ok=False, kind=GATE)
-        tracks = lms.artist_tracks(item)
-        if not tracks:
-            return ActionResult(msg("artist_unplayable", artist=artist), ok=False)
-        if guard and guard.restricted:
-            tracks = [t for t in tracks if not guard.blocks_item(t)]
-            if not tracks:
-                return ActionResult(msg("blocked"), ok=False, kind=GATE)
-        lms.play_tracks(tracks)
-    except PlayerError:
-        return unreachable()
-    return started(lms, ActionResult(msg("playing_artist", artist=artist),
-                                     ok=True, terms=[artist]), guard)
 
 
 def play_playlist(lms, name: Optional[str], *, guard: Optional[Guard] = None) -> ActionResult:
@@ -370,7 +345,8 @@ def play_radio(lms, name: Optional[str], *, guard: Optional[Guard] = None) -> Ac
 from matching import (BLOCKLIST, LIST_LIMIT, NEAR_ARTIST_SCORE, _LEAD_FILLER,
                       _strip_lead_filler, LOCAL_CONFIDENT, _label,
                       _APOSTROPHES, _FOLD_MAP, _ALBUM_SEP, _ARTIST_SEP,
-                      _NOT_AN_ARTIST, _fold, _normalize_apart)
+                      _NOT_AN_ARTIST, _fold, _normalize_apart,
+                      parse_some, is_called)
 from guard import (BLOCKED_SPEECH, NOT_OWNER_SPEECH, parse_blocklist,
                    is_blocked, ITEM_NAME_FIELDS, add_block, remove_block,
                    list_blocks, editing)
@@ -378,8 +354,10 @@ from transport import (VOLUME_STEP, pause, resume, next_track, previous_track,
                        change_volume, set_volume, MAX_SLEEP_MINUTES, set_sleep,
                        cancel_sleep, now_playing, clear_queue, queue_list,
                        MAX_SEEK_SECONDS, _span, _seconds, seek_relative)
+from artists import SOME_ARTIST_SCORE, _if_them, _is_quantifier, is_them
 from candidates import (top_tracks_list, _LOCAL_KIND, _dispatch_play,
                         choose_from, choose_by_name, _is_the_whole_request)
 from library import (_LOCAL_KIND_RANK, _local_group, library_candidates,
-                     best_match_score, play_local, play_local_artist,
+                     _some_local_artist, best_match_score, play_local,
+                     play_local_artist,
                      local_albums_list, IMPORT_OFFLINE, _import_offline)

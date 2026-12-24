@@ -333,3 +333,32 @@ def parse_song_query(text: Optional[str], *,
         title, artist = head, tail
         break
     return {"title": title or None, "artist": artist, "album": album}
+
+
+def parse_some(text: Optional[str]) -> Optional[tuple]:
+    """``(who, said)`` when ``text`` asks for some of an artist — «una canzone
+    dei Beatles», "some Pink Floyd" — and None when it does not.
+
+    ``said`` is whether a connector names them: with it nothing but a title can
+    be meant instead, without it ("some …") anything can. ``who`` is ``""``
+    when nobody is named at all («una canzone»).
+    """
+    conn = for_lang(get_lang())
+    text = (text or "").strip()
+    if conn.some_alone.match(text):
+        # One word alone is a record ("Something", «Algo»).
+        return ("", True) if " " in text else None
+    m = conn.some_of.match(text)
+    said = bool(m)
+    m = m or conn.some.match(text)
+    who = m.group(2).strip() if m else ""
+    if not who or _normalize(who) in conn.not_an_artist:
+        return None
+    return who, said
+
+
+def is_called(name: Optional[str], title: Optional[str]) -> bool:
+    """Whether ``title`` is ``name``, whatever edition it is of."""
+    bare = re.split(r"\s*[(\[]|\s+-\s+", title or "")[0]
+    return bool(_normalize(name)) and _normalize(name) in (
+        _normalize(bare), _normalize(title))
