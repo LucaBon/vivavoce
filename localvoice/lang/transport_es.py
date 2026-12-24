@@ -28,22 +28,41 @@ PATTERNS = {
     "sleep_first": c(rf"{_START}(?:dentro\s+de|en)\s+(.+?),?\s+"
                      rf"(?:{_V_OFF}|{acc('pon')}\w*\b.*\ben\s+pausa)\b.*$"),
     "next_explicit": c(_skip(rf"(?:siguiente|{acc('próxima')}|{acc('próximo')})",
-                             rf"de\s+{acc('después')}")),
-    "prev_explicit": c(_skip(r"(?:anterior|previa)", r"de\s+antes")),
+                             rf"de\s+{acc('después')}")
+                       + rf"|{_START}(?:cambia\s+(?:de|la)\s+{_SONG}"
+                       rf"|(?:(?:{_PLAY})\s+)?otr[ao]\s+{_SONG}){_END}"),
+    "prev_explicit": c(_skip(r"(?:anterior|previa)", r"de\s+antes")
+                       + rf"|{_START}(?:(?:{_PLAY}|vuelve\s+a\s+poner)\s+)?"
+                       rf"(?:la\s+de\s+antes|la\s+anterior){_END}"),
     # «toca» is a play verb and also who is playing.
     "nowplaying_explicit": c(
         rf"{_START}{acc('quién')}\s+toca(?:\s+(?:esto|ahora"
-        rf"|est[ea]\s+{_SONG}))*{_END}"),
+        rf"|est[ea]\s+{_SONG}))*{_END}"
+        # who sings, whose it is, what it is called
+        rf"|{_START}(?:{acc('cómo')}\s+se\s+(?:llama|titula)"
+        rf"|{acc('cuál')}\s+es\s+el\s+(?:{acc('título')}|nombre)(?:\s+de)?"
+        rf"|de\s+{acc('quién')}\s+es|{acc('quién')}\s+(?:es|la\s+canta|canta))"
+        rf"(?:\s+(?:esto|est[ea]|(?:est[ea]|la|el)\s+{_SONG}|(?:el|la)\s+cantante"
+        rf"|el\s+(?:artista|grupo)))?{_END}"),
     # The negated imperative is a different word («no pongas»), and «no quiero
     # escuchar X» is anchored out of the play steps; what reached one was the
     # radio and the favourites, whose verbs are searched for anywhere.
     "negated": c(rf"^(?:{_LEAD}[,\s]+)*no\s+(?:(?:me|lo|la|nos)\s+)?"
                  r"(?:pong\w*|reproduz\w*|toques|escuches|pares|apagues|quites"
                  rf"|detengas|quiero|{acc('quería')})\b"),
-    "vol_set": c(rf"{_START}(?:(?:{_PLAY}|ajusta|{_V_UP}|{_V_DOWN})\s+)?"
+    "vol_set": c(rf"{_START}(?:(?:(?:{_PLAY}|{_V_UP}|{_V_DOWN})\s+(?:la\s+"
+                 rf"{acc('música')}\s+)?)?a\s+(?P<at>medio|todo)\s+volumen"
+                 r"|(?P<half>medio)\s+volumen"
+                 rf"|(?:el\s+)?volumen\s+(?P<end>{acc('máximo')}|{acc('mínimo')})"
+                 rf"|(?:{_PLAY}|{_V_UP}|{_V_DOWN})\s+(?:la\s+{acc('música')}\s+)?"
+                 rf"(?P<way>al\s+(?:{acc('máximo')}|{acc('mínimo')})|a\s+tope)){_END}"
+                 rf"|{_START}(?:(?:{_PLAY}|ajusta|{_V_UP}|{_V_DOWN})\s+)?"
                  rf"(?:(?:el\s+)?{_LOUD}\s+(?:al|a|en|hasta(?:\s+el)?)\s+"
                  rf"(?P<to>{_LEVEL})|el\s+volumen\s+(?P<level>\d+)"
                  rf"|(?<!\w\s)volumen\s+(?P<bare>\d+))"
                  rf"(?:\s*%|\s+por\s*ciento)?{_END}"),
+    # What it is set to was not read — see transport_it.py.
+    "vol_ask": c(rf"{_START}(?:(?:{_PLAY}|ajusta)\s+)?(?:(?:el\s+{_LOUD}|volumen)\s+"
+                 rf"(?:al?|en|hasta|como|{acc('más')}|menos)\b.*|el\s+volumen)$"),
     "choose_bare": c(rf"^(?:(?:{_PLAY}|elige|escoge|quiero)\s+)?([^\W_]+){_END}"),
 }

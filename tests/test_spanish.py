@@ -600,7 +600,7 @@ _MUST_PLAY = [
     "pon Para Todos los Públicos",         # the «para» trap
     "pon El Sonido de la Calle",           # a device noun inside a title
     "pon Radiohead",                       # «radio» must not match inside a word
-    "pon algo de Pink Floyd",              # the partitive with no marker noun
+    "pon algo de Rosalía",                 # the partitive with no marker noun
     "pon la música de Rosalía",
     "pon Time por favor",                  # the politeness tail
     "ponme Time",                          # the clitic

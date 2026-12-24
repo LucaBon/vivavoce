@@ -55,8 +55,8 @@ CODE = "es"
 # The closed word lists these patterns are built from, and the two builders
 # composed out of them.
 from .words_es import (  # noqa: F401
-    DEV, _ACCLASS, _C_DOWN, _C_UP, _CL, _DE, _END, _L, _LEAD, _LOCAL, _PLAY,
-    _TAIL, _V_DOWN, _V_OFF, _V_ON, _V_UP, COURTESY, acc)
+    DEV, _ACCLASS, _C_DOWN, _C_UP, _CL, _DE, _END, _L, _LEAD, _LOCAL, _LOUDER,
+    _PLAY, _SOFTER, _TAIL, _V_DOWN, _V_OFF, _V_ON, _V_UP, COURTESY, acc)
 
 # An explicit source in front of the verb («en Tidal pon Time», «desde Qobuz
 # pon Time»), so the anchor on ``is_play`` does not cost the one phrase shape
@@ -129,8 +129,8 @@ PATTERNS = {
     # «pon Más Fuerte» still plays it. Same trade as it.py's «più forte»,
     # de.py's «lauter» and fr.py's «plus fort», and «más» earns it: it opens a
     # great many Spanish titles.
-    "vol_up_loose": c(rf"{_C_UP}"),
-    "vol_down_loose": c(rf"{_C_DOWN}"),
+    "vol_up_loose": c(rf"{_C_UP}|{_LOUDER}"),
+    "vol_down_loose": c(rf"{_C_DOWN}|{_SOFTER}"),
 
     # -- sleep ---------------------------------------------------------------
     # The captured tail must parse as a duration (see DURATIONS), which is what
@@ -291,7 +291,9 @@ PATTERNS = {
     "name_pick": c(rf"(?:(?:{_PLAY})\s+)?(.+?){_END}"),
 
     # -- the named-thing steps -----------------------------------------------
-    "album": c(rf"\b(?:{_PLAY})\s+(?:{_L})?(?:{acc('álbum')}|disco)\s+(.+?){_END}"),
+    # «el disco» only with its article: «pon Disco Inferno».
+    "album": c(rf"\b(?:{_PLAY})\s+(?:(?:{_L})?{acc('álbum')}"
+               rf"|{_L}(?:disco|cd|vinilo))\s+(.+?){_END}"),
     "playlist": c(rf"\b(?:{_PLAY})\s+(?:{_L})?"
                   rf"(?:playlist|lista(?:\s+de\s+{acc('reproducción')})?)"
                   rf"\s+(.+?){_END}"),
@@ -301,7 +303,7 @@ PATTERNS = {
     # canciones de X» is the ordinary way to ask in Spanish.
     "artist": c(rf"\b(?:{_PLAY})\s+"
                 rf"(?:(?:{_L})?{acc('música')}\s+{_DE}"
-                rf"|(?:algo|todo|un\s+poco)\s+{_DE}"
+                rf"|todo\s+{_DE}"
                 rf"|(?:todas\s+las\s+|las\s+|unas\s+|algunas\s+"
                 rf"|un\s+poco\s+de\s+)?(?:canciones|temas)\s+{_DE}"
                 rf"|(?:{_L})?(?:artista|grupo)\s+)(.+?){_END}"),

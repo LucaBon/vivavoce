@@ -55,7 +55,9 @@ from .numbers_de import (  # noqa: F401
 
 CODE = "de"
 # The closed word lists these patterns are built from.
-from .words_de import _ADV, _DEV, _DEVICE, _LOCAL, _NAMED, _VERB_DEV, COURTESY  # noqa: F401
+from .words_de import (  # noqa: F401
+    _ADV, _DEV, _DEVICE, _FILL, _LOCAL, _LOUDER, _NAMED, _NAMING, _PARTICLE, _SOFTER,
+    _VERB_DEV, _WANT, COURTESY)
 
 # One entry per routing step; the handle() flow is identical across languages.
 # ``service`` is a template expanded per streaming service name.
@@ -81,7 +83,8 @@ PATTERNS = {
                  # matches. «mach das nächste Lied auf» still skips: it is
                  # ``next_explicit`` (transport_de.py), read before this gate.
                  r"|\bmach(?:e)?\b.*\b(?:an|auf|ab)\s*$"
-                 r"|\bich\s+(?:will|m(?:ö|oe)chte|mag)\b"),
+                 r"|\bich\s+(?:will|m(?:ö|oe)chte|mag|h(?:ä|ae)tte\s+gern(?:e)?)\b"
+                 r"|^lass\b.*\blaufen\s*$|^\w+\s+du\b.*\banmachen\s*$"),
     # «hör auf» belongs here rather than in ``pause``, and for the reason
     # «metti in pausa» does in Italian: it carries a play verb, so the
     # is_play gate would never let ``pause`` see it, and the phrase went
@@ -180,8 +183,8 @@ PATTERNS = {
                   rf"|{_DEV}leiser\s*$"),
     # Loose forms that name no control: gated on is_play in the router, so a
     # title containing them still plays (see the Italian pack).
-    "vol_up_loose": c(r"\blauter\b"),
-    "vol_down_loose": c(r"\bleiser\b"),
+    "vol_up_loose": c(rf"\blauter\b|{_LOUDER}"),
+    "vol_down_loose": c(rf"\bleiser\b|{_SOFTER}"),
     # Sleep timer. German writes the verb on either side of the duration
     # («schalt in 30 Minuten aus», «in 30 Minuten ausschalten»), so the verb
     # is required by a lookahead over the whole phrase and the capture starts
@@ -210,7 +213,9 @@ PATTERNS = {
                # no equivalent of: the captured tail must still parse through
                # DURATIONS, so a phrase that is not a duration falls through.
                r"|(?=.*\bh(?:ö|oe)r(?:e|en|st|t)?\b)"
-               r".*\bauf(?:\s+zu\s+(?:spielen|h(?:ö|oe)ren))?\s*$)"
+               r".*\bauf(?:\s+zu\s+(?:spielen|h(?:ö|oe)ren))?\s*$"
+               # «mach die Musik in 30 Minuten aus», which ``pause`` has too.
+               r"|(?=.*\b(?:mach|dreh)\w*\b).*\baus\s*$)"
                r".*?\bin\s+(.+)$"),
     "sleep_cancel": c(r"^(?:l(?:ö|oe)sch\w*|entferne?|brich|beende"
                       r"|deaktiviere|storniere)\b.{0,20}"
@@ -254,8 +259,7 @@ PATTERNS = {
     # The trailing «an»/«hören» is the separable verb catching up with its
     # own particle («mach Musik für die Party an»).
     "mood": c(r"^(?:(?:spiel(?:e|en)?|leg(?:e)?|mach(?:e)?|starte?"
-              r"|h(?:ö|oe)r(?:e)?|ich\s+(?:will|m(?:ö|oe)chte|mag))"
-              r"\s+(?:mir\s+)?)?"
+              rf"|h(?:ö|oe)r(?:e)?|ich\s+mag|{_WANT})\s+{_FILL})?"
               r"(?:irgendwas|irgendwelche|etwas|was|ein\s+bisschen"
               r"|ein\s+wenig|musik|lieder|songs|st(?:ü|ue)cke)"
               r"\s+(.+?)"
@@ -293,7 +297,7 @@ PATTERNS = {
                # cross-product test: five reviews running found the same
                # thing — a guard widened, its catcher not widened with it.
                rf"(?!\s*(?:{_ADV}\s+)*"
-               r"(?:an|auf|ab|aus|lauter|leiser|weiter|stopp?)\s*$)"
+               r"(?:(?:in\s.+\s)?aus|an|auf|ab|lauter|leiser|weiter|stopp?)\s*$)"
                r"\s+(.+?)(?:\s+(?:an|auf|ab))?\s*$"),
     "choose_number": c(r"(?:spiel(?:e)?|nimm|w(?:ä|ae)hl(?:e)?)?\s*"
                        r"(?:die\s+)?nummer\s+([a-z0-9äöüß]+)\s*$"),
@@ -341,25 +345,22 @@ PATTERNS = {
     # which is the same trade ``generic_play_suffix`` already makes and the
     # opposite of the one ``generic_play`` makes — there, the plain verbs are
     # alone, so nothing has to be given up at all.
-    "album": c(r"\b(?:spiel(?:e|en)?|leg(?:e)?|starte?|mach(?:e)?)\s+"
-               r"(?:d(?:as|ie|en)\s+)?album\s+"
-               r"(.+?)(?:\s+(?:an|auf|ab))?\s*$"),
-    "playlist": c(r"\b(?:spiel(?:e|en)?|leg(?:e)?|starte?|mach(?:e)?)\s+"
-                  r"(?:d(?:ie|as)\s+)?playlist\s+"
-                  r"(.+?)(?:\s+(?:an|auf|ab))?\s*$"),
+    "album": c(rf"{_NAMING}(?:(?:d(?:as|ie|en)\s+)?album"
+               r"|die\s+(?:schall)?platte|die\s+(?:cd|lp|scheibe))\s+"
+               rf"(?!(?:an|auf)\s*$)(.+?){_PARTICLE}"),
+    "playlist": c(rf"{_NAMING}(?:d(?:ie|as)\s+)?playlist\s+(.+?){_PARTICLE}"),
     # Only «von» introduces the artist, and only behind a word that says a
     # person is coming: «spiel Musik von X», never a bare «von» — half the
     # German song titles in a library contain one.
     # The quantifier is open — see it.py for what one missing partitive costs.
     # «alles von X» was already here; «alle Lieder von X», the same request
     # with the noun spelled out, was not.
-    "artist": c(r"\b(?:spiel(?:e|en)?|leg(?:e)?|starte?|mach(?:e)?)\s+"
-                r"(?:(?:etwas|was|alles|nur)\s+von"
+    "artist": c(rf"{_NAMING}(?:(?:alles|nur)\s+von(?:\s+de[nr])?"
                 r"|(?:d(?:ie|as)\s+|alle\s+|ein\s+paar\s+|einige\s+)?"
                 r"(?:musik|lieder|songs|titel|st(?:ü|ue)cke)"
-                r"\s+von"
+                r"\s+von(?:\s+de[nr])?"
                 r"|d(?:en|ie)\s+k(?:ü|ue)nstler(?:in)?)\s+"
-                r"(.+?)(?:\s+(?:an|auf|ab))?\s*$"),
+                rf"(.+?){_PARTICLE}"),
     # No «leg»/«mach» here: those are separable and land in the suffix form
     # below, which is the only one that strips the particle. See the module
     # docstring — this is what lets «spiel Wach Auf» keep its "auf".
@@ -369,12 +370,13 @@ PATTERNS = {
     # is how a pick from an open list arrives — searched for its own tail:
     # «Ich gehöre nur mir» looked for "nur mir".
     "generic_play": c(r"\b(?:spiel(?:e|en)?|abspielen|starte?"
-                      r"|h(?:ö|oe)r(?:e)?)\s+(.+)$"),
+                      r"|h(?:ö|oe)r(?:e)?"
+                      rf"|ich\s+h(?:ä|ae)tte\s+gern(?:e)?(?!.*\bh(?:ö|oe)ren$))\s+{_FILL}(.+)$"),
     # Separable/split forms: «leg Time auf», «mach die Musik an», «ich möchte
     # Time hören».
-    "generic_play_suffix": c(r"^(?:leg(?:e)?|mach(?:e)?"
-                             r"|ich\s+(?:will|m(?:ö|oe)chte|mag))\s+(.+?)\s+"
-                             r"(?:an|auf|ab|h(?:ö|oe)ren)\s*$"),
+    "generic_play_suffix": c(rf"^(?:leg(?:e)?|mach(?:e)?|ich\s+mag|{_WANT})\s+{_FILL}(.+?)"
+                             r"\s+(?:an|auf|ab|h(?:ö|oe)ren|(?:ab)?spielen"
+                             r"|auflegen|anmachen|laufen)\s*$"),
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word still routes as a play.
     "block_add": c(r"^(?:blockiere?|sperre?)\s+(.+?)\s*$"),

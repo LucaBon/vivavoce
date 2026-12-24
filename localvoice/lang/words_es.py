@@ -179,7 +179,9 @@ _PLAY = (rf"(?:{acc('pon')}{_CL}|{acc('ponga')}{_CL}|poner|pon[eé]"
          rf"|{acc('coloca')}{_CL}|pincha{_CL}|echa{_CL}|mete{_CL}"
          rf"|reproduce{_CL}|{acc('escucha')}{_CL}|{acc('toca')}{_CL}"
          rf"|quiero\s+(?:escuchar|{acc('oír')}|poner)"
-         rf"|{acc('quería')}\s+escuchar"
+         rf"|(?:{acc('quería')}|quisiera|me\s+{acc('gustaría')})\s+"
+         rf"(?:escuchar|{acc('oír')}|poner)"
+         rf"|(?:puedes|{acc('podrías')})\s+(?:poner{_CL}|reproducir|tocar)"
          rf"|me\s+apetece\s+(?:escuchar|{acc('oír')}))")
 
 _LOCAL = (rf"(?:de\s+mi\s+(?:{acc('música')}|biblioteca|{acc('colección')})"
@@ -217,6 +219,20 @@ _V_OFF = (rf"(?:{acc('para')}{_CL}|{acc('quita')}{_CL}|{acc('apaga')}{_CL}"
           rf"|corta{_CL}|{acc('detén')}{_CL}|silencia{_CL}|pausa{_CL}|stop)")
 _V_UP = rf"(?:{acc('sube')}{_CL}|aumenta{_CL}|incrementa{_CL})"
 _V_DOWN = rf"(?:{acc('baja')}{_CL}|reduce{_CL}|disminuye{_CL})"
+
+
+# «Baja un poco», «bájale», «está muy alto»: the volume with nobody naming it.
+# Each is the WHOLE sentence — see words_it.py.
+_BIT = (rf"(?:\s+(?:un\s+(?:poco|poquito|pelín)|tantito|{acc('más')}|algo"
+        r"|ahora|ya))*")
+_TOO = r"(?:muy|demasiado|tan)"
+_IT_IS = (rf"^(?:{_LEAD}[,\s]+)*(?:(?:la\s+{acc('música')}|el\s+volumen|esto)\s+)?"
+          rf"(?:{acc('está')}|suena|se\s+oye|es)\s+{_TOO}\s+")
+_LOUDER = (rf"^(?:{_LEAD}[,\s]+)*{_V_UP}{_BIT}\s*$"
+           rf"|{_IT_IS}(?:baj[oa]|bajit[oa]|floj[oa])\s*$"
+           rf"|^no\s+(?:se\s+oye|oigo)(?:\s+nada)?\s*$")
+_SOFTER = (rf"^(?:{_LEAD}[,\s]+)*{_V_DOWN}{_BIT}\s*$"
+           rf"|{_IT_IS}(?:alt[oa]|fuerte)\s*$|^demasiado\s+(?:alt[oa]|fuerte)\s*$")
 
 
 def DEV(verbs: str, ctrl: str = None, end: str = None) -> str:

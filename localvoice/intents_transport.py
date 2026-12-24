@@ -11,6 +11,7 @@ mixin over :class:`router.Router`, like the other steps.
 from __future__ import annotations
 
 import actions
+from messages import msg
 from parsing import _parse_minutes, _starts_like_duration
 from spans import spoken_level
 
@@ -80,8 +81,8 @@ class TransportIntents:
         if not is_play and P["prev"].search(t):
             return actions.previous_track(self.lms)
         # A level before a direction: «alza il volume a 30» names both, and
-        # one notch up is not what it asked. What does not read as a number
-        # («volume a palla») goes on as it always did.
+        # one notch up is not what it asked. What reads as no level («volume
+        # come prima») goes on, to the honest answer of ``vol_ask`` below.
         m = P["vol_set"].match(t)
         level = spoken_level(next(filter(None, m.groups()))) if m else None
         if level is not None:
@@ -92,6 +93,11 @@ class TransportIntents:
             return actions.change_volume(self.lms, "up")
         if P["vol_down"].search(t) or (not is_play and P["vol_down_loose"].search(t)):
             return actions.change_volume(self.lms, "down")
+        # It names the volume as the thing to change, and nothing above could
+        # read what to change it to. Never a song: «metti il volume al
+        # massimo» went looking for one and played it.
+        if P["vol_ask"].match(t):
+            return actions.ActionResult(msg("volume_range"), ok=False)
         # Gated by is_play so a title like "What Is This Feeling" still plays.
         if not is_play and P["nowplaying"].search(t):
             return actions.now_playing(self.lms)

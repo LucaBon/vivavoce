@@ -55,7 +55,7 @@ FILLERS = {"query": "Zzq Marker", "artist": "Zzq Marker",
 # test_packaging.py, and the same reason: an exemption nobody re-checks outlives
 # the problem it was written for.
 STILL_UNPARSED = {
-    "it": ["che brano è questo", "quali album hai di Zzq Marker",
+    "it": ["quali album hai di Zzq Marker",
            "quali album ci sono di Zzq Marker", "che canzoni di Zzq Marker"],
     "en": ["which tracks by Zzq Marker"],
 }

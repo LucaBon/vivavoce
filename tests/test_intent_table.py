@@ -169,6 +169,10 @@ def blocks(terms):
     return check
 
 
+def asks_for_a_level(w):
+    assert str(w.reply) == msg("volume_range") and not w.reply.ok
+
+
 def on_the_player(*names, reply=None):
     """For the sentences about books, which run on a transport of their own."""
     def check(w):
@@ -239,6 +243,10 @@ intent("vol_set", reaches_the_player(volume(30)),
        it="volume a trenta", en="set the volume to thirty",
        de="Lautstärke auf dreißig", fr="mets le volume à trente",
        es="pon el volumen a treinta")
+intent("vol_ask", asks_for_a_level,
+       it="metti il volume come prima", en="put the volume where it was",
+       de="stell die Lautstärke auf irgendwas", fr="mets le son comme avant",
+       es="pon el volumen como antes")
 intent("sleep", reaches_the_player(["sleep", "1800"]),
        it="spegni tra 30 minuti", en="stop in 30 minutes",
        de="hör in 30 Minuten auf", fr="arrête dans 30 minutes",

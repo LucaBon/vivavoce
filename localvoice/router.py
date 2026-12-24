@@ -187,8 +187,8 @@ class Router(ConversationState, IntentTable, SpokenIntents, TransportIntents,
         for name in self._PLAY_BRANCHES:
             pattern = P.get(name)
             m = pattern.search(t) if pattern else None
-            if m:
-                return name, m.group(1).strip()
+            if m:  # one group per word order: "the album X", "X album on"
+                return name, m[m.lastindex].strip()
         if "generic_play_suffix" in P:  # EN: "put Dark Side on"
             m = P["generic_play_suffix"].match(t)
             if m:

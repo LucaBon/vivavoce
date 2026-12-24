@@ -285,7 +285,7 @@ class IntentTable:
         # 5) album — streaming or local per selector
         m = P["album"].search(t)
         if m:
-            return self._resolve(m.group(1).strip(), actions.play_album, source)
+            return self._resolve(m[m.lastindex].strip(), actions.play_album, source)
 
         # 6) playlist (streaming: selected or default service)
         m = P["playlist"].search(t)
