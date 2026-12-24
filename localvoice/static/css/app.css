@@ -90,14 +90,7 @@ a, a.hint { color: var(--accent-text); }
            filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
 #mic:hover { filter: brightness(1.08); }
 #mic:active { transform: scale(.96); }
-/* Free tier: the knob is visibly "off" (unpowered metal) with a small
-   padlock chip; tapping it opens the Pro panel instead of the mic. */
 #mic { position: relative; }
-#mic.locked { filter: grayscale(.5) brightness(.72); }
-#mic.locked::after { content: "\1F512"; position: absolute; right: -2px;
-      bottom: 2px; font-size: 1.1rem; line-height: 1;
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: 999px; padding: .28rem .32rem; box-shadow: var(--shadow); }
 .prolock { font-size: .8em; opacity: .85; }
 /* A Pro control that is locked rather than disabled: it looks unavailable but
    still receives taps, so tapping it can explain itself (see settings.js). */
@@ -142,9 +135,6 @@ select.locked { opacity: .55; }
 #micstate { margin-top: -.2rem; font-family: var(--font-label); font-size: .72rem;
             text-transform: uppercase; letter-spacing: .08em; }
 #mic.listening ~ #micstate { color: var(--amber-text); }
-/* "tap and speak" under a locked knob is an offer the tap will not keep; the
-   padlock and the status line say what to do instead. */
-#mic.locked ~ #micstate { display: none; }
 .row { display: flex; gap: .5rem; width: 100%; max-width: 480px; }
 /* --border-strong, not --border: a card's edge is decoration, but the edge
    of a text box is the only thing that says "you can type here" (1.35:1

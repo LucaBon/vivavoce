@@ -1,7 +1,7 @@
 // Microphone input: the engines that turn a command into text.
 //
-// * Web Speech (the browser's recognition, default) — tap-to-talk and the
-//   continuous wake-word mode (see wakeword.js).
+// * Web Speech (the browser's recognition, default) — tap-to-talk, which is
+//   free, and the continuous wake-word mode, which is Pro (see wakeword.js).
 // * Local speech recognition (Pro), in localasr.js — recorded here, sent to
 //   the server's Whisper. This module chooses between the two and owns the
 //   mic button, the wake-mode checkbox and the engine choice; it does not
@@ -14,8 +14,7 @@
 
 import { $ } from "./util.js";
 import { LANGS, recLang } from "./i18n.js";
-import { listensFor, refreshStatus, rest, say, setStatusBase } from "./micstatus.js";
-import { isPro, showProUpsell } from "./pro.js";
+import { getStatusBase, listensFor, refreshStatus, rest, say, setStatusBase } from "./micstatus.js";
 import { handleManualFinal, autosendFollowWakeMode,
          isAwaitingReview, clearAwaitingReview } from "./chat.js";
 import { wakeWord } from "./settings.js";
@@ -33,10 +32,9 @@ export { refreshAsr } from "./localasr.js";
 
 // Switching continuous listening off — by tap, by engine switch, or because
 // the recogniser gave up — has to end the command capture the wake word
-// opened, not just the stream that opened it. The capture outlives that
-// stream: the recorder runs on to LOCALREC_MAX_MS and then transcribes and
-// (auto-send being what wake mode implies) answers the room, thirty seconds
-// after the UI went dark and said "tap the microphone".
+// opened, not just the stream that opened it: the recorder would run on to
+// LOCALREC_MAX_MS, transcribe, and answer the room thirty seconds after the
+// UI went dark and said "tap the microphone".
 //
 // `stopWebSpeech` is initMic()'s branch-local teardown for the Web Speech
 // recogniser, which only exists in one of its branches.
@@ -48,16 +46,13 @@ function stopWakeListening(stopWebSpeech) {
 
 // "(re)start continuous listening with whichever engine is selected now",
 // filled in by whichever branch of initMic() set the recogniser up. The
-// engine checkbox is wired outside those branches and used to only write to
-// localStorage: flipping it while already listening changed nothing until
-// wake mode was switched off and on again, which looked exactly like the
-// engine choice being ignored. Stays null where there is no wake mode to
-// restart at all (insecure context).
+// engine checkbox, wired outside those branches, calls it so that flipping it
+// while already listening takes effect at once. Stays null where there is no
+// wake mode to restart at all (insecure context).
 let restartWakeListening = null;
 
-// The wake-mode checkbox behaves identically in both branches below; only
-// the restart it triggers differs, and that is already behind the variable
-// above by the time this runs.
+// Identical in both branches below; only the restart it triggers differs, and
+// that is already behind the variable above by the time this runs.
 function wireWakeModeToggle() {
   $("wakemode").onchange = () => {
     const on = $("wakemode").checked;
@@ -68,18 +63,27 @@ function wireWakeModeToggle() {
   };
 }
 
+/** Pro is over (pro.js): the wake word goes, whatever was listening for it
+ *  stops, and tap-to-talk is left ready. The saved preference stays, for the
+ *  day a licence arrives. `announce`: it has just happened, so say so. */
+export function endWakeMode(announce) {
+  $("wakemode").checked = false;
+  $("wakeopts").style.display = "none";
+  autosendFollowWakeMode(false);
+  if (restartWakeListening) restartWakeListening();  // unticked: only stops
+  if (announce && getStatusBase() === "default") say("wake_pro_over");
+  else refreshStatus();
+}
+
 // --- Speech recognition (Web Speech API) ---
 export function initMic() {
   $("localasr").checked = localStorage.getItem("localasr") === "1";
   $("localasr").onchange = () =>
     localStorage.setItem("localasr", $("localasr").checked ? "1" : "0");
 
-  // Restore the wake-mode toggle for every branch below (needs a tap to
-  // actually start: browsers require a user gesture to open the mic). Kept
-  // unconditional — not just inside the Web-Speech branch — so a browser
-  // without Web Speech (e.g. Firefox) doesn't silently drop a saved
-  // preference on every reload even though server-side wake word (which
-  // never needed Web Speech) could otherwise still honor it there.
+  // Restore the wake-mode toggle for every branch below, Firefox's included:
+  // the server-side wake word never needed Web Speech. It takes a tap to
+  // actually start (browsers want a user gesture to open the mic).
   $("wakemode").checked = localStorage.getItem("wakemode") === "1";
   $("wakeopts").style.display = $("wakemode").checked ? "" : "none";
 
@@ -89,16 +93,13 @@ export function initMic() {
     setStatusBase("nomic");
     // No Web Speech (e.g. Firefox): the mic can still work through the server's
     // local recognition once /asr says it's installed and the toggle is on.
-    // Server-side wake word also works here (it never needed Web Speech for
-    // detection) — but without Web Speech, the post-trigger command capture
-    // can only be local ASR, never the one-shot fallback the other branch has.
-    // Local ASR is the only engine there is here, so it needs no toggle.
+    // Server-side wake word also works here, but its command capture can only
+    // be local ASR: the only engine there is, so it needs no toggle.
     const captureCommandNoSR = () => {
       if (localAsrUsable()) startLocalRec();
       else say("say_command");
     };
     mic.onclick = () => {
-      if (!isPro()) { showProUpsell(); return; }
       if ($("wakemode").checked && serverWakeOn()) {
         // A tap during the opening window counts as "stop": the cancel flag
         // in miccapture.js makes the pending start land on the floor.
@@ -106,7 +107,8 @@ export function initMic() {
         else startServerWake(captureCommandNoSR);
         return;
       }
-      if (localAsrUsable()) startLocalRec(); else refreshStatus();
+      if (localAsrUsable()) startLocalRec();
+      else { refreshStatus(); showChromeHint(); }
     };
     // No Web Speech here, so continuous listening only exists via the
     // server-side engine; without it selected, there is nothing to start.
@@ -233,8 +235,6 @@ export function initMic() {
     }
 
     mic.onclick = () => {
-      // Il microfono è una funzione Pro: da bloccato porta al pannello licenza.
-      if (!isPro()) { showProUpsell(); return; }
       if ($("wakemode").checked) {
         if (serverWakeOn()) {  // a tap while it is opening stops it, as above
           if (serverWakeRunning() || serverWakeStartPending()) stopWakeListening(stopAll);

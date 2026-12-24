@@ -14,6 +14,7 @@ import { recLang } from "./i18n.js";
 import { finished, getStatusBase, refreshStatus, say, setStatusBase } from "./micstatus.js";
 import { handleManualFinal, clearAwaitingReview } from "./chat.js";
 import { micUI, LOCALREC_MAX_MS, endCommandCapture } from "./miccapture.js";
+import { isPro, refreshLicense } from "./pro.js";
 
 // The toggle appears only when GET /asr says the engine is installed; Web
 // Speech stays the default and takes back over for the session on any
@@ -33,25 +34,31 @@ let localRecCancelled = false;  // torn down on purpose: throw the audio away
 export const canRecord = () => !!(navigator.mediaDevices && window.MediaRecorder);
 // The engine could take a command right now, whatever the toggle says: what
 // mic.js falls back to when the browser has no recogniser of its own, or one
-// that cannot reach its cloud service.
-export const localAsrUsable = () => ASR.available && !asrFailed && canRecord();
+// that cannot reach its cloud service. Every way into this engine asks here,
+// so this is where the page keeps it closed without Pro (the server refuses
+// too, but by then a command has been spoken for nothing).
+export const localAsrUsable = () =>
+  isPro() && ASR.available && !asrFailed && canRecord();
 export const localAsrOn = () => localAsrUsable() && $("localasr").checked;
 
-function renderAsrRow() {
+// Firefox: this engine is the only microphone there is.
+export const noWebSpeech = !(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+/** After /asr has answered, or Pro has come or gone: the toggle's row and,
+ *  without Web Speech, whether the page has a microphone to offer. */
+export function syncAsr() {
   $("localasrrow").style.display = (ASR.available && canRecord()) ? "" : "none";
-  // A browser without Web Speech (e.g. Firefox) showed "no mic support":
-  // with the server engine there IS a working mic — clear the warning.
-  if (ASR.available && canRecord() && getStatusBase() === "nomic") {
-    setStatusBase("default");
-    refreshStatus();
-  }
+  const missing = getStatusBase() === "nomic";
+  if (!noWebSpeech || missing === !localAsrUsable()) return;
+  setStatusBase(missing ? "default" : "nomic");
+  refreshStatus();
 }
 export async function refreshAsr() {
   try {
     const r = await fetch("/asr");
     ASR = await r.json();
   } catch (e) { ASR = { available: false }; }
-  renderAsrRow();
+  syncAsr();
 }
 
 function stopLocalRec() {
@@ -186,7 +193,8 @@ async function transcribeBlob(blob) {
     const alts = (d.alternatives || []).filter(a => a && a.trim());
     handleManualFinal(text, alts.length ? alts : [text]);
   } catch (e) {
-    asrFailed = true;  // Web Speech takes over for the rest of the session
+    if (e.message === "pro_required") refreshLicense();  // it ended meanwhile
+    else asrFailed = true;  // Web Speech takes over for the rest of the session
     say("asr_failed");
   }
 }

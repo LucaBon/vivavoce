@@ -19,6 +19,7 @@ import { serverWakePhrase, heardHousePhrase } from "./settings.js";
 import { beep } from "./wakeword.js";
 import { readbackOn, speakAiNotice } from "./tts.js";
 import { startWakeStream } from "./serverwake.js";
+import { isPro, refreshLicense } from "./pro.js";
 
 // --- Screen wake lock -------------------------------------------------------
 // Hands-free listening dies when the screen sleeps: the tab is frozen, the
@@ -78,8 +79,10 @@ let SERVERWAKE = { available: false, model: null };
 let serverWakeStream = null;  // the active startWakeStream() handle, or null
 
 const serverWakeCanUse = () => !!(navigator.mediaDevices && window.AudioContext);
-/** The server-side engine could listen right now, whatever the toggle says. */
-export const serverWakeUsable = () => SERVERWAKE.available && serverWakeCanUse();
+/** The server-side engine could listen right now, whatever the toggle says.
+ *  Pro, and every way into it asks here (see localAsrUsable). */
+export const serverWakeUsable = () =>
+  isPro() && SERVERWAKE.available && serverWakeCanUse();
 export const serverWakeOn = () => serverWakeUsable() && $("serverwake").checked;
 
 function renderServerWakeRow() {
@@ -210,6 +213,8 @@ export async function startServerWake(onCommand) {
       onRefused: (code) => {
         stopServerWake();
         say("wake_gave_up", code);
+        // Or the next tap would ask for the wake word again, not talk.
+        if (code === "pro_required") refreshLicense();
       },
     });
   } catch (e) {

@@ -990,7 +990,7 @@ def test_the_launch_posts_link_the_repository():
 
 
 def test_the_launch_posts_promise_the_trial_and_the_refund():
-    # Both are the offer, not decoration: the window is what makes the mic
+    # Both are the offer, not decoration: the window is what makes Pro
     # felt before it is sold, and the refund is what makes the price a small
     # decision. A post that forgets either is selling something else.
     for parts in PRICED_FILES[1:]:

@@ -23,7 +23,7 @@ export const MIC_WHY_EN = {
   NotReadableError: "the microphone is busy in another app. Close it and try " +
     "again.",
   network: "the browser could not reach its speech service (Edge often " +
-    "can't). Try Chrome, or install local recognition on the server.",
+    "can't). Try Chrome, or type the command.",
   "no-speech": "nothing was heard.",
   // These three are our own server's, about its wake-word engine.
   pro_required: "the trial or the licence no longer covers it. See the Pro panel.",
@@ -51,8 +51,7 @@ export const MIC_WHY_IT = {
   NotReadableError: "il microfono è occupato da un'altra app. Chiudila e " +
     "riprova.",
   network: "il browser non è riuscito a raggiungere il suo servizio vocale " +
-    "(con Edge succede spesso). Prova con Chrome, oppure installa il " +
-    "riconoscimento locale sul server.",
+    "(con Edge succede spesso). Prova con Chrome, oppure scrivi il comando.",
   "no-speech": "non ho sentito niente.",
   pro_required: "la prova o la licenza non lo copre più. Vedi il pannello Pro.",
   unavailable: "sul server non c'è più il motore della parola chiave. Scegli " +

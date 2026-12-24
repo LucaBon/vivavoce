@@ -114,21 +114,24 @@ function renderChoices(afterEl, choices) {
 // The ask used to live in the settings panel, where nobody goes and where
 // "buy Pro" is an abstraction. It belongs at the one moment it means
 // something concrete: just after a command the user TYPED, which they could
-// have simply said. Two rules keep it a hint rather than nagging — never
-// before the third day, and at most once per page session.
+// have simply said. Saying it is free (tap the microphone); what Pro adds is
+// the wake word, saying it from across the room, and that is what is offered.
+// Two rules keep it a hint rather than nagging — never before the third day,
+// and at most once per page session.
 const PROMPT_FIRST_DAY = 3;
 let promptedThisSession = false;
 
 function micIsUsableHere() {
   // No point advertising a button that cannot work: a browser with no speech
   // recognition, or a page served over plain HTTP from another device, says
-  // so in the status line already.
+  // so in the status line already; one whose service is down, in the hint.
   const base = getStatusBase();
-  return base !== "nomic" && base !== "nohttps";
+  return base !== "nomic" && base !== "nohttps" && $("chromehint").hidden;
 }
 
 function maybePromptSpoken(afterEl) {
   if (promptedThisSession || isLicensed() || !micIsUsableHere()) return;
+  if ($("wakemode").checked) return;  // already using what it would offer
   const trial = trialInfo();
   if (!trial || trial.day < PROMPT_FIRST_DAY) return;
   promptedThisSession = true;
@@ -137,7 +140,7 @@ function maybePromptSpoken(afterEl) {
   note.innerHTML = trial.active ? ui("upsell_spoken_trial")(trial.days_left)
                                 : ui("upsell_spoken_over");
   afterEl.after(note);
-  if (trial.active) return;  // the mic is right there; nothing to sell yet
+  if (trial.active) return;  // it is on already; nothing to sell yet
   const row = document.createElement("div");
   row.className = "choices";
   const btn = document.createElement("button");

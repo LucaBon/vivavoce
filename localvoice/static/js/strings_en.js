@@ -110,7 +110,6 @@ export const UI_EN = {
   mic_title: "Microphone: tap and speak, tap again to stop",
   title_page: "Vivavoce — local voice",
   status_tap_write: "Tap the microphone and speak, or type below.",
-  status_locked: "Type your command below, it's free. The microphone is Pro: tap it to learn more.",
   // Art. 50(1) AI Act. `ai_notice` is the English side of the label that lives
   // in the markup; `ai_notice_spoken` is said out loud once per voice session,
   // for the hands-free case where nobody ever looks at the screen.
@@ -129,7 +128,7 @@ export const UI_EN = {
   lms_down: "Can't reach the music server (LMS): check that it's on.",
   offline: "This device is offline: check its Wi-Fi.",
   net_error: "Network error talking to the local server.",
-  no_mic: "This browser doesn't support the microphone. Use the text box, or open in Chrome/Edge.",
+  no_mic: "This browser has no speech recognition. Type your command below, or open the page in Chrome (on an iPhone, in Safari).",
   need_https: "The microphone needs HTTPS when opened from another device. Start the server " +
     "with a certificate (see README) or use the text box.",
   check_text: "Check the text (watch out for names) and press Send.",
@@ -140,6 +139,8 @@ export const UI_EN = {
   tap_to_resume: "Listening stopped — tap the microphone to resume.",
   wake_gave_up: (e) => "Continuous listening stopped: " + micWhy(MIC_WHY_EN, e) +
     " Tap the microphone to start again.",
+  wake_pro_over: "The wake word is off: the Pro trial or licence no longer covers it. " +
+    "Tap the microphone and speak: that is free.",
   wake_server_lost: "The server is not answering: listening resumes by itself when it is back.",
   mic_error: (e) => "Microphone: " + micWhy(MIC_WHY_EN, e),
   cmd_timeout: "No answer from the server. Is it still running?",
@@ -164,9 +165,9 @@ export const UI_EN = {
   pro_activate: "Activate",
   pro_key_lbl: "Pro license key",
   pro_buy: "Buy the Pro license ↗",
-  pro_pitch: "Microphone, wake word, read-back voices, multi-room and kid-safe " +
+  pro_pitch: "Wake word, read-back voices, multi-room, kid-safe and local recognition " +
     "are <b>Pro</b> features — a one-time license, yours forever. " +
-    "Typing commands is free, always.",
+    "Tap-to-talk and typed commands are free, always.",
   pro_active: (k) => "Pro active — license " + k + ". Thank you for supporting the project!",
   pro_revoked: "This license was <b>disabled or refunded</b>: Pro features are off. " +
     "Enter a valid key to re-activate.",
@@ -180,15 +181,16 @@ export const UI_EN = {
   pro_err_save: "Activated \u2014 but it could not be saved on this machine. Free some disk space and reload the page; the key is already registered, so do not enter it again.",
   pro_only: " — Pro feature",
   pro_trial: (n) => "<b>Pro trial — " + (n === 1 ? "last day" : n + " days left") +
-    ".</b> Everything is on, microphone included. When it ends, typed commands " +
+    ".</b> Everything is on. When it ends, tap-to-talk and typed commands " +
     "keep working exactly as they do now: nothing breaks, nothing is deleted.",
-  pro_trial_over: "<b>Your Pro trial has ended.</b> Typing commands is free, always — " +
-    "the microphone, wake word, read-back voices, multi-room and kid-safe come back " +
-    "with a one-time license, yours forever.",
-  upsell_spoken_trial: (n) => "👆 You could have just said that. Tap the microphone " +
-    "and try it — the Pro trial is on for " + (n === 1 ? "one more day" : n + " more days") + ".",
-  upsell_spoken_over: "👆 You could have just said that out loud. The microphone is a " +
-    "Pro feature — typing stays free.",
+  pro_trial_over: "<b>Your Pro trial has ended.</b> Tap-to-talk and typed commands are free, " +
+    "always — wake word, read-back voices, multi-room, kid-safe and local recognition come " +
+    "back with a one-time license, yours forever.",
+  upsell_spoken_trial: (n) => "👆 You could have just said that: tap the microphone and " +
+    "speak. With the wake word (Settings → Listening) there is nothing to tap: it is " +
+    "part of the Pro trial, for " + (n === 1 ? "one more day" : n + " more days") + ".",
+  upsell_spoken_over: "👆 You could have just said that: tap the microphone and speak, " +
+    "it is free. To do it without touching anything there is the wake word, with Pro.",
   upsell_see_pro: "See Pro",
   cert_state_ok: "<b>✅ Certificate installed.</b> Green padlock, no warnings, and the " +
     "app can be installed from the browser menu (<b>Install app</b> / <b>Add to Home " +

@@ -176,8 +176,8 @@ def main() -> int:
               "appena l'ora è corretta (niente panico, non hai perso giorni).")
     if trial_opened:
         print(f"Prova Pro: {licensing.TRIAL_DAYS} giorni con tutte le "
-              f"funzioni attive (microfono compreso). Alla scadenza restano "
-              f"i comandi scritti, e nulla si rompe.")
+              f"funzioni attive. Alla scadenza restano il microfono a tocco "
+              f"e i comandi scritti, e nulla si rompe.")
     else:
         trial = license_mgr.trial_status()
         if trial["active"] and not license_mgr.status()["key"]:

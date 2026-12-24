@@ -49,23 +49,24 @@ def test_did_you_mean_tap_plays_the_pick(page, web, transport):
     assert ["playlistcontrol", "cmd:load", "album_id:9"] in transport.commands()
 
 
-def test_license_activation_unlocks_the_mic(page, web, tmp_path):
+def test_license_activation_unlocks_pro_on_the_page(page, web, tmp_path):
     # A real LicenseManager on a temp dir; only the HTTP transport is fake.
     mgr = licensing.LicenseManager(
         str(tmp_path),
         http_post=lambda url, fields: (200, {"activated": True,
                                              "instance": {"id": "i-1"}}))
     page.goto(web(license_mgr=mgr).url)
-    # Free tier: the knob is visibly off.
-    page.wait_for_selector("#mic.locked")
+    page.wait_for_function(
+        "() => document.getElementById('prostatus').textContent.trim()")
+    assert page.is_disabled("#wakemode")
     # First-ever visit auto-opens settings; force the state instead of
     # toggling the summary (a click would close it again).
     page.eval_on_selector("#settings", "el => { el.open = true; }")
     page.fill("#prokey", "TEST-KEY-1234-ABCD")
     page.click("#proact")
-    # Activation flips the served state and the page applies it: mic unlocked,
-    # status line shows the masked key.
-    page.wait_for_selector("#mic:not(.locked)")
+    # Activation flips the served state and the page applies it: wake word
+    # available, licence line shows the masked key.
+    page.wait_for_selector("#wakemode:not([disabled])", state="attached")
     assert "****ABCD" in page.inner_text("#prostatus")
     assert mgr.is_pro()
 

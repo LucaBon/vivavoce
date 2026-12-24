@@ -232,8 +232,8 @@ def test_license_endpoints(tmp_path, post, live_server):
 
 # -- the first-install trial window ----------------------------------------------
 #
-# The commercial point of the whole thing: a free tier of typed commands never
-# lets anyone feel what the product is, so every install gets 14 days of full
+# The commercial point of the whole thing: what Pro adds to a free microphone
+# has to be lived with to be understood, so every install gets 14 days of full
 # Pro. What has to be true is narrow and testable — it starts once, it is not
 # a browser-side promise, it ends on its own date, and nothing breaks when it
 # does.
@@ -441,7 +441,7 @@ def test_a_second_start_does_not_report_a_window_it_did_not_open(tmp_path, post)
 
 
 def test_an_expired_window_is_not_reported_as_freshly_opened(tmp_path, post):
-    # The banner driven by `opened` promises 14 days with the microphone on.
+    # The banner driven by `opened` promises 14 days with everything on.
     # An install whose window closed weeks ago was being told exactly that,
     # at every single boot, because "one exists" was read as "I opened one".
     clock = {"t": NOW}

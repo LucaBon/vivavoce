@@ -32,10 +32,10 @@ initMic();
 applyUI();
 // Ask the server for the real license state (the localStorage hint bridges
 // the gap and offline opens).
-refreshLicense();
+// The server's engines are asked about only once it has: they are Pro, and a
+// hint left over from a trial must not start one.
+refreshLicense().then(() => { refreshAsr(); refreshServerWake(); });
 refreshKidsafe();
-refreshAsr();
-refreshServerWake();
 
 // First-ever visit: open the settings panel so language and source get noticed.
 if (!localStorage.getItem("reclang") && !localStorage.getItem("source")) {
