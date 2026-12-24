@@ -39,6 +39,8 @@ free.
   no close match, Vivavoce offers what it found or says it is not there.
 - Streaming services are found even when Vivavoce starts before the music
   server is ready, for example after a power cut.
+- An audiobook plays its chapters in order, even if shuffle or the repeat of
+  one song was left on.
 - In German, «mach die Musik in 30 Minuten aus» sets a timer. It used to stop
   the music at once.
 - With local recognition installed, the speech model uses memory only while
