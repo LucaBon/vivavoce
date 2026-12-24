@@ -306,9 +306,11 @@ MESSAGES = {
     "no_mute": "Questo impianto non ha il muto. Per il silenzio di' pausa.",
     "no_favorites_add": "Su questo impianto non posso salvare i preferiti.",
     "volume_fixed":
-        "Il volume di questo lettore è fisso: se non cambia niente, usa la manopola dell'amplificatore.",
+        "Il volume di questo lettore è fisso: se non cambia niente, usa la manopola "
+        "dell'amplificatore.",
     "mute_fixed":
-        "Il volume di questo lettore è fisso, quindi il muto può non avere effetto. Per il silenzio di' pausa.",
+        "Il volume di questo lettore è fisso, quindi il muto può non avere effetto. Per il "
+        "silenzio di' pausa.",
     "muted": "Audio disattivato.",
     "unmuted": "Audio riattivato.",
     "shuffle_on": "Riproduzione casuale attivata.",

@@ -22,7 +22,8 @@ _FAVS = r"(?:to|in|into|as|among)\s+(?:my\s+|the\s+|a\s+)?favou?rites?"
 _PUT = r"(?:play|put|keep|start)"
 
 PATTERNS = {
-    "shuffle_off": c(rf"^{_LEAD}(?:{_SWITCH}\s+(?:off\s+(?:the\s+)?shuffle|(?:the\s+)?shuffle\s+off)"
+    "shuffle_off": c(rf"^{_LEAD}(?:{_SWITCH}\s+(?:off\s+(?:the\s+)?shuffle"
+                     rf"|(?:the\s+)?shuffle\s+off)"
                      rf"|shuffle(?:\s+mode)?\s+off|unshuffle|{_STOP}\s+(?:the\s+)?shuffle(?:\s+mode)?"
                      rf"|(?:stop\s+shuffling|(?:don['’]?t|do\s+not)\s+shuffle)(?:\s+(?:{_LOTS}|it))?"
                      rf"|{_PUT}\s+(?:{_LOTS}|it|them)\s+in\s+(?:the\s+(?:right\s+)?|normal\s+)?order)\s*$"),
@@ -32,11 +33,13 @@ PATTERNS = {
                     r"|(?:in\s+)?random\s+order|mix\s+(?:up\s+)?(?:the\s+)?songs(?:\s+up)?"
                     rf"|{_PUT}\s+(?:(?:{_LOTS}|it|this|them)\s+(?:on\s+(?:shuffle|random)"
                     r"|in\s+(?:a\s+)?(?:random|shuffled?)\s+(?:order|mode))|in\s+(?:a\s+)?random\s+order))\s*$"),
-    "repeat_off": c(rf"^{_LEAD}(?:{_SWITCH}\s+(?:off\s+(?:the\s+)?(?:repeat|loop)|(?:the\s+)?(?:repeat|loop)\s+off)"
+    "repeat_off": c(rf"^{_LEAD}(?:{_SWITCH}\s+(?:off\s+(?:the\s+)?(?:repeat|loop)"
+                    rf"|(?:the\s+)?(?:repeat|loop)\s+off)"
                     rf"|(?:repeat|loop)(?:\s+mode)?\s+off|{_STOP}\s+(?:the\s+)?(?:repeat|loop)(?:\s+mode)?"
                     r"|(?:stop\s+(?:repeating|looping)|(?:don['’]?t|do\s+not)\s+(?:repeat|loop))"
                     rf"(?:\s+(?:{_LOTS}|{_THIS}))?)\s*$"),
-    "repeat_all": c(rf"^{_LEAD}(?:(?:repeat|loop)\s+(?:all|{_LOTS})|(?:repeat|loop)(?:\s+mode)?\s+on"
+    "repeat_all": c(rf"^{_LEAD}(?:(?:repeat|loop)\s+(?:all|{_LOTS})|(?:repeat"
+                    rf"|loop)(?:\s+mode)?\s+on"
                     rf"|{_SWITCH}\s+(?:on\s+(?:the\s+)?(?:repeat|loop)|(?:the\s+)?(?:repeat|loop)\s+on)"
                     rf"|{_PUT}\s+{_LOTS}\s+on\s+(?:repeat|loop|a\s+loop))\s*$"),
     "repeat_one": c(rf"^{_LEAD}(?:(?:repeat|loop)(?:\s+{_THIS})?|repeat\s+one"
@@ -46,13 +49,15 @@ PATTERNS = {
                 rf"|{_SWITCH}\s+(?:(?:back\s+)?on\s+{_SOUND}|{_SOUND}\s+(?:back\s+)?on)"
                 rf"|put\s+{_SOUND}\s+back(?:\s+on)?|{_SOUND}\s+(?:back\s+)?on"
                 rf"|{_SWITCH}\s+(?:off\s+(?:the\s+)?mute|(?:the\s+)?mute\s+off)|mute\s+off)\s*$"),
-    "mute": c(rf"^{_LEAD}(?:mute(?:\s+(?:it|this|that|everything|{_SOUND}|the\s+(?:music|volume|radio)))?"
+    "mute": c(rf"^{_LEAD}(?:mute(?:\s+(?:it|this|that|everything|{_SOUND}|the\s+(?:music|volume"
+              rf"|radio)))?"
               rf"|(?:{_SWITCH}|cut|shut)\s+(?:off\s+(?:{_SOUND}|the\s+volume)|(?:{_SOUND}|the\s+volume)\s+off)"
               rf"|(?:cut|kill)\s+{_SOUND}|sound\s+off|mute\s+on|put\s+(?:it|the\s+(?:music|sound))\s+on\s+mute"
               r"|silence(?:\s+the\s+music)?)\s*$"),
     # "start again" alone is a resume (``resume_explicit``); with where from,
     # it is this.
-    "restart": c(rf"^{_LEAD}(?:start\s+(?:over(?:\s+again)?|again)\s+{_START}|start\s+over(?:\s+again)?"
+    "restart": c(rf"^{_LEAD}(?:start\s+(?:over(?:\s+again)?|again)\s+{_START}"
+                 rf"|start\s+over(?:\s+again)?"
                  rf"|start\s+{_THIS}\s+(?:over|again)(?:\s+again)?(?:\s+{_START})?"
                  rf"|re-?start(?:\s+{_THIS})?(?:\s+{_START})?"
                  rf"|(?:play|start)\s+(?:{_THIS}\s+)?(?:again\s+)?{_START}(?:\s+again)?"

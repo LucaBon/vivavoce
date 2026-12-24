@@ -287,9 +287,11 @@ MESSAGES = {
     "no_mute": "Ce système ne sait pas couper le son. Pour le silence, dis pause.",
     "no_favorites_add": "Je ne peux pas enregistrer de favoris sur ce système.",
     "volume_fixed":
-        "Le volume de ce lecteur est fixe : si rien ne change, utilise le bouton de l'amplificateur.",
+        "Le volume de ce lecteur est fixe : si rien ne change, utilise le bouton de "
+        "l'amplificateur.",
     "mute_fixed":
-        "Le volume de ce lecteur est fixe, donc couper le son peut ne rien changer. Pour le silence, dis pause.",
+        "Le volume de ce lecteur est fixe, donc couper le son peut ne rien changer. Pour le "
+        "silence, dis pause.",
     "muted": "Son coupé.",
     "unmuted": "Son rétabli.",
     "shuffle_on": "Lecture aléatoire activée.",

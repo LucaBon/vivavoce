@@ -29,13 +29,14 @@ _PUT = (r"(?:(?:re)?m(?:ets|et)|(?:tu\s+(?:peux|pourrais)|(?:peux|pourrais)[\s-]
 _ON = rf"(?:active|lance|{acc('démarre')}|m(?:ets|et))"
 _OFF = (rf"(?:{acc('désactive')}|{acc('arrête')}|{acc('enlève')}|retire|coupe|annule"
         rf"|{acc('éteins')}|stoppe|stop)")
-_RANDOM = (rf"(?:(?:la\s+)?lecture\s+{acc('aléatoire')}|(?:le\s+)?mode\s+(?:{acc('aléatoire')}|shuffle)"
+_RANDOM = (rf"(?:(?:la\s+)?lecture\s+{acc('aléatoire')}|(?:le\s+)?mode\s+(?:{acc('aléatoire')}"
+           rf"|shuffle)"
            rf"|l{AP}\s*{acc('aléatoire')}|le\s+shuffle)")
 _LOOP = (rf"(?:(?:la\s+)?{acc('répétition')}|la\s+boucle|le\s+repeat"
          rf"|(?:le\s+)?mode\s+(?:{acc('répétition')}|boucle))")
 _IN_LOOP = rf"en\s+(?:boucle|{acc('répétition')}|repeat|loop)"
 _SOUND = rf"(?:le\s+(?:son|volume)|l{AP}\s*audio)"
-_MUTE = rf"(?:la\s+sourdine|le\s+(?:mode\s+)?(?:muet|silencieux|mute))"
+_MUTE = r"(?:la\s+sourdine|le\s+(?:mode\s+)?(?:muet|silencieux|mute))"
 _BEGIN = (rf"(?:(?:depuis\s+le|du|au|{acc('dès')}\s+le|{_A}\s+partir\s+du)\s+"
           rf"(?:{acc('début')}|commencement)|{_A}\s+{acc('zéro')})")
 _AGAIN = rf"(?:recommence|reprends|repars|{acc('redémarre')})"
@@ -44,14 +45,17 @@ _FAVS = (rf"(?:aux|{_A}\s+(?:mes|la\s+liste\s+des)|dans\s+(?:mes|les)|parmi\s+(?
 _KEEP = rf"(?:r?ajoute|{_PUT}|sauvegarde|enregistre|garde)"
 
 PATTERNS = {
-    "shuffle_off": c(rf"{_START}(?:{_OFF}\s+{_RANDOM}|{acc('arrête')}\s+de\s+{acc('mélanger')}(?:\s+{_LOTS})?"
+    "shuffle_off": c(rf"{_START}(?:{_OFF}\s+{_RANDOM}"
+                     rf"|{acc('arrête')}\s+de\s+{acc('mélanger')}(?:\s+{_LOTS})?"
                      rf"|(?:ne\s+)?{acc('mélange')}\s+(?:plus|pas)(?:\s+{_LOTS})?"
                      rf"|(?:{_PLAY})\s*{_MOI}\s+{_LOTS}\s+dans\s+l{AP}\s*ordre){_END}"),
-    "shuffle_on": c(rf"{_START}(?:{_ON}\s+{_RANDOM}|shuffle|{acc('aléatoire')}|(?:lecture|mode)\s+{acc('aléatoire')}"
+    "shuffle_on": c(rf"{_START}(?:{_ON}\s+{_RANDOM}|shuffle|{acc('aléatoire')}|(?:lecture"
+                    rf"|mode)\s+{acc('aléatoire')}"
                     rf"|(?:(?:{_PLAY})\s*{_MOI}\s+)?(?:{_LOTS}\s+)?en\s+(?:mode\s+|lecture\s+)?(?:{acc('aléatoire')}|shuffle)"
                     rf"|(?:{_PLAY})\s*{_MOI}\s+{_LOTS}\s+(?:au\s+hasard|dans\s+le\s+{acc('désordre')})"
                     rf"|{acc('mélange')}(?:{_IT}|\s+{_LOTS})?){_END}"),
-    "repeat_off": c(rf"{_START}(?:{_OFF}\s+{_LOOP}|{acc('arrête')}\s+de\s+{acc('répéter')}(?:\s+(?:{_LOTS}|{_THIS}))?"
+    "repeat_off": c(rf"{_START}(?:{_OFF}\s+{_LOOP}"
+                    rf"|{acc('arrête')}\s+de\s+{acc('répéter')}(?:\s+(?:{_LOTS}|{_THIS}))?"
                     rf"|(?:ne\s+)?{acc('répète')}\s+(?:plus|pas)(?:\s+(?:{_LOTS}|{_THIS}))?"
                     rf"|plus\s+de\s+{acc('répétition')}){_END}"),
     "repeat_all": c(rf"{_START}(?:{acc('répète')}\s+{_LOTS}|{_ON}\s+{_LOOP}"

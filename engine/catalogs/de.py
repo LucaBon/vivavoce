@@ -292,9 +292,11 @@ MESSAGES = {
     "no_mute": "Diese Anlage hat keine Stummschaltung. Für Stille sag Pause.",
     "no_favorites_add": "Auf dieser Anlage kann ich keine Favoriten speichern.",
     "volume_fixed":
-        "Die Lautstärke dieses Players ist fest eingestellt: Wenn sich nichts ändert, nimm den Regler am Verstärker.",
+        "Die Lautstärke dieses Players ist fest eingestellt: Wenn sich nichts ändert, nimm den "
+        "Regler am Verstärker.",
     "mute_fixed":
-        "Die Lautstärke dieses Players ist fest eingestellt, die Stummschaltung wirkt also vielleicht nicht. Für Stille sag Pause.",
+        "Die Lautstärke dieses Players ist fest eingestellt, die Stummschaltung wirkt also "
+        "vielleicht nicht. Für Stille sag Pause.",
     "muted": "Ton aus.",
     "unmuted": "Ton wieder an.",
     "shuffle_on": "Zufallswiedergabe an.",

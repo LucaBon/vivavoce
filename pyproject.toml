@@ -108,6 +108,9 @@ select = ["E", "W", "F", "B"]
 # `engine/messages.py` importa `contextvars` accanto alla ContextVar che ne
 # fa, dove la riga che spiega il perché è leggibile.
 "engine/messages.py" = ["E402"]
+# La fixture `router` arriva da `test_common_phrases.py`: per pytest il
+# parametro omonimo È l'uso di quell'import, per ruff è una ridefinizione.
+"tests/test_everyday_phrases.py" = ["F811"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

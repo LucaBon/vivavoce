@@ -297,7 +297,8 @@ MESSAGES = {
     "volume_fixed":
         "El volumen de este reproductor es fijo: si no cambia nada, usa el mando del amplificador.",
     "mute_fixed":
-        "El volumen de este reproductor es fijo, así que silenciarlo puede no hacer nada. Para callarlo, di pausa.",
+        "El volumen de este reproductor es fijo, así que silenciarlo puede no hacer nada. Para "
+        "callarlo, di pausa.",
     "muted": "Sonido desactivado.",
     "unmuted": "Sonido activado.",
     "shuffle_on": "Reproducción aleatoria activada.",

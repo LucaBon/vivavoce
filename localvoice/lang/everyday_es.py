@@ -21,7 +21,8 @@ _LOTS = (rf"(?:todo|(?:todas\s+las|las|mis)\s+canciones|(?:todos\s+)?los\s+temas
          rf"|(?:toda\s+)?la\s+(?:{acc('música')}|cola|lista(?:\s+de\s+{acc('reproducción')})?|playlist)"
          rf"|el\s+(?:{acc('álbum')}|disco))")
 _ON = rf"(?:{acc('activa')}{_CL}|{acc('pon')}{_CL}|enciende{_CL})"
-_OFF = rf"(?:{acc('desactiva')}{_CL}|{acc('quita')}{_CL}|{acc('apaga')}{_CL}|{acc('para')}|cancela{_CL})"
+_OFF = (rf"(?:{acc('desactiva')}{_CL}|{acc('quita')}{_CL}|{acc('apaga')}{_CL}|{acc('para')}"
+        rf"|cancela{_CL})")
 _RANDOM = (rf"(?:(?:el\s+)?modo\s+(?:aleatorio|shuffle)|(?:la\s+)?{acc('reproducción')}\s+aleatoria"
            r"|el\s+(?:aleatorio|shuffle))")
 _LOOP = rf"(?:(?:la\s+|el\s+modo\s+)?{acc('repetición')}|el\s+(?:bucle|repeat|loop))"
@@ -34,14 +35,17 @@ _KEEP = (rf"(?:{acc('añade')}|{acc('agrega')}|{acc('guarda')}|{acc('mete')}|{ac
          rf"|{acc('incluye')}|{_CAN}\s+(?:{acc('añadir')}|agregar|guardar|meter|poner)){_CL}")
 
 PATTERNS = {
-    "shuffle_off": c(rf"{_START}(?:{_OFF}\s+{_RANDOM}|deja\s+de\s+(?:mezclar|barajar)(?:\s+{_LOTS})?"
+    "shuffle_off": c(rf"{_START}(?:{_OFF}\s+{_RANDOM}|deja\s+de\s+(?:mezclar"
+                     rf"|barajar)(?:\s+{_LOTS})?"
                      rf"|(?:no\s+)?(?:mezcles|barajes)(?:\s+{acc('más')})?(?:\s+{_LOTS})?(?:\s+{acc('más')})?"
                      rf"|(?:{_PLAY})\s+(?:{_LOTS}\s+en\s+orden(?:\s+normal)?|en\s+orden\s+normal)){_END}"),
-    "shuffle_on": c(rf"{_START}(?:{_ON}\s+{_RANDOM}|shuffle|aleatorio|modo\s+aleatorio|{acc('reproducción')}\s+aleatoria"
+    "shuffle_on": c(rf"{_START}(?:{_ON}\s+{_RANDOM}|shuffle|aleatorio|modo\s+aleatorio"
+                    rf"|{acc('reproducción')}\s+aleatoria"
                     rf"|(?:(?:{_PLAY})\s+)?(?:{_LOTS}\s+)?en\s+(?:modo\s+|orden\s+)?(?:aleatorio|shuffle)"
                     rf"|(?:{_PLAY})\s+{_LOTS}\s+al\s+azar"
                     rf"|(?:{acc('mezcla')}|{acc('baraja')}){_CL}(?:\s+{_LOTS})?){_END}"),
-    "repeat_off": c(rf"{_START}(?:{_OFF}\s+{_LOOP}|deja\s+de\s+repetir(?:l[ao])?(?:\s+(?:{_LOTS}|{_THIS}))?"
+    "repeat_off": c(rf"{_START}(?:{_OFF}\s+{_LOOP}|deja\s+de\s+repetir(?:l[ao])?(?:\s+(?:{_LOTS}"
+                    rf"|{_THIS}))?"
                     rf"|(?:no\s+)?(?:l[ao]\s+)?repitas(?:\s+{acc('más')})?(?:\s+(?:{_LOTS}|{_THIS}))?(?:\s+{acc('más')})?){_END}"),
     "repeat_all": c(rf"{_START}(?:{acc('repite')}\s+{_LOTS}|{_ON}\s+{_LOOP}"
                     rf"|(?:{_PLAY})\s+{_LOTS}\s+{_IN_LOOP}){_END}"),
@@ -55,7 +59,8 @@ PATTERNS = {
               rf"|{acc('silencia')}{_CL}(?:\s+(?:todo|la\s+(?:{acc('música')}|radio)|{_SOUND}))?"
               rf"|(?:{_PONLA}|{_CAN}\s+ponerl[ao]|(?:{acc('pon')}|{_CAN}\s+poner){_CL}\s+(?:la\s+{acc('música')}|{_SOUND}))\s+en\s+(?:silencio|mute|modo\s+silencio)"
               rf"|(?:{acc('quita')}|{acc('apaga')}|corta|{acc('para')}|{acc('detén')}|{acc('desactiva')}){_CL}\s+{_SOUND}){_END}"),
-    "restart": c(rf"{_START}(?:(?:empieza|comienza|reinicia|arranca|{acc('repite')}){_CL}(?:\s+{_THIS})?\s+"
+    "restart": c(rf"{_START}(?:(?:empieza|comienza|reinicia|arranca"
+                 rf"|{acc('repite')}){_CL}(?:\s+{_THIS})?\s+"
                  rf"(?:de\s+nuevo\s+|otra\s+vez\s+)?{_BEGIN}|reinicia{_CL}(?:\s+{_THIS})?"
                  rf"|(?:{_PLAY})\s+{_THIS_ONE}\s+(?:de\s+nuevo\s+|otra\s+vez\s+)?{_BEGIN}"
                  rf"|{_PONLA}\s+(?:de\s+nuevo\s+|otra\s+vez\s+)?{_BEGIN}"

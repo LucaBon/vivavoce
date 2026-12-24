@@ -51,7 +51,8 @@ PATTERNS = {
                     r"(?:\s+pi[uù])?)\s*$"),
     "repeat_all": c(rf"^{_LEAD}(?:ripeti\s+{_LOTS}|{_ON}\s+{_LOOP}"
                     rf"|{_PLAY}\s+{_LOTS}\s+in\s+(?:loop|ripetizione|repeat))\s*$"),
-    "repeat_one": c(rf"^{_LEAD}(?:ripeti(?:l[ao])?(?:\s+{_THIS})?(?:\s+(?:ancora|sempre|all['’]\s*infinito))?"
+    "repeat_one": c(rf"^{_LEAD}(?:ripeti(?:l[ao])?(?:\s+{_THIS})?(?:\s+(?:ancora|sempre"
+                    rf"|all['’]\s*infinito))?"
                     rf"|(?:{_PLAY}\s+(?:{_THIS_ONE}\s+)?|mettil[ao]\s+)?in\s+(?:loop|ripetizione|repeat))\s*$"),
     "unmute": c(rf"^{_LEAD}(?:{_OFF}\s+(?:il\s+)?(?:muto|mute)|smuta"
                 rf"|(?:riattiva|riaccendi|rimetti|ridammi|ripristina)\s+{_SOUND}"
@@ -74,7 +75,8 @@ PATTERNS = {
     # Naming another one: said, not searched for — «metti Time nei preferiti»
     # would play it.
     "favorite_other": c(rf"^{_LEAD}{_KEEP}\s+.+\s+{_FAVS}\s*$"),
-    "help": c(rf"^{_LEAD}(?:aiuto|aiutami|help|(?:che\s+)?cosa\s+(?:sai|puoi)\s+fare|che\s+sai\s+fare"
+    "help": c(rf"^{_LEAD}(?:aiuto|aiutami|help|(?:che\s+)?cosa\s+(?:sai|puoi)\s+fare"
+              rf"|che\s+sai\s+fare"
               r"|(?:che\s+)?cosa\s+(?:ti\s+)?posso\s+(?:dir(?:e|ti)|chieder(?:e|ti)|fare)"
               r"|(?:quali|che)\s+(?:sono\s+i\s+)?comandi(?:\s+(?:hai|conosci|capisci|ci\s+sono))?"
               r"|come\s+funzion[ai])\s*$"),
