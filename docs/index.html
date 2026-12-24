@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vivavoce — voice control for Lyrion Music Server &amp; Daphile</title>
-<meta name="description" content="Hands-free voice control for a Lyrion Music Server or Daphile hi-fi. Say a song and the exact song plays: TIDAL, Qobuz, Spotify, your library. No cloud, no LLM.">
+<title>Vivavoce — voice control for Lyrion, Daphile &amp; Music Assistant</title>
+<meta name="description" content="Ask for a song: the right one plays, or it asks you. Local voice control for Lyrion (LMS), Daphile and Music Assistant, also through Home Assistant. No LLM.">
 <link rel="canonical" href="https://lucabon.github.io/vivavoce/">
 <meta name="author" content="Luca Bonura">
 <link rel="icon" href="assets/icon.png" type="image/png">
@@ -13,16 +13,16 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Vivavoce">
 <meta property="og:url" content="https://lucabon.github.io/vivavoce/">
-<meta property="og:title" content="Vivavoce — voice control for Lyrion Music Server &amp; Daphile">
-<meta property="og:description" content="Say a song and the exact song plays. Hands-free voice control for an LMS/Squeezebox hi-fi, running on your own LAN. No cloud, no LLM, bit-perfect audio.">
+<meta property="og:title" content="Vivavoce — voice control for Lyrion, Daphile &amp; Music Assistant">
+<meta property="og:description" content="Ask for a song. The right one plays, or it asks you. Voice control for Lyrion (LMS), Daphile and Music Assistant, also through Home Assistant. Runs on your own network, no LLM.">
 <meta property="og:image" content="https://lucabon.github.io/vivavoce/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Vivavoce — say a song, the exact song plays">
+<meta property="og:image:alt" content="Vivavoce: ask for a song. The right one plays, or it asks you.">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Vivavoce — voice control for Lyrion Music Server &amp; Daphile">
-<meta name="twitter:description" content="Say a song and the exact song plays. Hands-free voice control for an LMS/Squeezebox hi-fi, running on your own LAN.">
+<meta name="twitter:title" content="Vivavoce — voice control for Lyrion, Daphile &amp; Music Assistant">
+<meta name="twitter:description" content="Ask for a song. The right one plays, or it asks you. Voice control for Lyrion (LMS), Daphile and Music Assistant, also through Home Assistant.">
 <meta name="twitter:image" content="https://lucabon.github.io/vivavoce/assets/og.png">
 
 <style>
@@ -77,6 +77,7 @@ header.hero{padding:60px 0 54px;background:
 
 /* grids */
 .grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.grid.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
 .card p{margin:0;color:var(--muted);font-size:.95rem}
 .card h3{display:flex;align-items:center;gap:9px}
@@ -95,6 +96,7 @@ header.hero{padding:60px 0 54px;background:
 .tbl th,.tbl td{padding:12px 15px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
 .tbl thead th{background:var(--bg2);font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tbl tr:last-child td{border-bottom:0}
+.tbl .t{color:var(--muted)}
 .scroller{overflow-x:auto}
 
 /* code */
@@ -128,68 +130,122 @@ ul.tight li{margin-bottom:7px}
       <img src="assets/icon.png" alt="Vivavoce logo" width="60" height="60">
       <b>Vivavoce</b>
     </div>
-    <h1>Say a song, the exact song plays.</h1>
-    <p class="kicker">Hands-free voice control for a Lyrion Music Server or Daphile hi-fi.</p>
-    <p class="lede">A local web app for your LMS / Squeezebox system, in Italian, English,
-      Spanish, French and German. It searches your library, TIDAL, Qobuz and Spotify, and it
-      plays the record you asked for. No cloud service, no LLM, no account: Vivavoce sends
-      only control commands, so the audio keeps flowing LMS → Squeezelite → your DAC,
-      bit-perfect.</p>
+    <h1>Ask for a song. The right one plays, or it asks you.</h1>
+    <p class="kicker">Voice control for Lyrion Music Server, Daphile and Music Assistant,
+      also through Home Assistant.</p>
+    <p class="lede">A web page served from your own network, in English, Italian, Spanish,
+      French and German. It searches your library, TIDAL, Qobuz and Spotify. No account and
+      no LLM. Vivavoce sends only commands: the audio path of your system is not touched.</p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/LucaBon/vivavoce">Get it on GitHub</a>
       <a class="btn" href="demo/">Try it in your browser</a>
       <a class="btn" href="#quick-start">Quick start</a>
-      <a class="btn" href="https://github.com/LucaBon/vivavoce/blob/main/DEPLOY.md">Home Assistant add-on</a>
+      <a class="btn" href="#works-with">Does it work with my system?</a>
     </div>
 
     <div class="dialogue">
-      <div><span class="t">You&nbsp;&nbsp;</span><span class="you">«vivavoce, metti Comfortably Numb dei Pink Floyd»</span></div>
-      <div><span class="t">App&nbsp;&nbsp;</span><span class="app">«Riproduco Comfortably Numb di Pink Floyd.»</span></div>
+      <div><span class="t">You&nbsp;&nbsp;</span><span class="you">play Comfortably Numb by Pink Floyd</span></div>
+      <div><span class="t">App&nbsp;&nbsp;</span><span class="app">Playing Comfortably Numb by Pink Floyd.</span></div>
       <div>&nbsp;</div>
-      <div><span class="t">You&nbsp;&nbsp;</span><span class="you">«metti Love»</span></div>
-      <div><span class="t">App&nbsp;&nbsp;</span><span class="app">«Quale intendi? 1: Love di Lana Del Rey, 2: Love di John Lennon, 3: …»</span></div>
-      <div><span class="t">You&nbsp;&nbsp;</span><span class="you">«la 2»</span> <span class="t">← or tap the “2” button on screen</span></div>
-      <div><span class="t">App&nbsp;&nbsp;</span><span class="app">«Riproduco Love di John Lennon.»</span></div>
+      <div><span class="t">You&nbsp;&nbsp;</span><span class="you">play Another Brick in the Wall</span></div>
+      <div><span class="t">App&nbsp;&nbsp;</span><span class="app">I found several for Another Brick in the Wall. 1: Another Brick in the Wall, Pt. 1 by Pink Floyd, 2: … Pt. 2 …, 3: … Pt. 3 …. Which one should I play?</span></div>
+      <div><span class="t">You&nbsp;&nbsp;</span><span class="you">play number 2</span> <span class="t">← or tap the “2” button on screen</span></div>
+      <div><span class="t">App&nbsp;&nbsp;</span><span class="app">Playing Another Brick in the Wall, Pt. 2.</span></div>
     </div>
   </div>
 </header>
+
+<section id="works-with">
+  <div class="wrap">
+    <h2>Works with</h2>
+    <div class="grid two">
+      <div class="card">
+        <h3>🎵 Lyrion (LMS) and Daphile</h3>
+        <p>You need the server on your network and one active player; for streaming, the TIDAL,
+          Qobuz or Spotty plugin, logged in. Vivavoce finds the server by itself.</p>
+      </div>
+      <div class="card">
+        <h3>🔊 Music Assistant</h3>
+        <p>You need its address and a token from its Settings → Profile. It reaches the speakers
+          Music Assistant drives: DLNA, Chromecast, Sonos, AirPlay. So far it is tested only
+          against a simulated server, so reports are welcome.</p>
+      </div>
+      <div class="card">
+        <h3>🏠 Home Assistant</h3>
+        <p>Runs Vivavoce as an app, next to one of the two systems above. A blueprint lets you ask
+          through Assist, in Italian and English, and the answer names the song that started.
+          <a href="https://github.com/LucaBon/vivavoce/blob/main/DEPLOY.md#home-assistant-voice--talking-to-vivavoce-through-assist">Setup</a></p>
+      </div>
+      <div class="card">
+        <h3>🎙️ Your browser</h3>
+        <p>Tap to talk needs Chrome, or Safari on an iPhone. Firefox does not recognise speech and
+          Edge often fails. The text box works in every browser.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="say">
+  <div class="wrap">
+    <h2>What you can say</h2>
+    <div class="scroller">
+      <table class="tbl">
+        <thead><tr><th>In English</th><th>In Italian</th></tr></thead>
+        <tbody>
+          <tr><td>play Comfortably Numb by Pink Floyd</td><td>metti Comfortably Numb dei Pink Floyd</td></tr>
+          <tr><td>play Queen <span class="t">(fills the queue)</span></td><td>metti i Queen</td></tr>
+          <tr><td>play the album The Wall · play Time from Qobuz</td><td>metti l’album The Wall · metti Time da Qobuz</td></tr>
+          <tr><td>which albums do I have by Yes → play number 2</td><td>quali album ho di Yes → metti la 2</td></tr>
+          <tr><td>add Money to the queue · play Money next</td><td>aggiungi Money alla coda · metti Money dopo questa</td></tr>
+          <tr><td>pause · next song · start this song over</td><td>pausa · prossima canzone · ricomincia da capo</td></tr>
+          <tr><td>shuffle · repeat this song</td><td>metti in ordine casuale · ripeti questa canzone</td></tr>
+          <tr><td>half volume · mute</td><td>volume a metà · togli l’audio</td></tr>
+          <tr><td>who’s singing? · add this to my favourites</td><td>chi canta? · aggiungi ai preferiti</td></tr>
+          <tr><td>turn off in 30 minutes</td><td>spegni tra 30 minuti</td></tr>
+          <tr><td><b>what can I say</b></td><td><b>cosa posso dire</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
 
 <section id="why">
   <div class="wrap">
     <h2>Why it doesn’t play the wrong song</h2>
     <p class="lede">Matching is deterministic — rules and scoring, no language model — so the
-      behaviour is testable and repeatable. You get the record you named, or an honest
-      question. Never a silent wrong pick.</p>
+      behaviour is testable and repeatable. You get the record you named, a question, or a
+      plain “I couldn’t find it”. The reply always names what started.</p>
     <div class="grid" style="margin-top:26px">
       <div class="card">
         <h3>🧠 It parses title, artist, album</h3>
-        <p>“metti Comfortably Numb <em>dei</em> Pink Floyd” becomes title plus artist;
-          “… <em>dall’album</em> X” becomes an album request.</p>
+        <p>“play Comfortably Numb <em>by</em> Pink Floyd” becomes title plus artist;
+          “… <em>from the album</em> X” looks inside that album.</p>
       </div>
       <div class="card">
         <h3>🎯 Artist-aware ranking</h3>
         <p>Streaming results are read with the artist attached, so among three
-          “Comfortably Numb” it plays Pink Floyd’s and says so out loud.</p>
+          “Comfortably Numb” it plays Pink Floyd’s and says so. With a title alone, a streaming
+          service’s first match plays and the reply says whose it is.</p>
       </div>
       <div class="card">
         <h3>❓ “Did you mean”, top three</h3>
-        <p>When genuinely different songs match, it reads back three choices and you answer
-          «metti la 2». The choices are tappable buttons too.</p>
+        <p>When different songs match, it reads back up to three choices and you answer
+          “play number 2”. The choices are tappable buttons too.</p>
       </div>
       <div class="card">
         <h3>🎼 Four sources, one sentence</h3>
-        <p>Your local library plus TIDAL, Qobuz and Spotify. Say «da qobuz metti …», or let
+        <p>Your local library plus TIDAL, Qobuz and Spotify. Say “play … from Qobuz”, or let
           it try your library first and fall back to streaming.</p>
       </div>
       <div class="card">
         <h3>👂 Mishearing resilience</h3>
         <p>The page walks through the browser’s alternative transcriptions until one hits —
-          the English titles that Italian dictation reliably mangles.</p>
+          foreign titles are what dictation gets wrong most.</p>
       </div>
       <div class="card">
-        <h3>🛋️ Rooms, by voice</h3>
-        <p>«metti Time <em>in cucina</em>», «pausa in salotto». A follow-up choice stays in
-          the room you named.</p>
+        <h3>🛋️ Rooms, by voice (Pro)</h3>
+        <p>“play Time <em>in the kitchen</em>”, “pause in the kitchen”. A follow-up choice
+          stays in the room you named.</p>
       </div>
     </div>
   </div>
@@ -202,12 +258,12 @@ ul.tight li{margin-bottom:7px}
       you like. There is nothing to sign into.</p>
     <div class="shots">
       <figure class="shot">
-        <img src="assets/shot-dark.png" alt="Vivavoce in dark mode: microphone button, text box, and a now-playing card for Wish You Were Here by Pink Floyd" width="780" height="1070" loading="lazy">
+        <img src="assets/shot-dark.png" alt="Vivavoce in dark mode: microphone button, text box, a now-playing card for Comfortably Numb by Pink Floyd, and the reply naming it" width="780" height="1436" loading="lazy">
         <figcaption>Tap-to-talk, the text box, now playing with artwork and transport.</figcaption>
       </figure>
       <figure class="shot">
-        <img src="assets/shot-light.png" alt="The same Vivavoce screen in light mode" width="780" height="1070" loading="lazy">
-        <figcaption>Light theme, and the conversation transcript underneath.</figcaption>
+        <img src="assets/shot-light.png" alt="Vivavoce in light mode, asking which Another Brick in the Wall to play, with three buttons to choose from" width="780" height="1508" loading="lazy">
+        <figcaption>Several songs match, so it asks: say the number or tap it.</figcaption>
       </figure>
     </div>
   </div>
@@ -220,11 +276,8 @@ ul.tight li{margin-bottom:7px}
       deliberately does not reinvent browsing or queueing.</p>
     <ul class="tight" style="max-width:66ch">
       <li><b>See and touch</b> with Material Skin or Squeezer — artwork, queue, multi-room.
-        Material Skin opens <em>inside</em> the page, with the microphone still on screen.</li>
-      <li><b>Speak</b> to Vivavoce, which is the one thing those do not do hands-free.</li>
-      <li><b>Or go through Home Assistant:</b> install the add-on, import the Assist
-        blueprint, and talk to a voice satellite. The answer names the song that actually
-        started.</li>
+        On LMS, Material Skin opens <em>inside</em> the page, with the microphone still on screen.</li>
+      <li><b>Speak</b> to Vivavoce, in the page or through Home Assistant Assist.</li>
     </ul>
   </div>
 </section>
@@ -232,33 +285,37 @@ ul.tight li{margin-bottom:7px}
 <section id="free-pro">
   <div class="wrap">
     <h2>Free and Pro</h2>
-    <p class="lede">The core is free and open source under the AGPL-3.0, forever. A one-time
-      Pro licence per household, with no subscription, unlocks the hands-free features and
-      funds the work. Every install starts with fourteen days of full Pro
-      — no key, no card, no account.</p>
+    <p class="lede">The core is free and open source under the AGPL-3.0, forever, tap to talk
+      included. A one-time Pro licence per household, with no subscription, adds the features on
+      the right and funds the work. Every install starts with fourteen days of full Pro: no key,
+      no card, no account.</p>
     <div class="scroller" style="margin-top:24px">
       <table class="tbl">
         <thead><tr><th>Free</th><th>Pro (one-time licence)</th></tr></thead>
         <tbody>
           <tr>
-            <td>🎙️ Microphone, tap-to-talk, with the browser's own speech recognition — and
-              typed commands, on every device, over plain HTTP</td>
-            <td>🪄 Wake word — «vivavoce metti Time»</td>
+            <td>🎙️ Tap to talk, with the browser’s own speech recognition, and typed commands in
+              every browser</td>
+            <td>🪄 Hands-free: a wake word, “vivavoce, play Time”</td>
           </tr>
           <tr>
-            <td>All search and playback: local library, TIDAL, Qobuz, Spotify, “did you mean”
-              with tappable choices</td>
-            <td>🌍 Multilingual read-back voices</td>
+            <td>All search and playback: your library, TIDAL, Qobuz, Spotify, and the question
+              when several songs match</td>
+            <td>🛋️ Rooms: a room selector, and “play Time in the kitchen”</td>
           </tr>
           <tr>
-            <td>Transport, volume, sleep timer, now-playing panel with artwork</td>
+            <td>Queue, shuffle, repeat, volume, sleep timer, now-playing panel with artwork</td>
             <td>🧒 Kid-safe: PIN-protected blocklist, enforced on the server for every device
-              asking Vivavoce</td>
+              asking Vivavoce. It is not a lock on the hi-fi itself</td>
           </tr>
           <tr>
-            <td>Docker, Home Assistant add-on or bare Python, HTTPS and PWA install. Updates</td>
-            <td>🛋️ Multi-room targeting, and 🏠 local speech recognition with Whisper on your
-              own server</td>
+            <td>Docker, Home Assistant app or plain Python, HTTPS, install on the phone</td>
+            <td>🌍 Read-back voices, with titles and artists in their own language</td>
+          </tr>
+          <tr>
+            <td>Updates</td>
+            <td>🏠 Audio that stays at home: Whisper on your own server. An optional install, not in
+              the Home Assistant app</td>
           </tr>
         </tbody>
       </table>
@@ -269,18 +326,22 @@ ul.tight li{margin-bottom:7px}
 <section id="quick-start">
   <div class="wrap">
     <h2>Quick start</h2>
-    <p class="lede">You need an LMS or Daphile on the LAN with at least one active player,
-      and the TIDAL, Qobuz or Spotty plugin logged in if you want streaming.</p>
-    <h3 style="margin-top:26px">With Docker — Linux, NAS, Raspberry Pi</h3>
-    <pre><code>docker compose up -d
+    <h3>With Docker — Linux, NAS, 64-bit Raspberry Pi</h3>
+    <pre><code>docker run -d --name vivavoce --network host --restart unless-stopped \
+  -v vivavoce-data:/data ghcr.io/lucabon/vivavoce:latest
 # then open https://&lt;this-host-ip&gt;:8730 from a phone on the same network</code></pre>
-    <h3>Without Docker — Python 3.9 or newer</h3>
+    <p>For Music Assistant, add these before the image name:</p>
+    <pre><code>  -e VIVAVOCE_BACKEND=musicassistant \
+  -e VIVAVOCE_BACKEND_URL=http://&lt;music-assistant-ip&gt;:8095 \
+  -e VIVAVOCE_BACKEND_TOKEN=&lt;token&gt; \</code></pre>
+    <h3>As a Home Assistant app</h3>
+    <p>Settings → Apps → App store → ⋮ → Repositories, add
+      <code>https://github.com/LucaBon/vivavoce</code>, then install Vivavoce. Before Home
+      Assistant 2026.2, apps are called add-ons.</p>
+    <h3>Without Docker — Python 3.9 or newer, from a copy of the repository</h3>
     <pre><code>uv sync
-uv run python localvoice/server.py     # auto-discovers the LMS on the LAN
+uv run python localvoice/server.py     # finds the LMS on the LAN
 # then open http://&lt;this-pc-ip&gt;:8730</code></pre>
-    <p>Then say, or type: «metti Comfortably Numb dei Pink Floyd» · «metti l’album The Wall» ·
-      «da qobuz metti Time» · «quali album ho di Yes» → «metti la 2» · «pausa» ·
-      «alza il volume» · «spegni tra 30 minuti».</p>
     <p>The browser microphone needs HTTPS when you use it from another device. The Docker
       image sets that up for you. The text box works everywhere, even on plain HTTP. Full
       setup notes are in
@@ -294,16 +355,21 @@ uv run python localvoice/server.py     # auto-discovers the LMS on the LAN
 
     <details>
       <summary>Does it work with Lyrion Music Server, Logitech Media Server and Daphile?</summary>
-      <p>Yes — they are the same server lineage, and Vivavoce talks to all of them over the
+      <p>Yes. They are the same server lineage, and Vivavoce talks to all of them over the
         LMS JSON-RPC interface. Daphile is a supported target, and so is any LMS or Squeezebox
         setup on your network. Players can be Squeezelite, piCorePlayer, a Squeezebox Touch or
         anything else LMS drives.</p>
     </details>
 
     <details>
+      <summary>Does it work with Music Assistant?</summary>
+      <p>Yes. Give Vivavoce its address and a token, and it drives the players Music Assistant drives: DLNA, Chromecast, Sonos and AirPlay. It has been tested against a simulated server only, so reports are welcome. The Material Skin panel is missing, because it is an LMS plugin, and so is search by decade in the library.</p>
+    </details>
+
+    <details>
       <summary>Does my voice go to the cloud?</summary>
       <p>By default the microphone uses the browser's own speech engine, which means Chrome
-        and Android send the audio to Google, and Safari and iOS to Apple. That is the
+        sends the audio to Google, and Safari to Apple. That is the
         browser's doing and we say it plainly. The text box is fully local. With the Pro
         local-speech option, a Whisper model runs on your own server and the audio never
         leaves the LAN.</p>
@@ -320,22 +386,24 @@ uv run python localvoice/server.py     # auto-discovers the LMS on the LAN
 
     <details>
       <summary>Does it affect sound quality?</summary>
-      <p>No. Vivavoce sends control commands only. The audio path stays LMS → Squeezelite →
-        your DAC, untouched and bit-perfect, provided LMS itself is not set to resample for
-        that player.</p>
+      <p>No. Vivavoce sends control commands only, and your system plays as it always did. On LMS
+        the path stays LMS → Squeezelite → your DAC, bit-perfect provided LMS itself is not set
+        to resample for that player.</p>
     </details>
 
     <details>
       <summary>Can I use it with Home Assistant?</summary>
-      <p>Yes. Add the repository under the add-on store, install Vivavoce, then import the
-        Assist blueprint. You can then speak to a voice satellite, the phone app or the
-        dashboard, and the reply names the song that actually started.</p>
+      <p>Yes, next to an LMS or Music Assistant server that plays the music. Add the repository to
+        the app store, install Vivavoce, add one <code>rest_command</code> and import the Assist
+        blueprint. You can then speak, in Italian or English, to a voice satellite, the phone
+        app or the dashboard. Pause, skip and volume stay with Home Assistant. It is not a HACS
+        integration.</p>
     </details>
 
     <details>
       <summary>Does it need an internet connection or an account?</summary>
       <p>Not for the app itself: no telemetry, no analytics, no account. Streaming services
-        obviously need the internet, and they are reached by LMS, not by Vivavoce. A Pro
+        obviously need the internet, and they are reached by your music server, not by Vivavoce. A Pro
         licence is activated once online and then works offline forever.</p>
     </details>
 
@@ -360,8 +428,8 @@ uv run python localvoice/server.py     # auto-discovers the LMS on the LAN
       <a href="https://github.com/LucaBon/vivavoce/issues">Issues</a>
     </div>
     <p>Vivavoce is free software under the AGPL-3.0, except <code>localvoice/pro/</code>,
-      which is proprietary. Not affiliated with Lyrion, Daphile, TIDAL, Qobuz, Spotify or
-      Home Assistant. Material Skin is Craig Drummond’s work and nothing of it is
+      which is proprietary. Not affiliated with Lyrion, Daphile, Music Assistant, Home
+      Assistant, TIDAL, Qobuz or Spotify. Material Skin is Craig Drummond’s work and nothing of it is
       redistributed here.</p>
   </div>
 </footer>
@@ -377,7 +445,7 @@ uv run python localvoice/server.py     # auto-discovers the LMS on the LAN
       "sameAs": "https://github.com/LucaBon/vivavoce",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Linux, macOS, Windows, Docker, Home Assistant",
-      "description": "Hands-free voice control for a Lyrion Music Server or Daphile hi-fi. Say a song and the exact song plays, from your local library, TIDAL, Qobuz or Spotify. Runs on your own LAN with no cloud service and no language model.",
+      "description": "Voice control for Lyrion Music Server, Daphile and Music Assistant, also through Home Assistant. Ask for a song: the right one plays, or it asks you. From your library, TIDAL, Qobuz or Spotify. Runs on your own network with no language model.",
       "inLanguage": ["it", "en", "es", "fr", "de"],
       "license": "https://www.gnu.org/licenses/agpl-3.0.html",
       "author": { "@type": "Person", "name": "Luca Bonura" },
@@ -393,8 +461,13 @@ uv run python localvoice/server.py     # auto-discovers the LMS on the LAN
         },
         {
           "@type": "Question",
+          "name": "Does it work with Music Assistant?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Give Vivavoce its address and a token, and it drives the players Music Assistant drives: DLNA, Chromecast, Sonos and AirPlay. It has been tested against a simulated server only, so reports are welcome. The Material Skin panel is missing, because it is an LMS plugin, and so is search by decade in the library." }
+        },
+        {
+          "@type": "Question",
           "name": "Does my voice go to the cloud?",
-          "acceptedAnswer": { "@type": "Answer", "text": "By default the microphone uses the browser's speech engine, so Chrome and Android send audio to Google and Safari and iOS to Apple. The text box is fully local, and the Pro local-speech option runs Whisper on your own server so audio never leaves the LAN." }
+          "acceptedAnswer": { "@type": "Answer", "text": "By default the microphone uses the browser's speech engine, so Chrome sends audio to Google and Safari to Apple. The text box is fully local, and the Pro local-speech option runs Whisper on your own server so audio never leaves the LAN." }
         },
         {
           "@type": "Question",
@@ -404,12 +477,12 @@ uv run python localvoice/server.py     # auto-discovers the LMS on the LAN
         {
           "@type": "Question",
           "name": "Does it affect sound quality?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. Vivavoce sends control commands only. The audio path stays LMS to Squeezelite to your DAC, bit-perfect, provided LMS is not resampling for that player." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. Vivavoce sends control commands only. On LMS the audio path stays LMS to Squeezelite to your DAC, bit-perfect, provided LMS is not resampling for that player." }
         },
         {
           "@type": "Question",
           "name": "Can I use Vivavoce with Home Assistant?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Yes. Add the repository to the add-on store, install Vivavoce, then import the Assist blueprint to talk to it from a voice satellite, the phone app or the dashboard." }
+          "acceptedAnswer": { "@type": "Answer", "text": "Yes, next to an LMS or Music Assistant server that plays the music. Add the repository to the app store, install Vivavoce, add one rest_command and import the Assist blueprint to talk to it, in Italian or English, from a voice satellite, the phone app or the dashboard. It is not a HACS integration." }
         }
       ]
     }
