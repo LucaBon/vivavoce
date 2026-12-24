@@ -1,4 +1,5 @@
-# Publish the container image when a version tag is pushed.
+# Publish the container image, then the GitHub release, when a version tag is
+# pushed.
 #
 # Why this exists: DEPLOY.md promised "Docker — one command", while
 # docker-compose.yml said `build: .` — so the actual one command was "clone the
@@ -23,7 +24,8 @@ on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   # Lets the workflow itself be exercised without inventing a tag; it builds
-  # both architectures and pushes nothing.
+  # both architectures and publishes nothing. A manual run can be started ON a
+  # tag, so what publishes asks for the push event and not only for a tag ref.
   workflow_dispatch:
 
 concurrency:
@@ -32,7 +34,7 @@ concurrency:
 
 # Il minimo, per tutti i job: nessuno di questi ha bisogno di scrivere
 # niente nel repo. Chi serve di piu' lo dice da se' (il job dell'immagine
-# in release.yml chiede packages: write per la ghcr).
+# chiede packages: write per la ghcr, quello della release contents: write).
 permissions:
   contents: read
 
@@ -64,6 +66,12 @@ jobs:
             exit 1
           fi
           echo "v$tag matches pyproject.toml"
+
+      # Here and not in the release job: that one runs last, when the image is
+      # already public. A version nobody described stops before anything is.
+      - name: The release notes for this version are written
+        if: startsWith(github.ref, 'refs/tags/')
+        run: python3 tools/release_notes.py "${GITHUB_REF#refs/tags/v}"
 
       # Covers the other half: the two version files agreeing with each other,
       # the add-on installing a tag rather than a branch, and every Dockerfile
@@ -139,19 +147,19 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           # A manual run proves the build works without publishing anything.
-          push: ${{ startsWith(github.ref, 'refs/tags/') }}
+          push: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') }}
           # The default variant, as documented: the optional engines are an
           # opt-in ~600 MB build arg, not something to put in everyone's pull.
           build-args: |
             ASR=0
-            WAKEWORD=0
+            WAKEWORD_VOSK=0
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Say where it landed
-        if: startsWith(github.ref, 'refs/tags/')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         run: |
           echo "### Published" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -250,3 +258,38 @@ jobs:
           machine: ${{ matrix.machine }}
           base: ${{ matrix.base }}
           version: ${{ steps.tag.outputs.version }}
+
+  release:
+    name: GitHub release
+    # Last, after the image and every add-on leg: a release tells people to
+    # update, so what it points at has to be there and to work.
+    needs: [image, addon]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+
+      # `gh` is on the runner: no third-party action holds the write token.
+      # A release that is already there is left alone, so a re-run neither
+      # fails nor overwrites a correction made by hand on GitHub. The notes of
+      # a tag cannot change, so there would be nothing new to write anyway.
+      # No --latest: GitHub then decides by date and version, and re-running
+      # an old tag cannot take "Latest" from a newer one.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          notes=$(python3 tools/release_notes.py "${tag#v}")
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::the release $tag already exists: left as it is"
+            exit 0
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Vivavoce ${tag#v}" --notes-file "$notes"

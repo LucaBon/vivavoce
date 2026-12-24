@@ -103,6 +103,8 @@ MESSAGES = {
     "queued_by": "Ich habe {name} von {artist} zur Warteschlange hinzugef\u00fcgt.",
     "queued_next": "Ich spiele {name} gleich nach diesem Titel.",
     "queued_next_by": "Ich spiele {name} von {artist} gleich nach diesem Titel.",
+    "queued_artist": "Ich habe Musik von {artist} zur Warteschlange hinzugefügt.",
+    "queued_next_artist": "Ich spiele Musik von {artist} gleich nach diesem Titel.",
     "playing_track_from_album_queued":
         "Ich habe {title} aus dem Album {album} zur Warteschlange hinzugef\u00fcgt.",
     "playing_track_from_album_queued_next":
@@ -282,4 +284,41 @@ MESSAGES = {
     "pro_required":
         "Das ist eine Pro-Funktion: Du schaltest sie in den Einstellungen der "
         "Seite frei.",
+
+    # -- everyday commands and the fixed volume (engine/everyday.py) ---------
+    "err_refused": "Die Anlage hat abgelehnt: Das geht gerade nicht.",
+    "no_shuffle": "Diese Anlage hat keine Zufallswiedergabe.",
+    "no_repeat": "Diese Anlage kann keine Titel wiederholen.",
+    "no_mute": "Diese Anlage hat keine Stummschaltung. Für Stille sag Pause.",
+    "no_favorites_add": "Auf dieser Anlage kann ich keine Favoriten speichern.",
+    "volume_fixed":
+        "Die Lautstärke dieses Players ist fest eingestellt: Wenn sich nichts ändert, nimm den "
+        "Regler am Verstärker.",
+    "mute_fixed":
+        "Die Lautstärke dieses Players ist fest eingestellt, die Stummschaltung wirkt also "
+        "vielleicht nicht. Für Stille sag Pause.",
+    "muted": "Ton aus.",
+    "unmuted": "Ton wieder an.",
+    "shuffle_on": "Zufallswiedergabe an.",
+    "shuffle_off": "Zufallswiedergabe aus.",
+    "repeat_one": "Ich wiederhole dieses Lied.",
+    "repeat_all": "Ich wiederhole die ganze Warteschlange.",
+    "repeat_off": "Wiederholung aus.",
+    "restarted": "Das Lied beginnt von vorn.",
+    "favorite_added": "{name} ist jetzt in den Favoriten.",
+    "favorite_exists": "{name} ist schon in den Favoriten.",
+    "favorite_unsavable":
+        "Was gerade läuft, lässt sich nicht in den Favoriten speichern.",
+    "favorite_only_current":
+        "In den Favoriten kann ich nur das Lied speichern, das gerade läuft.",
+    "not_for_books": "Es läuft ein Hörbuch: Das geht nur mit Musik.",
+    "help": "Du kannst zum Beispiel sagen: {listing}.",
+    # What the help reads out: sentences, each of which the router acts on.
+    "help_play": "spiel, und den Namen eines Künstlers oder eines Liedes",
+    "help_pause": "Pause",
+    "help_next": "nächstes Lied",
+    "help_now": "was läuft gerade",
+    "help_shuffle": "misch die Lieder",
+    "help_favorite": "füg das zu den Favoriten hinzu",
+    "help_sleep": "stopp in 30 Minuten",
 }

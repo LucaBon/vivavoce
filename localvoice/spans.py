@@ -8,6 +8,7 @@ built on (``parsing.py``) and for their reason.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from parsing import _minutes_of
 
@@ -75,10 +76,33 @@ def _number(words):
     return total
 
 
+#: Levels that are not numbers, folded, in all five languages.
+_LEVELS = dict.fromkeys(
+    ("meta", "mezzo", "half", "halfway", "halb", "halbe", "halben", "halber",
+     "halfte", "haelfte", "moitie", "mi", "mitad", "medio", "media", "medias"), 50)
+_LEVELS.update(dict.fromkeys(
+    ("massimo", "tutto", "palla", "manetta", "full", "max", "maximum", "top",
+     "all way up", "voll", "volle", "voller", "maximal", "maximale",
+     "maximaler", "anschlag", "fond", "plein", "maximo", "tope", "todo"), 100))
+_LEVELS.update(dict.fromkeys(
+    ("minimo", "minimum", "min", "minimal", "minimale", "minimaler",
+     "all way down"), 0))
+#: What may stand in front of one and says nothing.
+_LEVEL_FILLER = ("a", "al", "au", "the", "la", "il", "le", "el", "die", "das",
+                 "to", "its")
+
+
 def spoken_level(text):
-    """A number said on its own («trenta», "forty-five", 30) -> int or None."""
+    """A volume said on its own («trenta», "forty-five", 30, «la metà», "full")
+    -> int or None."""
     words = [w for w in re.split(r"[\s-]+", (text or "").strip().lower()) if w]
-    return _number(words) if words else None
+    number = _number(words) if words else None
+    if number is not None:
+        return number
+    folded = "".join(ch for ch in unicodedata.normalize("NFKD", " ".join(words))
+                     if not unicodedata.combining(ch))
+    return _LEVELS.get(" ".join(
+        w for w in folded.split() if w not in _LEVEL_FILLER))
 
 
 def _count(words):

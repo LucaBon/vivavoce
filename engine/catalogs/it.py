@@ -101,6 +101,8 @@ MESSAGES = {
     "queued_by": "Ho aggiunto {name} di {artist} alla coda.",
     "queued_next": "Metto {name} subito dopo questa.",
     "queued_next_by": "Metto {name} di {artist} subito dopo questa.",
+    "queued_artist": "Ho aggiunto la musica di {artist} alla coda.",
+    "queued_next_artist": "Metto la musica di {artist} subito dopo questa.",
     "playing_track_from_album_queued":
         "Ho aggiunto {title} dall'album {album} alla coda.",
     "playing_track_from_album_queued_next":
@@ -296,4 +298,41 @@ MESSAGES = {
     "internal_error": "Errore interno: {error}",
     "pro_required":
         "Questa è una funzione Pro: si attiva dalle impostazioni della pagina.",
+
+    # -- everyday commands and the fixed volume (engine/everyday.py) ---------
+    "err_refused": "L'impianto ha risposto di no: questo adesso non si può fare.",
+    "no_shuffle": "Questo impianto non ha la riproduzione casuale.",
+    "no_repeat": "Questo impianto non sa ripetere i brani.",
+    "no_mute": "Questo impianto non ha il muto. Per il silenzio di' pausa.",
+    "no_favorites_add": "Su questo impianto non posso salvare i preferiti.",
+    "volume_fixed":
+        "Il volume di questo lettore è fisso: se non cambia niente, usa la manopola "
+        "dell'amplificatore.",
+    "mute_fixed":
+        "Il volume di questo lettore è fisso, quindi il muto può non avere effetto. Per il "
+        "silenzio di' pausa.",
+    "muted": "Audio disattivato.",
+    "unmuted": "Audio riattivato.",
+    "shuffle_on": "Riproduzione casuale attivata.",
+    "shuffle_off": "Riproduzione casuale disattivata.",
+    "repeat_one": "Ripeto questa canzone.",
+    "repeat_all": "Ripeto tutta la coda.",
+    "repeat_off": "Ripetizione disattivata.",
+    "restarted": "Riparto dall'inizio del brano.",
+    "favorite_added": "Ho aggiunto {name} ai preferiti.",
+    "favorite_exists": "{name} è già nei preferiti.",
+    "favorite_unsavable": "Quello che sta suonando non si può salvare nei preferiti.",
+    "favorite_only_current":
+        "Nei preferiti posso salvare solo il brano che sta suonando.",
+    "not_for_books":
+        "Sta suonando un audiolibro: questo si può fare solo con la musica.",
+    "help": "Puoi dirmi, per esempio: {listing}.",
+    # What the help reads out: sentences, each of which the router acts on.
+    "help_play": "metti, e il nome di un artista o di una canzone",
+    "help_pause": "pausa",
+    "help_next": "prossima canzone",
+    "help_now": "che canzone è questa",
+    "help_shuffle": "mischia le canzoni",
+    "help_favorite": "aggiungi ai preferiti",
+    "help_sleep": "spegni tra 30 minuti",
 }

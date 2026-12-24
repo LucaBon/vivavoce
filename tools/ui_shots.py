@@ -163,7 +163,7 @@ def main():
             np_state["mode"] = "play"
             page.evaluate(FILL_NOWPLAYING)
             # Pro states: locked (free tier, settings open on the pitch) and
-            # active (mic unlocked, license line in settings).
+            # active (license line in settings).
             page.evaluate("window.vivavoce.showProUpsell()")
             page.wait_for_timeout(400)
             page.screenshot(path=OUT / f"05-pro-locked-{scheme}.png")

@@ -5,7 +5,7 @@ moves — including the one part that is *not* local.
 
 ## The one honest caveat: browser speech recognition
 
-The microphone uses the browser's **Web Speech API**. On Chrome (desktop and
+The microphone, free or Pro, uses the browser's **Web Speech API**. On Chrome (desktop and
 Android) the audio of what you say is sent to **Google's** speech servers for
 transcription; on Safari/iOS it goes to **Apple**. This is how the browser
 implements speech recognition — Vivavoce receives only the resulting text and

@@ -426,7 +426,7 @@ def test_no_pattern_steps_over_a_closing_courtesy_of_its_own():
     import re
 
     from lang import PACKS
-    word = re.compile(r"grazie|thanks|danke|piacere|cortesia")
+    word = re.compile(r"grazie|thanks|danke|piacere\b|cortesia")
     for code, pack in PACKS.items():
         for key, pattern in pack.PATTERNS.items():
             text = getattr(pattern, "pattern", pattern)

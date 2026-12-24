@@ -1,14 +1,17 @@
 // Pro license state and the kid-safe panel (both server-enforced).
 //
 // The truth lives server-side (/license, cached activation file); the page
-// keeps a localStorage hint so an offline Pro household still gets its mic
-// button (server-enforced features re-check server-side anyway). Never baked
-// into the served HTML: the PWA-cached copy must not carry stale state.
+// keeps a localStorage hint so an offline Pro household keeps its wake word
+// and voices (server-enforced features re-check server-side anyway). Never
+// baked into the served HTML: the PWA-cached copy must not carry stale state.
+//
+// Tap-to-talk with the browser's recogniser is free: nothing here touches it.
 
 import { $, clientId } from "./util.js";
 import { applyBrowse, close as closeBrowse } from "./browse.js";
 import { replyLang, ui } from "./i18n.js";
-import { setMicLocked } from "./micstatus.js";
+import { syncAsr } from "./localasr.js";
+import { endWakeMode } from "./mic.js";
 import { syncVoicePanel } from "./tts.js";
 import { syncWakePhrase } from "./miccapture.js";
 import { renderPlayers } from "./settings.js";
@@ -27,23 +30,13 @@ export const trialInfo = () => (PRO_INFO && PRO_INFO.trial) || null;
 // satisfies: the difference decides whether the panel offers to sell anything.
 export const isLicensed = () => !!(PRO_INFO && PRO_INFO.key);
 
-export function applyPro() {
-  $("mic").classList.toggle("locked", !PRO);
-  setMicLocked(!PRO);
+/** `justLost`: Pro was on until this very answer from the server. */
+export function applyPro(justLost) {
   $("wakemode").disabled = !PRO;
   $("readback").disabled = !PRO;
   $("localasr").disabled = !PRO;
   $("serverwake").disabled = !PRO;
   if (!PRO) {
-    if ($("wakemode").checked) {
-      $("wakemode").checked = false;
-      // #wakeopts, not #wakehint: the index.html split moved the container
-      // out from under that id (which is now just the inner hint text), and
-      // this kept hiding the paragraph while the block around it — engine
-      // choice, wake-word field, the lot — stayed on screen under a disabled
-      // checkbox. It is what mic.js toggles, so it is what belongs here.
-      $("wakeopts").style.display = "none";
-    }
     if ($("readback").checked) { $("readback").checked = false; syncVoicePanel(); }
     $("localasr").checked = false;
     $("serverwake").checked = false;
@@ -52,7 +45,10 @@ export function applyPro() {
     // disabled wake-word field while the browser engine is what would
     // actually run.
     syncWakePhrase();
+    // Not just the checkbox: a page left open on a shelf is still listening.
+    if ($("wakemode").checked) endWakeMode(justLost === true);
   }
+  syncAsr();  // without Web Speech, whether there is a microphone at all
   const st = $("prostatus");
   st.classList.remove("warn");
   const trial = trialInfo();
@@ -85,10 +81,12 @@ export function applyPro() {
 }
 
 function setPro(info) {
+  const had = PRO;
   PRO = !!(info && info.pro);
   PRO_INFO = info || null;
   localStorage.setItem("pro_hint", PRO ? "1" : "0");
-  applyPro();
+  if (PRO && !had) $("chromehint").hidden = true;  // its advice was for free
+  applyPro(had && !PRO);
 }
 
 export async function refreshLicense() {
@@ -219,7 +217,16 @@ export async function refreshKidsafe() {
   renderKidsafe();
 }
 
+// A page can stay open for weeks: without asking again, the trial would end
+// everywhere but on the tablet that is listening for the wake word.
+const TRIAL_CHECK_MS = 60 * 60 * 1000;
+
 export function initPro() {
+  setInterval(() => {
+    const trial = trialInfo();
+    if (trial && trial.active && !isLicensed()) refreshLicense();
+  }, TRIAL_CHECK_MS);
+
   $("proact").onclick = async () => {
     const key = $("prokey").value.trim();
     if (!key) return;

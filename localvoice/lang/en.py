@@ -14,7 +14,7 @@ from .numbers_en import (  # noqa: F401
 
 CODE = "en"
 # The closed word lists these patterns are built from.
-from .words_en import _LOCAL, COURTESY  # noqa: F401
+from .words_en import _LOCAL, _LOUDER, _ME, _PLAY, _SOFTER, COURTESY  # noqa: F401
 
 # A volume verb after one of these is a title: "play Pump Up the Volume". The
 # bare "put" is not here — "put the volume up" is the command.
@@ -25,11 +25,13 @@ _SOUND = r"(?:volume|music|sound|radio|stereo)"
 PATTERNS = {
     # ``put`` alone (not just "put on") so the suffix form "put X on" is
     # guarded from transport words too ("put Don't Stop Me Now on").
-    "is_play": c(r"\b(?:play|put|start|listen\s+to|i\s+want\s+to\s+(?:hear|listen\s+to))\b"),
+    "is_play": c(rf"\b(?:put|{_PLAY})\b"),
     "pause_explicit": c(r"\bon\s+pause\b"),
     "pause": c(r"\b(pause|stop|halt)\b"),
     # Bare "play" resumes (like a remote's ▶), even though it's a play verb.
-    "resume_explicit": c(r"^(?:play|resume)\s*$"),
+    # Whole sentence for the others: "Carry On Wayward Son" is a title.
+    "resume_explicit": c(r"^(?:play|resume|carry\s+on|go\s+on|keep\s+playing"
+                         r"|start\s+(?:playing\s+)?again)\s*$"),
     "resume": c(r"\b(resume|continue|unpause|keep\s+going)\b"),
     "next": c(r"\b(next|skip|forward)\b"),
     "prev": c(r"\b(previous|go\s+back|back)\b"),
@@ -43,8 +45,8 @@ PATTERNS = {
                   rf"|\b(?:lower|decrease|reduce)\s.{{0,8}}\b{_SOUND}\b)"),
     # Loose forms that name no control: gated on is_play in the router, so a
     # title containing them still plays (see the Italian pack).
-    "vol_up_loose": c(r"turn\s+it\s+up|louder"),
-    "vol_down_loose": c(r"turn\s+it\s+down|quieter|softer"),
+    "vol_up_loose": c(rf"turn\s+it\s+up|louder|{_LOUDER}"),
+    "vol_down_loose": c(rf"turn\s+it\s+down|quieter|softer|{_SOFTER}"),
     # Sleep timer: the captured tail must parse as a duration (see DURATIONS),
     # otherwise the phrase falls through to pause/play.
     # "pause" belongs here too: "pause in 30 minutes" used to pause now. The
@@ -69,8 +71,7 @@ PATTERNS = {
     # sad" both used to start the music), and engine/moods.py for the lookup.
     # "for" is deliberately never consumed: "for dinner" is the
     # whole tail MOOD_WORDS is asked about, not "dinner" with a stray word.
-    "mood": c(r"^(?:(?:play|put\s+on|start"
-              r"|i\s+want\s+to\s+(?:hear|listen\s+to))\s+(?:me\s+)?)?"
+    "mood": c(rf"^(?:{_PLAY}\s+(?:me\s+)?)?"
               r"(?:some|a\s+bit\s+of|a\s+little|something|anything"
               r"|music|songs|tunes)"
               r"(?:\s+(?:music|songs))?"
@@ -114,21 +115,28 @@ PATTERNS = {
                    r"|which\s+songs).*?(?:by|of|from)\s+(.+)$"),
     "name_pick": c(r"(?:(?:i\s+want\s+to\s+(?:hear|listen\s+to)|play|choose"
                    r"|pick|put\s+on|start)\s+)?(.+)$"),
-    "album": c(r"\b(?:play|put\s+on|start)\s+(?:the\s+)?album\s+(.+)$"),
-    "playlist": c(r"\b(?:play|put\s+on|start)\s+(?:the\s+)?playlist\s+(.+)$"),
+    "album": c(rf"\b{_PLAY}\s+{_ME}(?:(?:the\s+)?album"
+               # The noun with its article: "play Record Shop" is a title.
+               r"|the\s+(?:record(?!\s+player)|cd|lp))\s+(.+)$"
+               # "put the album X on", "put the X album on". "The White Album"
+               # is what it is called, and stays whole.
+               r"|^put\s+(?:the\s+)?(?:album|record|cd|lp)\s+(.+?)\s+on\s*$"
+               r"|^put\s+(?!the\s+(?:(?:white|black|blue|red)\s+)?album\b)"
+               r"(.+?)\s+(?:album|record)\s+on\s*$"),
+    "playlist": c(rf"\b{_PLAY}\s+{_ME}(?:the\s+)?playlist\s+(.+)$"),
     # Only "by" for songs/tracks: "songs of/from" collide with real titles
     # ("Songs from the Wood", "Songs of Innocence").
     # The quantifier is open — see it.py for what one missing partitive costs.
-    "artist": c(r"\b(?:play|put\s+on|start)\s+"
-                r"(?:(?:some\s+|the\s+)?music\s+(?:by|of|from)|something\s+by"
+    "artist": c(rf"\b{_PLAY}\s+{_ME}"
+                r"(?:(?:some\s+|the\s+|a\s+(?:little\s+)?bit\s+of\s+)?"
+                r"music\s+(?:by|of|from)"
                 r"|the\s+artist"
                 r"|(?:all\s+)?(?:the\s+|some\s+|a\s+few\s+)?"
                 r"(?:songs?|tracks?)\s+by)\s+(.+)$"),
     # ``\b``: "play" is also the end of "replay".
-    "generic_play": c(r"\b(?:play|put\s+on|start|listen\s+to"
-                      r"|i\s+want\s+to\s+(?:hear|listen\s+to))\s+(.+)$"),
+    "generic_play": c(rf"\b{_PLAY}\s+{_ME}(.+)$"),
     # Suffix form: "put Dark Side of the Moon on"
-    "generic_play_suffix": c(r"^put\s+(.+?)\s+on\s*$"),
+    "generic_play_suffix": c(rf"^put\s+{_ME}(.+?)\s+on\s*$"),
     # Kid-safe: anchored on the verb at string start, so a title containing
     # the word ("play Block Rockin' Beats") still routes as a play.
     # Politeness is not part of the name — see it.py.

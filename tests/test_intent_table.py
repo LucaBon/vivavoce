@@ -169,6 +169,10 @@ def blocks(terms):
     return check
 
 
+def asks_for_a_level(w):
+    assert str(w.reply) == msg("volume_range") and not w.reply.ok
+
+
 def on_the_player(*names, reply=None):
     """For the sentences about books, which run on a transport of their own."""
     def check(w):
@@ -239,6 +243,10 @@ intent("vol_set", reaches_the_player(volume(30)),
        it="volume a trenta", en="set the volume to thirty",
        de="Lautstärke auf dreißig", fr="mets le volume à trente",
        es="pon el volumen a treinta")
+intent("vol_ask", asks_for_a_level,
+       it="metti il volume come prima", en="put the volume where it was",
+       de="stell die Lautstärke auf irgendwas", fr="mets le son comme avant",
+       es="pon el volumen como antes")
 intent("sleep", reaches_the_player(["sleep", "1800"]),
        it="spegni tra 30 minuti", en="stop in 30 minutes",
        de="hör in 30 Minuten auf", fr="arrête dans 30 minutes",
@@ -376,6 +384,60 @@ intent("block_remove", blocks([]), World.a_parent,
 intent("block_list", says("Eminem"), World.a_parent,
        it="cosa è bloccato", en="what's blocked", de="was ist gesperrt",
        fr="qu'est-ce qui est bloqué", es="qué hay bloqueado")
+
+# how the music plays
+def saves_what_plays(w):
+    assert w.reply.ok, w.reply
+    assert str(w.reply) == msg("favorite_added", name=msg(
+        "label_title_artist", title="Money", artist="Pink Floyd"))
+    assert ["favorites", "add", "url:file:///money.flac",
+            "title:Money"] in w.transport.commands()
+    assert controls(w.transport) == [] and searched(w.transport) == []
+
+
+def a_saved_track(w):
+    w.transport.responses["status"]["playlist_loop"][0]["url"] = "file:///money.flac"
+    w.transport.responses["favorites"] = {"exists": 0}
+
+
+intent("shuffle_on", sends("playlist", "shuffle", "1"),
+       it="metti in ordine casuale", en="shuffle", de="misch die Lieder",
+       fr="mets en aléatoire", es="mezcla las canciones")
+intent("shuffle_off", sends("playlist", "shuffle", "0"),
+       it="togli la riproduzione casuale", en="turn off shuffle",
+       de="Zufallswiedergabe aus", fr="arrête la lecture aléatoire",
+       es="quita el modo aleatorio")
+intent("repeat_one", sends("playlist", "repeat", "1"),
+       it="ripeti questa canzone", en="put this song on repeat",
+       de="wiederhol das Lied", fr="mets cette chanson en boucle",
+       es="repite esta canción")
+intent("repeat_all", sends("playlist", "repeat", "2"),
+       it="ripeti tutto", en="repeat everything", de="wiederhol alles",
+       fr="répète tout", es="repite todo")
+intent("repeat_off", sends("playlist", "repeat", "0"),
+       it="smetti di ripetere", en="stop repeating", de="Wiederholung aus",
+       fr="arrête de répéter", es="deja de repetir")
+intent("mute", reaches_the_player(["mixer", "muting", "1"]),
+       it="togli l'audio", en="mute", de="mach den Ton aus",
+       fr="coupe le son", es="quita el sonido")
+intent("unmute", reaches_the_player(["mixer", "muting", "0"]),
+       it="togli il muto", en="unmute", de="Ton wieder an",
+       fr="remets le son", es="vuelve a poner el sonido")
+intent("restart", seeks("0"),
+       it="ricomincia da capo", en="start this song over",
+       de="noch mal von vorne", fr="recommence depuis le début",
+       es="empieza desde el principio")
+intent("favorite_add", saves_what_plays, a_saved_track,
+       it="aggiungi ai preferiti", en="add this to my favourites",
+       de="füg das zu den Favoriten hinzu", fr="ajoute aux favoris",
+       es="añádela a favoritos")
+intent("favorite_other", replies("favorite_only_current", False),
+       it="aggiungi Time ai preferiti", en="add Time to my favourites",
+       de="füg Time zu den Favoriten hinzu", fr="ajoute Time aux favoris",
+       es="añade Time a favoritos")
+intent("help", says(),
+       it="cosa sai fare", en="what can you do", de="was kannst du",
+       fr="qu'est-ce que tu sais faire", es="qué puedes hacer")
 
 # within a track, and books
 intent("seek_fwd", seeks("130"),

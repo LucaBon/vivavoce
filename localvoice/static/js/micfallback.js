@@ -9,7 +9,8 @@
 // * tap-to-talk carries on with local recognition (Whisper on the server);
 // * continuous listening moves to the server-side wake word (Vosk), and its
 //   command capture to local recognition too when the server has it;
-// * with neither installed, the page says to use Chrome — and on Android
+// * with neither installed, or without Pro (both are Pro, and their
+//   `...Usable()` checks say no), the page says to use Chrome — and on Android
 //   offers to open this very page there, which is as far as a page can go:
 //   it can neither start another browser on a PC nor install one.
 //
@@ -19,7 +20,8 @@
 import { $ } from "./util.js";
 import { uiLang } from "./i18n.js";
 import { isMicOn, say } from "./micstatus.js";
-import { localAsrUsable, startLocalRec } from "./localasr.js";
+import { localAsrUsable, noWebSpeech, startLocalRec, syncAudioNotice } from "./localasr.js";
+import { isPro } from "./pro.js";
 import { serverWakeUsable, syncWakePhrase } from "./miccapture.js";
 
 // `language-not-supported` belongs here too: the browser's service does not
@@ -30,6 +32,7 @@ export const serviceDown = (e) => SERVICE_DOWN.has(e && e.error);
 function tick(id) {
   $(id).checked = true;
   localStorage.setItem(id, "1");
+  syncAudioNotice();
 }
 
 /** Tap-to-talk: the same tap goes on listening, through the server. Ticks
@@ -58,10 +61,20 @@ export function useServerWakeInstead(restart) {
 const HINT = {
   it: { why: "Il riconoscimento vocale di questo browser non funziona qui " +
                 "(con Edge succede spesso). In Chrome il microfono funziona:",
+        none: "Questo browser non ha un riconoscimento vocale. In Chrome (su " +
+              "iPhone, in Safari) il microfono funziona:",
+        type: "Oppure scrivi il comando nella casella qui sotto.",
+        pro: "Con Pro c'è anche il riconoscimento locale, da installare sul tuo server.",
+        install: "Oppure installa il riconoscimento locale sul server.",
         open: "Apri in Chrome", copy: "Copia indirizzo", copied: "Copiato",
         get: "Scarica Chrome" },
   en: { why: "This browser's speech recognition does not work here (Edge " +
              "often fails). The microphone works in Chrome:",
+        none: "This browser has no speech recognition. The microphone works in " +
+              "Chrome (on an iPhone, in Safari):",
+        type: "Or type the command in the box below.",
+        pro: "With Pro there is also local recognition, installed on your own server.",
+        install: "Or install local recognition on the server.",
         open: "Open in Chrome", copy: "Copy address", copied: "Copied",
         get: "Get Chrome" },
 };
@@ -79,7 +92,7 @@ function el(tag, text, attrs) {
 export function showChromeHint() {
   const box = $("chromehint");
   const t = HINT[uiLang()] || HINT.en;
-  box.replaceChildren(el("span", t.why + " "));
+  box.replaceChildren(el("span", (noWebSpeech ? t.none : t.why) + " "));
   if (isAndroid()) {
     // Chrome's own intent URL: opens this page in Chrome, or the Play Store
     // page for it when it is not installed.
@@ -97,5 +110,6 @@ export function showChromeHint() {
     box.append(copy, " ", el("a", t.get, {
       href: "https://www.google.com/chrome/", target: "_blank", rel: "noopener" }));
   }
+  box.append(el("div", t.type + " " + (isPro() ? t.install : t.pro)));
   box.hidden = false;
 }

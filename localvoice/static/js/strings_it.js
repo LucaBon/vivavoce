@@ -13,17 +13,16 @@ export const UI_IT = {
   mic_title: "Microfono: tocca e parla, tocca di nuovo per fermare",
   title_page: "Vivavoce — voce locale",
   status_tap_write: "Tocca il microfono e parla, oppure scrivi qui sotto.",
-  status_locked: "Scrivi il comando qui sotto, è gratis. Il microfono è Pro: toccalo per saperne di più.",
   // Only the spoken half: the on-screen line is Italian markup already.
   // No product name here either — see the English side for why.
-  ai_notice_spoken: "Assistente vocale automatico.",
+  ai_notice_spoken: "Assistente con intelligenza artificiale.",
   src_auto: "Automatica: libreria, poi streaming",
   src_local: "Solo la mia libreria",
   src_only: "Solo ",
   lms_down: "Non raggiungo il server musicale (LMS): controlla che sia acceso.",
   offline: "Questo dispositivo \u00e8 offline: controlla il Wi-Fi.",
   net_error: "Errore di rete verso il server locale.",
-  no_mic: "Questo browser non supporta il microfono. Usa la casella di testo, oppure apri con Chrome/Edge.",
+  no_mic: "Questo browser non ha un riconoscimento vocale. Scrivi il comando qui sotto, oppure apri la pagina in Chrome (su iPhone, in Safari).",
   need_https: "Il microfono richiede HTTPS quando apri da un altro dispositivo. Avvia il " +
     "server con un certificato (vedi README) oppure usa la casella di testo.",
   check_text: "Controlla il testo (occhio ai nomi inglesi) e premi Invia.",
@@ -47,6 +46,8 @@ export const UI_IT = {
   tap_to_resume: "Ascolto interrotto \u2014 tocca il microfono per riprendere.",
   wake_gave_up: (e) => "Ascolto continuo interrotto: " + micWhy(MIC_WHY_IT, e) +
     " Tocca il microfono per ricominciare.",
+  wake_pro_over: "La parola chiave si è spenta: la prova o la licenza Pro non la copre più. " +
+    "Tocca il microfono e parla: quello è gratis.",
   wake_server_lost: "Il server non risponde: l'ascolto riprende da solo appena torna.",
   mic_error: (e) => "Microfono: " + micWhy(MIC_WHY_IT, e),
   cmd_timeout: "Nessuna risposta dal server. \u00c8 ancora acceso?",
@@ -67,12 +68,13 @@ export const UI_IT = {
   np_next: "Brano successivo",
   np_seek: "Posizione nel brano",
   np_vol: "Volume",
+  np_vol_fixed: "Il volume di questo lettore è fisso: usa la manopola dell'amplificatore.",
   pro_activate: "Attiva",
   pro_key_lbl: "Chiave di licenza Pro",
   pro_buy: "Acquista la licenza Pro ↗",
-  pro_pitch: "Microfono, parola chiave, voci di lettura, multi-stanza e kid-safe " +
-    "sono funzioni <b>Pro</b> — licenza una tantum, tua per sempre. " +
-    "Scrivere i comandi è gratis, sempre.",
+  pro_pitch: "Parola chiave, voci di lettura, multi-stanza, kid-safe e riconoscimento " +
+    "locale sono funzioni <b>Pro</b> — licenza una tantum, tua per sempre. " +
+    "Il microfono a tocco e i comandi scritti sono gratis, sempre.",
   pro_active: (k) => "Pro attivo — licenza " + k + ". Grazie per sostenere il progetto!",
   pro_revoked: "Questa licenza risulta <b>disattivata o rimborsata</b>: le funzioni Pro " +
     "sono spente. Inserisci una chiave valida per riattivarle.",
@@ -81,16 +83,16 @@ export const UI_IT = {
   pro_err_save: "Attivata \u2014 ma non sono riuscito a salvarla su questa macchina. Libera spazio sul disco e ricarica la pagina: la chiave \u00e8 gi\u00e0 registrata, non reinserirla.",
   pro_only: " — funzione Pro",
   pro_trial: (n) => "<b>Prova Pro — " + (n === 1 ? "ultimo giorno" : "restano " + n + " giorni") +
-    ".</b> È tutto attivo, microfono compreso. Alla scadenza i comandi scritti " +
+    ".</b> È tutto attivo. Alla scadenza il microfono a tocco e i comandi scritti " +
     "continuano a funzionare esattamente come ora: non si rompe niente, non si perde niente.",
-  pro_trial_over: "<b>La prova Pro è finita.</b> Scrivere i comandi è gratis, sempre — " +
-    "microfono, parola chiave, voci di lettura, multi-stanza e kid-safe tornano con " +
-    "una licenza una tantum, tua per sempre.",
-  upsell_spoken_trial: (n) => "👆 Questo potevi dirlo a voce. Tocca il microfono e " +
-    "provalo — la prova Pro è attiva ancora per " +
-    (n === 1 ? "un giorno" : n + " giorni") + ".",
-  upsell_spoken_over: "👆 Questo potevi dirlo a voce. Il microfono è una funzione Pro — " +
-    "scrivere resta gratis.",
+  pro_trial_over: "<b>La prova Pro è finita.</b> Il microfono a tocco e i comandi scritti sono " +
+    "gratis, sempre — parola chiave, voci di lettura, multi-stanza, kid-safe e " +
+    "riconoscimento locale tornano con una licenza una tantum, tua per sempre.",
+  upsell_spoken_trial: (n) => "👆 Questo potevi dirlo a voce: tocca il microfono e parla. " +
+    "Con la parola chiave (Impostazioni → Ascolto) non serve nemmeno toccare: è " +
+    "compresa nella prova Pro, ancora per " + (n === 1 ? "un giorno" : n + " giorni") + ".",
+  upsell_spoken_over: "👆 Questo potevi dirlo a voce: tocca il microfono e parla, è gratis. " +
+    "Per comandare senza toccare niente c'è la parola chiave, con Pro.",
   upsell_see_pro: "Scopri Pro",
   cert_state_ok: "<b>✅ Certificato installato.</b> Lucchetto verde, nessun avviso, e " +
     "l'app si può installare dal menu del browser (<b>Installa app</b> / <b>Aggiungi a " +

@@ -14,7 +14,7 @@ from .numbers_it import (  # noqa: F401
 
 CODE = "it"
 # The closed word lists these patterns are built from.
-from .words_it import _DI, _LOCAL, _PLAY, COURTESY  # noqa: F401
+from .words_it import _DI, _LOCAL, _LOUDER, _PLAY, _SOFTER, COURTESY  # noqa: F401
 
 # One entry per routing step; the handle() flow is identical across languages.
 # ``service`` is a template expanded per streaming service name.
@@ -40,13 +40,15 @@ PATTERNS = {
     # lookahead and not the router's gate, because fr/es let «mets le son
     # plus fort» through here, play verb and all.
     "vol_up": c(rf"^(?!.*\b{_PLAY}\b).*\b(?:alza|aumenta)\b.{{0,12}}"
-                r"\b(?:volume|musica|suono|audio|radio|stereo)\b"),
+                r"\b(?:volume|musica|suono|audio|radio|stereo)\b"
+                rf"|^(?:{_PLAY}\s+)?il\s+volume\s+pi[uù]\s+(?:alto|forte)\s*$"),
     "vol_down": c(rf"^(?!.*\b{_PLAY}\b).*\b(?:abbassa|diminuisci)\b.{{0,12}}"
-                  r"\b(?:volume|musica|suono|audio|radio|stereo)\b"),
+                  r"\b(?:volume|musica|suono|audio|radio|stereo)\b"
+                  rf"|^(?:{_PLAY}\s+)?il\s+volume\s+pi[uù]\s+(?:basso|piano)\s*$"),
     # Loose forms that name no control: gated on is_play in the router, or
     # «metti Più Forte di Sempre» raised the volume instead of playing it.
-    "vol_up_loose": c(r"pi[uù] forte"),
-    "vol_down_loose": c(r"pi[uù] piano"),
+    "vol_up_loose": c(rf"pi[uù] forte|{_LOUDER}"),
+    "vol_down_loose": c(rf"pi[uù] piano|{_SOFTER}"),
     # Sleep timer: the captured tail must parse as a duration (see DURATIONS),
     # otherwise the phrase falls through to pause/play.
     # "pausa" belongs here too: «metti in pausa tra 30 minuti» used to reach
@@ -86,7 +88,8 @@ PATTERNS = {
     #      Vasco Rossi» clears 1 and 2 and fails here, which is the point.
     "mood": c(rf"^(?:{_PLAY}\s+(?:su\s+)?)?"
               r"(?:qualcosa|della\s+musica|delle\s+canzoni|la\s+musica"
-              r"|musica|canzoni|un\s+po['’]?|del|dello|dell['’]|dei)"
+              r"|musica|canzoni"
+              r"|un\s+po['’]?|del|dello|dell['’]|dei)"
               # Only "di" is eaten, never "da": half the vocabulary is a "da"
               # phrase that means something as a unit («musica da cena», «da
               # ballare»), and swallowing the preposition left the table
@@ -146,7 +149,9 @@ PATTERNS = {
                    rf".*?\b{_DI}(.+)$"),
     "name_pick": c(rf"(?:(?:{_PLAY}|scegli|voglio)\s+)?(.+)$"),
     # ``\b`` in front of every verb: "metti" is also the end of «smetti».
-    "album": c(rf"\b{_PLAY}\s+l['’]?\s*album\s+(.+)$"),
+    # «il disco» only with its article: «metti Disco Inferno».
+    "album": c(rf"\b{_PLAY}\s+(?:l['’]?\s*album|il\s+(?:disco|cd|vinile))"
+               r"\s+(.+)$"),
     "playlist": c(rf"\b{_PLAY}\s+la\s+playlist\s+(.+)$"),
     # Plural only ("canzoni/brani"): "metti la canzone del sole" is a song
     # title (Battisti), not an artist request.
@@ -157,11 +162,17 @@ PATTERNS = {
     # as a TITLE: nothing matches it, and a service that trusts its own ranking
     # plays whatever came back first. One partitive missing from this list is
     # the whole distance between an artist's music and a stranger's song.
+    #
+    # «Qualcosa di X» and «una canzone di X» are not here: a record may be
+    # called that («Qualcosa di grande»), so ``engine/artists.py`` looks for
+    # one before it plays the artist. Same in every pack.
     "artist": c(rf"\b{_PLAY}\s+"
-                rf"(?:(?:la\s+)?musica\s+{_DI}"
+                r"(?:(?:la\s+|della\s+|un\s+p[oò]['’]?\s*(?:di|della)\s+)?"
+                rf"musica\s+{_DI}"
                 r"|l['’]?\s*artista\s+"
                 r"|(?:tutte\s+le\s+|le\s+|i\s+|delle\s+|dei\s+"
-                r"|un\s+po['’]?\s*di\s+)?(?:canzoni|brani)\s+"
+                r"|un\s+p[oò]['’]?\s*di\s+)?(?:canzoni|brani|pezzi)\s+"
+                rf"{_DI}|qualche\s+(?:canzone|brano|pezzo)\s+"
                 rf"{_DI})(.+)$"),
     "generic_play": c(rf"\b{_PLAY}\s+(.+)$"),
     # Kid-safe: anchored on the verb at string start, so a title containing

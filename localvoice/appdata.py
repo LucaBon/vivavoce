@@ -20,6 +20,8 @@ import tempfile
 import threading
 from typing import Any, Dict, Optional
 
+import statefile
+
 # Il namespace delle variabili d'ambiente. LEGACY_PREFIX (il nome pre-rebrand)
 # viene letto come ripiego: chi ha ancora i vecchi nomi configurati continua a
 # funzionare ma vede l'avviso.
@@ -113,8 +115,7 @@ def read_json(path: str, default: Any = None) -> Any:
     read-modify-write.
     """
     try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
+        return json.loads(statefile.read_text(path))
     except (OSError, ValueError):
         return default
 
@@ -139,8 +140,7 @@ def read_json_for_update(path: str, default: Any = None) -> Any:
     writing over it, and has to be moved out of the way by hand.
     """
     try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
+        return json.loads(statefile.read_text(path))
     except FileNotFoundError:
         return default
 
@@ -203,7 +203,7 @@ def atomic_write_json(path: str, obj: Any, *, mode: Optional[int] = None) -> Non
                 f.flush()
                 os.fsync(f.fileno())
             os.chmod(tmp, mode if mode is not None else 0o644)
-            os.replace(tmp, path)
+            statefile.replace(tmp, path)
         except BaseException:
             try:
                 os.unlink(tmp)

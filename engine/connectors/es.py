@@ -46,7 +46,7 @@ NOT_AN_ARTIST = {
     "siempre", "nunca", "ahora", "manana", "ayer", "antes", "despues",
     "mas", "menos", "verdad", "nuevo",
     "vivir", "amar", "sonar", "volver", "morir", "querer", "ti misma",
-    "ti mismo", "mi misma", "mi mismo",
+    "ti mismo", "mi misma", "mi mismo", "navidad", "musica", "canciones",
 }
 
 # See connectors/it.py.
@@ -55,3 +55,21 @@ PICK_FILLER = {
     "corte", "album", "disco", "playlist", "por", "favor", "gracias",
     "me", "ya",
 }
+
+# See connectors/it.py: «una canción de los Beatles» is some of an artist, and
+# «Algo de mí» is a record.
+SOME_OF = (r"algo|alguna\s+cosa|un\s+poco|(?:una|alguna)\s+canci[oó]n"
+           r"|(?:un|alg[uú]n)\s+(?:tema|disco|[aá]lbum|cd|vinilo)")
+
+OF = r"de\s+la\s+|de\s+los\s+|de\s+las\s+|del\s+|de\s+"
+
+# The personal «a»: «pon a los Beatles». A person follows it, or a title does
+# («A mi manera», «A Dios le pido») — a record of that name settles it.
+SOME = r"a\s+(?:los|las|la)|al|a"
+
+# No ending a sentence adds to a name: that is German's dative.
+CASE_ENDING = None
+
+# The article put before a band that has none: «los Queen». The plural only: a
+# singular one opens too many titles.
+BAND_ARTICLE = r"los|las"

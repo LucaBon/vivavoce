@@ -62,3 +62,34 @@ _DEVICE = r"(?:musik|radio(?:sender)?|anlage|mucke)"
 # paused. «der» is the wrong gender and stays anyway: anchored, it can only
 # match a device command at position 0, and German ASR gets genders wrong.
 _DEV = rf"^{_VERB_DEV}\s+(?:d(?:ie|as|en|er)\s+)?{_DEVICE}\s+(?:{_ADV}\s+)*"
+
+# What may stand in front of a transport command — see words_it.py.
+_LEAD = r"(?:(?:ok(?:ay)?|und|jetzt|nein|bitte|also)[,\s]+)*"
+
+# «spiel MAL Queen», «spiel MIR was von …»: they belong to the verb. Not in
+# front of the words that make a title of them («Mal sehen», «Mir geht's gut»,
+# Mal Waldron).
+_FILL = (r"(?:mal\s+(?!(?:sehen|wieder|waldron|so)\b)"
+         r"|mir\s+(?!(?:san|ist|geht\w*|fehl\w*|gef\w+|tut|reicht\w*|war|wird)\b))*")
+
+# The asking verbs, which put their own at the end: «ich würde gern X hören»,
+# «kannst du X spielen», «lass X laufen».
+_WANT = (r"(?:ich\s+(?:will|m(?:ö|oe)chte|w(?:ü|ue)rde|h(?:ä|ae)tte)"
+         r"(?:\s+(?:jetzt|mal))?(?:\s+gern(?:e)?)?"
+         r"|(?:kannst|k(?:ö|oe)nntest|w(?:ü|ue)rdest)\s+du(?:\s+bitte)?(?!\s+(?:mich|uns)\b)|lass(?:\s+uns)?)")
+#: The play verbs of the steps that name a thing (album, playlist, artist),
+#: and what comes back off the end of it.
+_NAMING = (r"\b(?:(?:spiel(?:e|en)?|leg(?:e)?|starte?|mach(?:e)?)"
+           rf"|{_WANT})\s+{_FILL}")
+_PARTICLE = (r"(?:\s+(?:an|auf|ab|h(?:ö|oe)ren|spielen|abspielen|auflegen"
+             r"|anmachen|laufen))?\s*$")
+
+# The volume with nobody naming it, whole sentence — see words_it.py.
+_BIT = r"(?:(?:mal|bitte|doch|noch|jetzt|etwas|ein\s+(?:bisschen|wenig)|das|es)\s+)*"
+_IT_IS = (rf"^{_LEAD}(?:(?:(?:das|es|die\s+musik)\s+ist|ist)\s+)?"
+          r"(?:(?:mir|viel|etwas|ein\s+bisschen|ein\s+wenig)\s+)*zu\s+")
+_TURN = rf"^{_LEAD}dreh(?:e)?\s+(?:die\s+(?:musik|anlage)\s+)?{_BIT}"
+_LOUDER = (rf"{_TURN}(?:auf|hoch|rauf)\s*$|{_IT_IS}leise\s*$"
+           rf"|^{_LEAD}ich\s+h(?:ö|oe)re?\s+nichts\s*$")
+_SOFTER = (rf"{_TURN}(?:runter|herunter)\s*$|{_IT_IS}laut\s*$"
+           rf"|^{_LEAD}nicht\s+so\s+laut\s*$")

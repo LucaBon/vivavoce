@@ -34,6 +34,7 @@ NOT_AN_ARTIST = {
     "tous", "personne", "quelquun", "toujours", "jamais", "maintenant",
     "demain", "hier", "plus", "moins", "vivre", "aimer", "rever", "partir",
     "toi meme", "nouveau", "trop", "peu", "loin", "pres",
+    "noel", "musique", "chansons", "son",
 }
 
 # See connectors/it.py. Elision is split into its own token by ``_normalize``,
@@ -43,3 +44,20 @@ PICK_FILLER = {
     "piste", "album", "disque", "playlist", "moi", "stp", "merci",
     "s", "il", "te", "vous", "plait",
 }
+
+# See connectors/it.py: «une chanson des Beatles» is some of an artist, and
+# «Quelque chose de Tennessee» is a record.
+SOME_OF = (r"quelque\s+chose|un\s+peu|un\s+truc"
+           r"|une\s+chanson|un\s+(?:morceau|titre|disque|album|cd|vinyle)")
+
+OF = r"de\s+la\s+|de\s+l['’]\s*|d['’]\s*|des\s+|du\s+|de\s+"
+
+# «mets du Pink Floyd».
+SOME = r"du"
+
+# No ending a sentence adds to a name: that is German's dative.
+CASE_ENDING = None
+
+# The article put before a band that has none: «les Queen». The plural only: a
+# singular one opens too many titles.
+BAND_ARTICLE = r"les"

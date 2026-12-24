@@ -95,6 +95,8 @@ MESSAGES = {
     "queued_by": "Added {name} by {artist} to the queue.",
     "queued_next": "I'll play {name} right after this one.",
     "queued_next_by": "I'll play {name} by {artist} right after this one.",
+    "queued_artist": "Added music by {artist} to the queue.",
+    "queued_next_artist": "I'll play music by {artist} right after this one.",
     "playing_track_from_album_queued":
         "Added {title} from the album {album} to the queue.",
     "playing_track_from_album_queued_next":
@@ -256,4 +258,37 @@ MESSAGES = {
     "internal_error": "Internal error: {error}",
     "pro_required":
         "This is a Pro feature: activate it from the page settings.",
+
+    # -- everyday commands and the fixed volume (engine/everyday.py) ---------
+    "err_refused": "The music system said no: that can't be done right now.",
+    "no_shuffle": "This music system has no shuffle.",
+    "no_repeat": "This music system can't repeat tracks.",
+    "no_mute": "This music system has no mute. For silence, say pause.",
+    "no_favorites_add": "I can't save favourites on this music system.",
+    "volume_fixed":
+        "This player's volume is fixed: if nothing changes, use the knob on the amplifier.",
+    "mute_fixed":
+        "This player's volume is fixed, so mute may do nothing. For silence, say pause.",
+    "muted": "Sound off.",
+    "unmuted": "Sound back on.",
+    "shuffle_on": "Shuffle on.",
+    "shuffle_off": "Shuffle off.",
+    "repeat_one": "Repeating this song.",
+    "repeat_all": "Repeating the whole queue.",
+    "repeat_off": "Repeat off.",
+    "restarted": "Starting the track over.",
+    "favorite_added": "Added {name} to your favourites.",
+    "favorite_exists": "{name} is already in your favourites.",
+    "favorite_unsavable": "What is playing can't be saved to your favourites.",
+    "favorite_only_current": "I can only add the track playing now to your favourites.",
+    "not_for_books": "An audiobook is playing: that only works with music.",
+    "help": "You can say, for example: {listing}.",
+    # What the help reads out: sentences, each of which the router acts on.
+    "help_play": "play, and the name of an artist or a song",
+    "help_pause": "pause",
+    "help_next": "next song",
+    "help_now": "what song is this",
+    "help_shuffle": "shuffle the songs",
+    "help_favorite": "add this to my favourites",
+    "help_sleep": "stop in 30 minutes",
 }

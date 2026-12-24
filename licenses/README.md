@@ -5,7 +5,7 @@ Vivavoce is **open-core**:
 - **Core — AGPL-3.0.** Everything in this repository except `localvoice/pro/`
   is free software under the GNU Affero General Public License v3
   ([LICENSE](../LICENSE)): the engine, the router, the web server, and the
-  text and transport features. Free forever.
+  text, tap-to-talk and transport features. Free forever.
 - **Pro — proprietary.** The files under `localvoice/pro/` (and the features
   marked "Pro" in the README) are licensed under the
   [Vivavoce Pro EULA](PRO-EULA.md) and unlocked by a one-time purchase of a

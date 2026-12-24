@@ -1,7 +1,8 @@
 # Vivavoce and the EU AI Act
 
-**Assessment date:** 27 August 2026 · **Version assessed:** 0.3.0 ·
-**Author:** Luca Bonura
+**Assessment date:** 24 December 2026 · **Version assessed:** 0.9.0 plus the
+unreleased changes up to that date, free tap-to-talk included ·
+**Author:** Luca Bonura · **First assessed:** 27 August 2026, version 0.3.0
 
 References below name files and symbols rather than line numbers: this is a
 document that has to stay true across refactors, and a line number stops being
@@ -10,7 +11,7 @@ evidence the moment somebody splits a module.
 This is the record behind one line of text in the app. Article 50(1) of the AI
 Act obliges the *provider* to be able to show that it assessed whether the
 obligation applies, and how it is met; the Commission's guidelines put that
-burden squarely on the provider (C(2026) 5054, §42 and §45). A voice assistant
+burden squarely on the provider (C/2026/6005, §42 and §45). A voice assistant
 that says nothing about being one, with nothing written down about why, is the
 shape of the problem the article was written for.
 
@@ -28,10 +29,10 @@ later.
 |---|---|
 | [Regulation (EU) 2024/1689](https://eur-lex.europa.eu/eli/reg/2024/1689/oj) (AI Act) | The base text |
 | **Regulation (EU) 2026/1744** ("Digital Omnibus on AI"), OJ 24.7.2026, in force 27.7.2026 | Defers Annex III high-risk to **2 December 2027** and Annex I to **2 August 2028**; rewrites art. 4; leaves art. 50(1) untouched; grants one three-month grandfathering, for art. 50(2) marking only, to 2 December 2026 |
-| **[C(2026) 5054 final, 20.7.2026](https://digital-strategy.ec.europa.eu/en/library/guidelines-transparency-obligations-providers-and-deployers-ai-systems)** — Commission guidelines on art. 50 | The operative document. Every § cited below is from it |
+| **[C(2026) 5054 final, 20.7.2026](https://digital-strategy.ec.europa.eu/en/library/guidelines-transparency-obligations-providers-and-deployers-ai-systems)** — Commission guidelines on art. 50 | The operative document. Every § cited below is from it. Published in the Official Journal on 12.11.2026 as [C/2026/6005](http://data.europa.eu/eli/C/2026/6005/oj); the § numbers here were checked against that text |
 | [C(2025) 5053 final, 29.7.2025](https://ai-act-service-desk.ec.europa.eu/) — guidelines on the definition of an AI system | Excludes systems "based on the rules defined solely by natural persons" |
 | [Code of Practice on Transparency of AI-Generated Content](https://digital-strategy.ec.europa.eu/en/policies/guidelines-transparency-ai-generated-content), June 2026 | Voluntary; relevant only to art. 50(2), which does not apply here |
-| Legge 23 settembre 2025, n. 132 (Italy) | Designates **ACN** as market surveillance authority (inspection and sanction) and **AgID** for notification/accreditation. Implementing decrees still pending |
+| Legge 23 settembre 2025, n. 132 (Italy) | Designates **ACN** as market surveillance authority (inspection and sanction) and **AgID** for notification/accreditation. Implemented, as to the powers of the national authorities, by [d.lgs. 7 October 2026, n. 179](https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2026-10-07;179) (GU n. 234 of 8.10.2026, in force since 23.10.2026) |
 
 Article 50 has applied since **2 August 2026**, and §153 of the guidelines is
 explicit that it binds every in-scope system on the market "regardless of their
@@ -106,10 +107,9 @@ There is no LLM, no remote inference API, and no training of anything.
 All four cumulative elements of guidelines §30 are present:
 
 1. **An AI system.** Voice input is transcribed by a neural ASR in every
-   configuration. The microphone is a Pro feature (`static/js/pro.js`, `applyPro`), but
-   **every installation starts with fourteen days of full Pro**
-   (`licensing.py`, `TRIAL_DAYS`), so the product as placed on the market has a voice for
-   everyone who installs it.
+   configuration. **Tap-to-talk is free on every installation**
+   (`static/js/mic.js`, `initMic`), with no licence and no trial to run out, so the
+   product as placed on the market has a voice for everyone who installs it.
 2. **Intended to interact.** A genuine bidirectional exchange, multi-turn: the
    app offers a numbered list of candidates and the user answers "the second
    one" (`localvoice/router.py`).
@@ -137,8 +137,9 @@ would cost more than complying with the rule.
   a menu, which §38 rules out; it is unconditional, so no state can hide it.
 - A spoken sentence at the start of a voice session, when the app has a voice
   at all or is listening continuously (`static/js/tts.js`, `speakAiNotice`,
-  called from `micUI()` in `static/js/miccapture.js`): *"Assistente vocale
-  automatico."* / *"Automated voice assistant."* This is the §37 "auditory
+  called from `micUI()` in `static/js/miccapture.js`): *"Assistente con
+  intelligenza artificiale."* / *"This is an AI-powered assistant."* It says so in
+  as many words because §38 counts a bare "assistant" as ambiguous. This is the §37 "auditory
   disclosure", for the hands-free case where nobody looks at a screen. Said
   once per page session per language rather than once per command — §39 warns
   that a disclosure repeated past the point of being heard stops being one.
@@ -228,7 +229,8 @@ Non-compliance with art. 50 is sanctioned under art. 99(4) at up to €15 000 00
 or 3 % of worldwide annual turnover, whichever is **higher** — except for SMEs
 and start-ups, where art. 99(6) applies whichever is **lower**. Enforcement is
 by the national market surveillance authority; in Italy that is ACN
-(L. 132/2025, art. 20).
+(L. 132/2025, art. 20). The national sanctioning rules are in d.lgs. 179/2026,
+arts. 19–25; they have not been analysed here.
 
 ## 6. Model provenance
 

@@ -16,7 +16,7 @@ import re
 def _names_nothing_yet(head, P):
     """Whether ``head`` stops right where a name is due: «metti», "play the
     album", "block". What follows is then the name, courteous or not."""
-    return any(m and m.group(1).strip() == "x" for m in (
+    return any(m and m[m.lastindex].strip() == "x" for m in (
         P[key].search(f"{head} x") for key in (
             "generic_play", "album", "playlist", "artist", "radio",
             "block_add", "block_remove")))

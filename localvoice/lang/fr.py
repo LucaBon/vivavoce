@@ -52,7 +52,7 @@ CODE = "fr"
 # composed out of them.
 from .words_fr import (  # noqa: F401
     AP, DEV, _A, _ACCLASS, _ADV, _C_DOWN, _C_UP, _DE, _END, _L, _LEAD, _LOCAL,
-    _MOI, _NEG, _PAS, _PLAY, _POLITE, _TAIL, _V_DOWN, _V_OFF, _V_ON, _V_UP,
+    _LOUDER, _MOI, _NEG, _PAS, _PLAY, _POLITE, _SOFTER, _TAIL, _V_DOWN, _V_OFF, _V_ON, _V_UP,
     COURTESY, acc)
 
 # An explicit source in front of the verb («sur Tidal mets Time», «de Qobuz
@@ -123,8 +123,8 @@ PATTERNS = {
     # «mets Plus Fort» (Nolwenn Leroy) still plays it. Same trade as it.py's
     # «più forte» and de.py's «lauter», and «plus» earns it: it is "more" in
     # half the French catalogue.
-    "vol_up_loose": c(rf"{_C_UP}"),
-    "vol_down_loose": c(rf"{_C_DOWN}"),
+    "vol_up_loose": c(rf"{_C_UP}|{_LOUDER}"),
+    "vol_down_loose": c(rf"{_C_DOWN}|{_SOFTER}"),
 
     # -- sleep ---------------------------------------------------------------
     # The captured tail must parse as a duration (see DURATIONS), which is
@@ -294,7 +294,7 @@ PATTERNS = {
     "name_pick": c(rf"(?:(?:{_PLAY})\s*{_MOI}\s+)?(.+?){_END}"),
 
     # -- the named-thing steps -----------------------------------------------
-    "album": c(rf"\b(?:{_PLAY})\s*{_MOI}\s+(?:{_L})?(?:album|disque)\s+(.+?){_END}"),
+    "album": c(rf"\b(?:{_PLAY})\s*{_MOI}\s+(?:{_L})?(?:album|disque|cd|vinyle)\s+(.+?){_END}"),
     "playlist": c(rf"\b(?:{_PLAY})\s*{_MOI}\s+(?:{_L})?"
                   rf"(?:playlist|liste\s+de\s+lecture)\s+(.+?){_END}"),
     # A word that says a person is coming has to introduce the artist — never
@@ -309,7 +309,7 @@ PATTERNS = {
     # being the definite article alone, could not read.
     "artist": c(rf"\b(?:{_PLAY})\s*{_MOI}\s+"
                 rf"(?:(?:de\s+la\s+|{_L})?musique\s+{_DE}"
-                rf"|(?:quelque\s+chose|tout|un\s+peu)\s+{_DE}"
+                rf"|tout\s+{_DE}"
                 rf"|(?:tous?\s+les\s+|toutes\s+les\s+|les\s+|des\s+"
                 rf"|quelques\s+)?"
                 rf"(?:{acc('chansons')}|{acc('morceaux')}|titres)\s+{_DE}"

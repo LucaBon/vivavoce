@@ -98,7 +98,9 @@ non sa mandare un'intestazione: creala per un utente che può solo ascoltare.
 - L'app usa la **rete host** (rende immediata l'auto-discovery UDP e mette
   gli IP giusti nel certificato; senza, la discovery ripiega comunque su una
   scansione unicast della rete).
-- Il microfono richiede Chrome/Edge; la casella di testo funziona ovunque.
+- Il microfono a tocco è gratuito e usa il riconoscimento vocale del browser:
+  serve Chrome (su iPhone, Safari). Con Edge spesso quel servizio non risponde e
+  Firefox non ce l'ha: la pagina lo dice. La casella di testo funziona ovunque.
 
 ## Note
 

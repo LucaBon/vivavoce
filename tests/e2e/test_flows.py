@@ -49,23 +49,24 @@ def test_did_you_mean_tap_plays_the_pick(page, web, transport):
     assert ["playlistcontrol", "cmd:load", "album_id:9"] in transport.commands()
 
 
-def test_license_activation_unlocks_the_mic(page, web, tmp_path):
+def test_license_activation_unlocks_pro_on_the_page(page, web, tmp_path):
     # A real LicenseManager on a temp dir; only the HTTP transport is fake.
     mgr = licensing.LicenseManager(
         str(tmp_path),
         http_post=lambda url, fields: (200, {"activated": True,
                                              "instance": {"id": "i-1"}}))
     page.goto(web(license_mgr=mgr).url)
-    # Free tier: the knob is visibly off.
-    page.wait_for_selector("#mic.locked")
+    page.wait_for_function(
+        "() => document.getElementById('prostatus').textContent.trim()")
+    assert page.is_disabled("#wakemode")
     # First-ever visit auto-opens settings; force the state instead of
     # toggling the summary (a click would close it again).
     page.eval_on_selector("#settings", "el => { el.open = true; }")
     page.fill("#prokey", "TEST-KEY-1234-ABCD")
     page.click("#proact")
-    # Activation flips the served state and the page applies it: mic unlocked,
-    # status line shows the masked key.
-    page.wait_for_selector("#mic:not(.locked)")
+    # Activation flips the served state and the page applies it: wake word
+    # available, licence line shows the masked key.
+    page.wait_for_selector("#wakemode:not([disabled])", state="attached")
     assert "****ABCD" in page.inner_text("#prostatus")
     assert mgr.is_pro()
 
@@ -88,6 +89,31 @@ def test_nowplaying_panel_renders_the_track(page, web, transport):
     assert page.evaluate(
         "window.vivavoce.renderNowPlaying({mode: 'pause', title: 'Time'}),"
         " document.getElementById('nptoggle').getAttribute('aria-label')") == "Riproduci"
+
+
+def test_a_fixed_volume_turns_the_slider_off_and_says_why(page, web, transport):
+    # Simulated: the two status fields were read in LMS's source, not off a
+    # real player with a fixed output.
+    status = {"mode": "play", "time": 1, "mixer volume": 100,
+              "use_volume_control": 0,
+              "playlist_loop": [{"title": "Time", "duration": 421}]}
+    transport.responses["status"] = status
+    page.goto(web().url)
+    page.wait_for_selector("#npvolnote:not([hidden])")
+    assert page.is_disabled("#npvol")
+    assert "amplificatore" in page.inner_text("#npvolnote")
+    assert page.get_attribute("#npvol", "aria-describedby") == "npvolnote"
+
+    page.eval_on_selector("#settings", "el => { el.open = true; }")
+    page.select_option("#reclang", "en")
+    page.wait_for_function(
+        "document.getElementById('npvolnote').textContent.includes('amplifier')")
+
+    # Another player, or the setting changed: the slider comes back.
+    status["use_volume_control"] = 1
+    page.wait_for_function("!document.getElementById('npvol').disabled",
+                           timeout=15000)
+    assert not page.is_visible("#npvolnote")
 
 
 def test_an_audiobook_shows_the_book_the_author_and_the_chapter(page, web,

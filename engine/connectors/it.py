@@ -27,6 +27,7 @@ ARTIST_SEP = (r"dei\s+|degli\s+|delle\s+|della\s+|dell['’]\s+|del\s+|di\s+")
 # connector. Without this, «Ti amo di più» searched for a singer called «più».
 NOT_AN_ARTIST = {
     "piu", "meno", "me", "te", "noi", "voi", "lui", "lei", "loro", "se",
+    "natale", "musica", "canzoni",
 }
 
 # Words that may sit around a title in a pick and add nothing to it — the
@@ -46,3 +47,22 @@ PICK_FILLER = {
     "canzone", "brano", "traccia", "pezzo", "song", "album", "disco",
     "playlist", "per", "favore", "grazie", "dai", "mi", "poi",
 }
+
+# «Qualcosa dei Pink Floyd», «una canzone di Vasco», «un disco dei Queen»: some
+# of an artist, never a title called "una canzone" — unless a record has the
+# whole name («Qualcosa di grande»), which ``artists.some_artist`` asks first.
+SOME_OF = (r"qualcosa|qualche\s+cosa|un\s+p[oò]['’]?(?:\s+di\s+(?:musica|roba))?"
+           r"|una\s+canzone|un\s+(?:brano|pezzo|disco|album|cd|vinile)")
+
+OF = (r"dell['’]\s*|d['’]\s*|dei\s+|degli\s+|delle\s+|della\s+|dello\s+"
+      r"|del\s+|di\s+")
+
+# Italian always says the «di».
+SOME = None
+
+# No ending a sentence adds to a name: that is German's dative.
+CASE_ENDING = None
+
+# The article put before a band that has none: «i Queen». The plural only: a
+# singular one opens too many titles.
+BAND_ARTICLE = r"i|gli|le"

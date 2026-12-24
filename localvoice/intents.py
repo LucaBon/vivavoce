@@ -66,6 +66,12 @@ class IntentTable:
             self._unmatched = True
             return actions.ActionResult(msg("router_fallback"), ok=False)
 
+        # 0a') shuffle, repeat, mute, start over, favourites, help — see
+        # intents_everyday.py.
+        res = self._route_everyday(t, P)
+        if res is not None:
+            return res
+
         # 0b) queue management (song-level: "aggiungi X alla coda" / "add X to
         # the queue", "metti X dopo questa" / "play X next", clear/list) and
         # favorites/radio. Checked here, ahead of `is_play` and the transport
@@ -285,7 +291,7 @@ class IntentTable:
         # 5) album — streaming or local per selector
         m = P["album"].search(t)
         if m:
-            return self._resolve(m.group(1).strip(), actions.play_album, source)
+            return self._resolve(m[m.lastindex].strip(), actions.play_album, source)
 
         # 6) playlist (streaming: selected or default service)
         m = P["playlist"].search(t)

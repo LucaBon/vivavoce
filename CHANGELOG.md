@@ -4,6 +4,15 @@
 
 ### New
 
+- **I comandi di tutti i giorni che mancavano**, in tutte e cinque le lingue,
+  con LMS e con Music Assistant. «Metti in ordine casuale», «ripeti questa
+  canzone» o «ripeti tutto», «togli l'audio» e «riattiva l'audio», «ricomincia
+  da capo», «aggiungi ai preferiti» e «cosa sai fare», che risponde con poche
+  frasi che su quell'impianto funzionano. Nei preferiti va solo il brano che
+  sta suonando, una volta sola, e mai uno che kid-safe non farebbe partire. Se
+  l'impianto non sa fare una di queste cose lo dice. I titoli restano titoli:
+  «metti Shuffle», «metti Help!», «metti la canzone Da capo».
+
 - **I servizi di streaming si trovano anche dopo l'avvio.** Se Vivavoce
   partiva prima che l'LMS avesse caricato i plugin (casa riaccesa dopo un
   blackout), restava senza streaming fino al riavvio. Ora continua a
@@ -13,9 +22,38 @@
 
 ### Changed
 
+- **Il microfono a tocco è gratuito.** Finita la prova, o senza averla mai
+  avuta, si tocca e si parla, con il riconoscimento vocale del browser. Restano
+  Pro la parola chiave, più stanze, kid-safe, il riconoscimento locale e le
+  voci di lettura. Dove il browser non sa riconoscere la voce (Edge spesso,
+  Firefox sempre) la pagina lo dice e propone Chrome o la casella di testo,
+  senza far partire il riconoscimento locale a chi non ha Pro. Quando la prova
+  finisce mentre la parola chiave è in ascolto, la parola chiave si spegne
+  dicendolo, anche su una pagina lasciata aperta, e il tocco continua a
+  funzionare. Sotto il microfono una riga dice dove va l'audio: al servizio
+  vocale del browser, Google o Apple. Sparisce quando non è vero, cioè con il
+  riconoscimento locale acceso.
+
+- **La voce dice «Assistente con intelligenza artificiale»** quando comincia
+  l'ascolto, invece di «Assistente vocale automatico»: più chiaro per chi parla
+  senza guardare lo schermo.
+
+- **«Coupe le son», «mach den Ton aus» e «quita el sonido» tolgono l'audio**
+  invece di mettere in pausa, e «remets le son» lo riattiva. Per la pausa si
+  nomina la musica: «coupe la musique».
+
 - **Material Skin e lo streaming passano dal proxy appena arrivano.** Il proxy
   aspettava di riempire un blocco da 64 KB prima di inoltrare: con un flusso
   lento il primo byte arrivava dopo quasi due secondi, ora subito.
+
+- **«Metti i Queen» mette in coda i Queen.** Il nome di un artista detto da
+  solo («metti Pink Floyd», "play Queen", «mets les Beatles», «spiel Die
+  Ärzte», «pon a Rosalía») faceva partire un brano solo, o la canzone di un
+  altro che si chiama così. Ora riempie la coda con la sua musica, anche con
+  «aggiungi i Queen alla coda» e «metti i Queen dopo questa», e la risposta
+  dice il nome come lo scrive il catalogo. **Cambia il senso di qualche
+  frase**: «metti Black Sabbath» ora è il gruppo; per il brano si dice «metti
+  la canzone Black Sabbath».
 
 - **L'LMS si trova subito all'avvio.** La ricerca in rete aspettava sempre due
   secondi, anche se il server rispondeva al primo istante. Ora si ferma al
@@ -27,6 +65,48 @@
   diventa, senza riavviare.
 
 ### Fixed
+
+- **Su Windows un salvataggio non si perde più se il file è in lettura.** PIN,
+  blocchi di kid-safe, licenza e prova stanno in piccoli file: salvarne uno
+  mentre un'altra richiesta lo leggeva poteva fallire, e una lettura in quel
+  momento lo dava per vuoto, cioè senza PIN o senza Pro. Ora si aspettano.
+
+- **Un audiolibro suona sempre in ordine.** La riproduzione casuale resta
+  accesa sul lettore anche dopo la musica, e un libro in più file partiva con
+  i capitoli mescolati. Ora si spegne quando il libro parte, e resta spenta.
+  Lo stesso per «ripeti questa canzone», che avrebbe ripetuto sempre il primo
+  file; «ripeti tutto» invece resta com'è.
+
+- **Con il volume bloccato non dice più «volume abbassato».** Quando l'uscita
+  del lettore ha il volume fisso (su Daphile capita spesso) il comando parte
+  lo stesso, perché qualche plugin lo passa all'amplificatore, ma la risposta
+  dice di usare la manopola se non cambia niente; per il silenzio propone la
+  pausa. Nella pagina il cursore del volume è spento e spiega perché.
+
+- **Se dici di chi è, non parte più il disco di un altro.** Quando nessun
+  titolo somigliava a quello chiesto, «X dei Queen» faceva partire il primo
+  risultato, di chiunque fosse. Ora suona solo un brano dei Queen dal titolo
+  quasi uguale; altrimenti propone quelli che ha trovato, o dice che non c'è.
+  E «qualcosa dei Queen» non fa più partire Queen Latifah spacciandola per
+  loro.
+
+- **Capisce molte più frasi di tutti i giorni**, in tutte e cinque le lingue.
+  «Metti qualcosa dei Pink Floyd», «una canzone dei Beatles», «un disco dei
+  Queen», "play some Oasis", «mets du Queen», «pon a los Beatles» mettono in
+  coda l'artista; se però esiste un brano con quel nome (*Qualcosa di grande*,
+  *Quelque chose de Tennessee*, *A mi manera*) suona quello, e se l'artista non
+  si trova lo dice invece di far partire altro. Funzionano anche «il disco X»,
+  «die Platte X», "put the album X on", le richieste gentili («puoi mettere…»,
+  «ich würde gern … hören»), «cambia canzone», «rimetti quella di prima», «chi
+  canta?», «di chi è questa canzone?».
+
+- **Il volume si regola anche senza nominarlo.** «Abbassa un po'», «è troppo
+  forte», «volume a metà», «al massimo» (100) e «al minimo» (0). Un volume che
+  non si riesce a leggere («metti il volume come prima») riceve una risposta, e
+  non fa più partire una canzone.
+
+- **In tedesco, «mach die Musik in 30 Minuten aus» è un timer.** Prima fermava
+  la musica subito.
 
 - **Le parole di cortesia non confondono più i comandi.** «Metti Time in
   cucina per favore» suona in cucina, «metti Time per favore in cucina» cerca

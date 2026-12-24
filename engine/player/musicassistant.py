@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 from .ma_library import MusicAssistantLibrary
+from .ma_settings import MusicAssistantSettings
 from .resilience import Resilient
 from .silence import SilentServices
 from .ma_transport import (MusicAssistantCalls, MusicAssistantError,
@@ -80,7 +81,8 @@ def _service(name: Optional[str]) -> MAService:
 
 
 class MusicAssistantClient(MusicAssistantCalls, Resilient,
-                           MusicAssistantLibrary, SilentServices):
+                           MusicAssistantLibrary, MusicAssistantSettings,
+                           SilentServices):
     """One MusicAssistant server, aimed at one of its players.
 
     Shaped deliberately like ``LMSClient``, down to the injectable transport
@@ -121,6 +123,8 @@ class MusicAssistantClient(MusicAssistantCalls, Resilient,
         # queue a player is on is a fact about the server, not about which
         # clone asked. Same reasoning as LMSClient._search_nodes.
         self._queues: Dict[str, Tuple[str, float]] = {}
+        # player id -> (volume is fixed, until when that is trusted); shared.
+        self._volume_locks: Dict[str, Tuple[bool, float]] = {}
         # "this provider plays nothing today", shared between the clones like
         # the queues above (player/silence.py).
         self._init_silence()
@@ -237,6 +241,10 @@ class MusicAssistantClient(MusicAssistantCalls, Resilient,
         if not item:
             return None
         info = _queue_entry(item)
+        media = item.get("media_item") or {}
+        info["album"] = (media.get("album") or {}).get("name")
+        info["url"] = media.get("uri")
+        info["favorite"] = bool(media.get("favorite"))
         info["mode"] = _PLAYBACK_STATE.get(queue.get("state"), "stop")
         # Position and elapsed: what tells a queue that is playing from one
         # walking through itself failing every track (engine/playback.py).
@@ -263,6 +271,7 @@ class MusicAssistantClient(MusicAssistantCalls, Resilient,
             "elapsed": queue.get("elapsed_time"),
             "artwork": self._artwork(item.get("image")),
             "volume": player.get("volume_level"),
+            "volume_fixed": self._note_volume(player),
         }
 
     def _artwork(self, image: Optional[Dict[str, Any]]) -> Optional[str]:
@@ -292,14 +301,14 @@ class MusicAssistantClient(MusicAssistantCalls, Resilient,
     def insert_url(self, url: str) -> Any:
         return self._enqueue(url, "insert")
 
-    def play_tracks(self, tracks: List[Any]) -> None:
-        """Replace the queue with several tracks. One call, not one per track:
-        play_media takes a list, and enqueuing them one at a time would race
-        the first one starting."""
+    def play_tracks(self, tracks: List[Any], mode: str = "play") -> None:
+        """Play, add or insert several tracks. One call, not one per track:
+        play_media takes a list and keeps its order, and enqueuing them one at
+        a time would race the first one starting."""
         urls = [t.get("url") for t in tracks
                 if isinstance(t, dict) and t.get("url")]
         if urls:
-            self._enqueue(urls, "play")
+            self._enqueue(urls, mode)
 
     # -- which player, which service --------------------------------------
     def get_players(self) -> List[Dict[str, Any]]:

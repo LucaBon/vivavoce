@@ -237,12 +237,18 @@ class DemoHifi:
         self._queue.insert(self._index + 1, self._by_url(url))
         return self._say("insert_url", url)
 
-    def play_tracks(self, tracks):
-        self._queue = [self._by_url(t["url"] if isinstance(t, dict) else t)
-                       for t in tracks]
-        self._index = 0
-        self._start()
-        return self._say("play_tracks", [t["url"] for t in self._queue])
+    def play_tracks(self, tracks, mode="play"):
+        found = [self._by_url(t["url"] if isinstance(t, dict) else t)
+                 for t in tracks]
+        if mode == "play":
+            self._queue, self._index = found, 0
+            self._start()
+        else:
+            self._play_on()
+            at = self._index + 1 if mode == "insert" else len(self._queue)
+            self._queue[at:at] = found
+        name = "play_tracks" if mode == "play" else f"{mode}_tracks"
+        return self._say(name, [t["url"] for t in found])
 
     def _tracks_for(self, item_id: str) -> List[Dict[str, Any]]:
         """What an id from this catalogue plays: one track, or every track

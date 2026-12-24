@@ -22,7 +22,6 @@ import { $ } from "./util.js";
 import { ui } from "./i18n.js";
 
 let on = false;              // the button's light: a microphone is open
-let locked = false;          // free tier: the button opens the Pro panel
 let problem = "default";     // or "nomic" | "nohttps" | "lmsdown" | "offline"
 let problemFirst = false;
 let held = null;             // a key of the strings tables
@@ -54,9 +53,7 @@ function line() {
   }
   if (saying) return { text: words(saying.key, ...saying.args) };
   if (standing) return { text: words(...standing()) };
-  // The free tier's knob is visibly off: "tap the microphone and speak" under
-  // it contradicts the one thing on screen that is telling the truth.
-  return { text: words(locked ? "status_locked" : "status_tap_write") };
+  return { text: words("status_tap_write") };
 }
 
 let drawn = {};              // what is on the page already
@@ -124,12 +121,6 @@ export function releaseStatus() {
 
 export const getStatusBase = () => problem;
 export const setStatusBase = (v) => { problem = v; };
-
-export function setMicLocked(value) {
-  if (value === locked) return;
-  locked = value;
-  if (problem === "default") refreshStatus();
-}
 
 // LMS reachability lamp: the header LED turns red and the status line warns.
 // Problems with the microphone itself keep their message.

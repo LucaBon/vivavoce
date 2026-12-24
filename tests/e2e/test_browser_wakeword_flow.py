@@ -629,8 +629,10 @@ def test_a_typed_command_during_another_is_not_lost(page, web):
     assert page.input_value("#text") == ""
 
 
+# The microphone looks the same with Pro and without: the wake-mode checkbox is
+# what the licence's answer unlocks.
 _UNLOCKED = ("() => !!window.vivavoce"
-             " && !document.getElementById('mic').classList.contains('locked')")
+             " && !document.getElementById('wakemode').disabled")
 
 
 def test_a_button_tapped_during_a_command_says_so_and_then_stops(page, web):
@@ -648,9 +650,9 @@ def test_a_button_tapped_during_a_command_says_so_and_then_stops(page, web):
 
 
 def test_a_late_license_answer_does_not_wipe_the_busy_notice(page, web):
-    # The answer unlocks the mic and re-renders the status line. Landing just
+    # The answer re-renders the page, the status line included. Landing just
     # after the tap, it put "tap the microphone" over the reason the tap did
-    # nothing — and the old, locked status came back when the command ended.
+    # nothing — and an older status came back when the command ended.
     srv = web(license_mgr=_ProLicense())
     held = []
     page.route("**/license*", lambda route: held.append(route))

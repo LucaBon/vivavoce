@@ -473,7 +473,7 @@ def test_play_artist_happy(lms, transport, make_tidal):
             ],
         },
     )
-    assert actions.play_artist(lms, "pink floyd") == "Riproduco la musica di pink floyd."
+    assert actions.play_artist(lms, "pink floyd") == "Riproduco la musica di Pink Floyd."
     cmds = transport.commands()
     assert ["playlist", "play", "tidal://1.flc"] in cmds
     assert ["playlist", "add", "tidal://2.flc"] in cmds

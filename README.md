@@ -2,193 +2,270 @@
 
 [![CI](https://github.com/LucaBon/vivavoce/actions/workflows/ci.yml/badge.svg)](https://github.com/LucaBon/vivavoce/actions/workflows/ci.yml)
 
-> Say **«metti Comfortably Numb dei Pink Floyd»** — and the *exact* song plays on your hi-fi.
+> **Ask for a song. The right one plays, or Vivavoce asks you.**
 
-**Hands-free voice control — in Italian, English, Spanish, French or German — for a [Daphile](https://www.daphile.com/) /
-[Lyrion Music Server](https://lyrion.org/) (LMS / Squeezebox) system — TIDAL and
-Qobuz included.**
-No cloud required, no LLM, no compromise on sound: Vivavoce sends **only control
-commands**, while the audio keeps flowing LMS → Squeezelite → your DAC, bit-perfect.
+Voice control for the hi-fi you already have: **[Lyrion Music Server](https://lyrion.org/)
+(LMS, Squeezebox), [Daphile](https://www.daphile.com/) or
+[Music Assistant](https://www.music-assistant.io/)**, and by voice through
+**Home Assistant**. It is a web page served from your own network, in English,
+Italian, Spanish, French or German. No account, no LLM. Vivavoce sends only
+commands: the audio path of your system is not touched.
 
 ```text
-You:  «vivavoce, metti Comfortably Numb dei Pink Floyd»
-App:  «Riproduco Comfortably Numb di Pink Floyd.»
+You:  play Comfortably Numb by Pink Floyd
+App:  Playing Comfortably Numb by Pink Floyd.
 
-You:  «metti Love»
-App:  «Quale intendi? 1: Love di Lana Del Rey, 2: Love di John Lennon, 3: …»
-You:  «la 2»            ← or just tap the "2" button on screen
-App:  «Riproduco Love di John Lennon.»
+You:  play Another Brick in the Wall
+App:  I found several for Another Brick in the Wall.
+      1: Another Brick in the Wall, Pt. 1 by Pink Floyd, 2: … Pt. 2 …, 3: … Pt. 3 ….
+      Which one should I play?
+You:  play number 2            ← or tap the "2" button on screen
+App:  Playing Another Brick in the Wall, Pt. 2.
 ```
 
-## The idea
+**[Try it in your browser](https://lucabon.github.io/vivavoce/demo/)**: the real
+engine on a pretend hi-fi, nothing to install.
 
-Great visual apps for this ecosystem already exist — Vivavoce deliberately does
-**not** reinvent browsing, queueing, or now-playing. It's a **companion**:
+## Works with
 
-- 👀 **See & touch** with **[Material Skin](https://github.com/CDrummond/lms-material)**
-  (web) or **[Squeezer](https://f-droid.org/en/packages/uk.org.ngo.squeezer/)** (Android)
-  — browse, queue, artwork, multi-room. Material Skin opens **inside** the
-  page, with the microphone still on screen.
-- 🗣️ **Speak** with **Vivavoce** — the one thing those don't do well hands-free.
+| Your system | What you need | Good to know |
+|---|---|---|
+| **LMS / Lyrion / Daphile** | A server on your network with one active player. For streaming, the TIDAL, Qobuz or Spotty plugin, logged in. | Found on the network by itself. Checked on a real LMS 9 with Qobuz. |
+| **Music Assistant** | Its address (port 8095) and a token from its *Settings → Profile*. | Reaches the speakers Music Assistant drives: DLNA, Chromecast, Sonos, AirPlay. So far tested only against a simulated server: [reports welcome](https://github.com/LucaBon/vivavoce/issues). No Material Skin panel (an LMS plugin) and no search by decade in the library. |
+| **Home Assistant** | One of the two above for the music. Home Assistant OS or Supervised, 64-bit, for the app. | Runs Vivavoce as an app, and a blueprint lets you ask through Assist, in Italian and English. It is not a HACS integration. |
 
-The app is a **local web app** (`localvoice/`) over a tested engine
-(`engine/actions.py` + `engine/lms.py`): a browser mic/text page on your LAN
-that talks straight to LMS. No cloud, no account.
+You speak from any phone, tablet or PC on the same network. **Tap to talk** needs
+a browser that recognises speech: Chrome, or Safari on an iPhone. Firefox does
+not have it and Edge often fails. The **text box** works in every browser.
+
+## Quick start
+
+**With Docker** (Linux, NAS, 64-bit Raspberry Pi), HTTPS included:
+
+```bash
+docker run -d --name vivavoce --network host --restart unless-stopped \
+  -v vivavoce-data:/data ghcr.io/lucabon/vivavoce:latest
+# open https://<this-host-ip>:8730 from a phone on the same network
+# and accept the self-signed certificate warning once: the mic needs HTTPS
+```
+
+For **Music Assistant**, add these before the image name:
+
+```bash
+  -e VIVAVOCE_BACKEND=musicassistant \
+  -e VIVAVOCE_BACKEND_URL=http://<music-assistant-ip>:8095 \
+  -e VIVAVOCE_BACKEND_TOKEN=<token> \
+```
+
+**As a Home Assistant app**: add this repository's URL under *Settings → Apps →
+App store → ⋮ → Repositories* (before Home Assistant 2026.2: *Settings → Add-ons
+→ Add-on store*), then install **Vivavoce**. The Music Assistant address and
+token go in its options.
+
+**Then ask through Assist**: add one `rest_command` to `configuration.yaml`,
+import [`blueprints/vivavoce_assist.yaml`](blueprints/vivavoce_assist.yaml), and
+talk to a voice satellite, the phone app or the dashboard. The answer names the
+song that started. The blueprint takes requests for music; pause, skip and
+volume stay with Home Assistant. Steps and limits:
+[DEPLOY.md](DEPLOY.md#home-assistant-voice--talking-to-vivavoce-through-assist).
+
+**Without Docker** (Python ≥ 3.9 and [uv](https://docs.astral.sh/uv/)), from a
+copy of this repository:
+
+```bash
+uv sync
+uv run python localvoice/server.py     # finds the LMS on the LAN
+# open http://<this-pc-ip>:8730 — from another device the mic needs HTTPS
+```
+
+HTTPS without Docker, autostart, Docker Desktop, installing the page as an app
+on your phone: [DEPLOY.md](DEPLOY.md).
+
+## What you can say
+
+| In English | In Italian | What happens |
+|---|---|---|
+| play Comfortably Numb by Pink Floyd | metti Comfortably Numb dei Pink Floyd | That song, by them |
+| play Queen | metti i Queen | The queue fills with Queen |
+| play the song Queen | metti la canzone Queen | The song with that title |
+| play the album The Wall | metti l'album The Wall | The album |
+| which albums do I have by Yes → play number 2 | quali album ho di Yes → metti la 2 | A numbered list, then your pick |
+| play Time from Qobuz · from my music play Fragile | metti Time da Qobuz · dalla mia musica metti Fragile | Only that source |
+| play something relaxing · play my favourites | metti qualcosa di rilassante · metti i preferiti | A mood, or what you saved |
+| add Money to the queue · play Money next | aggiungi Money alla coda · metti Money dopo questa | Without stopping what is on |
+| pause · next song · start this song over | pausa · prossima canzone · ricomincia da capo | |
+| shuffle · repeat this song | metti in ordine casuale · ripeti questa canzone | |
+| turn it down a bit · half volume · mute | abbassa un po' · volume a metà · togli l'audio | See the fixed-volume note below |
+| who's singing? · add this to my favourites | chi canta? · aggiungi ai preferiti | About the song that is on |
+| turn off in 30 minutes | spegni tra 30 minuti | Sleep timer |
+| play Time in the kitchen | metti Time in cucina | Another room (Pro) |
+| **what can I say** | **cosa posso dire** | A few sentences that work on your system |
+
+Spanish, French and German have the same commands. Pick the language on the page.
+With an [Audiobookshelf](https://www.audiobookshelf.org/) server connected
+(`--library audiobookshelf`, `--library-url`, `--library-token`), "play the
+audiobook …" plays a book through the same speakers.
 
 ## Free and Pro
 
-The core is free and open source (AGPL-3.0), forever. A one-time **Pro
-license** — **11,90 €** per household (**8,90 €** at launch), no subscription —
-unlocks the hands-free features and funds development:
+The core is free and open source (AGPL-3.0), forever, **tap to talk included**. A
+one-time **Pro license** — **11,90 €** per household (**8,90 €** at launch), no
+subscription — adds these and funds development:
 
 | Free | Pro (one-time license) |
 |---|---|
-| Typed commands (the text box, works on every device over plain HTTP) | 🎙️ **Microphone** tap-to-talk |
-| All search & playback: local library, TIDAL, Qobuz, Spotify, "did you mean" with tappable choices | 🪄 **Wake word** («vivavoce metti Time») |
-| Transport, volume slider, sleep timer, now-playing panel with artwork | 🌍 **Multilingual read-back voices** |
-| Docker / Home Assistant app / bare Python, HTTPS + PWA install | 🧒 **Kid-safe**: PIN-protected blocklist, enforced server-side for every device *asking Vivavoce*[^kidsafe] |
-| Updates | 🛋️ **Multi-room**: room selector + «metti X **in cucina**» voice targeting |
-| | 🏠 **Local speech recognition**: Whisper on *your* server — mic audio never leaves the LAN |
-| | Future Pro features — and priority on your feedback |
+| 🎙️ **Tap to talk**, with the browser's own speech recognition | 🪄 **Hands-free**: a wake word, «vivavoce, play Time» |
+| Typed commands, in every browser, over plain HTTP too | 🛋️ **Rooms**: a room selector, and "play Time **in the kitchen**" |
+| All search and playback: your library, TIDAL, Qobuz, Spotify, and the question when several songs match | 🧒 **Kid-safe**: a PIN-protected blocklist, enforced on the server for every device *asking Vivavoce*[^kidsafe] |
+| Queue, shuffle, repeat, volume, sleep timer, now-playing panel with artwork | 🌍 **Read-back voices**: the reply out loud, with titles and artists in their own language |
+| Docker, Home Assistant app or plain Python, HTTPS, install on the phone | 🏠 **Audio that stays at home**: Whisper transcribes on *your* server, not at Google or Apple. Optional install, see [DEPLOY.md](DEPLOY.md#local-speech-recognition-pro-optional) |
+| Updates | Future Pro features, and priority on your feedback |
 
 [^kidsafe]: To be exact about what it covers, because a child-safety promise
     deserves it: the blocklist is enforced on the server, so it holds for
     every phone, tablet and PC that asks *Vivavoce* — no browser setting or
     cleared storage gets around it. It is not a lock on the hi-fi: LMS's own
-    web UI, Material Skin and apps like Squeezer drive LMS directly, without
-    consulting the blocklist, so they can still play anything — including the
-    Material Skin panel inside this page, which is why a locked device is not
-    shown the way into it. That is the interface being tidy, not a gate: the
-    address still works for whoever knows it. Kid-safe makes the voice
-    assistant safe to hand to a child; it does not make the whole system
-    child-proof.
+    web UI, Music Assistant's, Material Skin and apps like Squeezer drive the
+    system directly, without consulting the blocklist, so they can still play
+    anything — including the Material Skin panel inside this page, which is why
+    a locked device is not shown the way into it. That is the interface being
+    tidy, not a gate: the address still works for whoever knows it. Kid-safe
+    makes the voice assistant safe to hand to a child; it does not make the
+    whole system child-proof.
 
-**Every install starts with 14 days of full Pro**, microphone included — no
-key, no card, no account. The window opens the first time the server starts
-and is stored next to the license, so it cannot be re-armed by clearing the
-browser. When it ends nothing breaks and nothing is deleted: you are back to
-the free column, which is the whole left-hand side of that table.
+**Every install starts with 14 days of full Pro** — no key, no card, no account.
+The window opens the first time the server starts and is stored next to the
+license, so it cannot be re-armed by clearing the browser. When it ends nothing
+breaks and nothing is deleted: you are back to the free column.
 
 Activation is once, online, from the page settings (sold via Lemon Squeezy,
-which handles VAT/invoices); after that the license is cached locally and
-**works offline forever** — there is no phone-home requirement. The license
-check is deliberately simple and unobfuscated: the key is how you support the
-project ([the honest details](licenses/PRO-EULA.md)).
+which handles VAT and invoices); after that the license is cached locally and
+**works offline forever**, with no phone-home requirement. The check is
+deliberately simple and unobfuscated: the key is how you support the project
+([the honest details](licenses/PRO-EULA.md)). Refunds follow the Lemon Squeezy
+14-day policy.
+
+## Honest caveats
+
+- **A title alone can belong to several artists.** In your own library Vivavoce
+  asks which one. On a streaming service it plays the one the service puts first
+  and says whose it is: name the artist to choose.
+- **A fixed volume stays fixed.** On many hi-fi systems, Daphile included, the
+  player's output level is locked. Vivavoce says so instead of "volume down".
+- **Not every phrasing is reviewed.** The Spanish, French and German sentences
+  have not been checked by a native speaker yet. The page labels are Italian or
+  English only, so in those three languages you get answers inside an English
+  page. Other languages fall back to Italian for now.
+- **The wake word beeps on Android** with the browser's engine: the browser plays
+  its own tone every time it starts listening again, and Vivavoce cannot silence
+  it. The optional [server-side wake word](DEPLOY.md#server-side-wake-word-pro-optional)
+  avoids the restarts.
+- **The two server-side voice engines are separate installs.** The published
+  Docker image and the Home Assistant app do not include them. `docker compose`
+  from this repository builds both, and so does
+  `uv sync --group asr --group wakeword-vosk`. With them, and Pro, the page
+  carries on by itself where the browser's recognition fails, as it often does
+  in Edge; otherwise it says so and offers Chrome.
+- **A 32-bit system cannot run local speech recognition.** It can run everything
+  else, the server-side wake word included; the published image is 64-bit, so
+  build it or use Python. [Why](DEPLOY.md#local-speech-recognition-pro-optional).
+- **Qobuz login on LMS can be flaky.** The plugin may refuse the right password a
+  few times before it sticks, and then keeps working:
+  [what to do](DEPLOY.md#streaming-services-tidal--qobuz--spotify).
+- **Spotify needs Premium**, and its audio is lossy (Ogg Vorbis, 320 kbps): on a
+  bit-perfect chain TIDAL or Qobuz is the better source. Its search answers
+  *every* query, gibberish included, so there Vivavoce never falls back to "play
+  the top result": [the details](DEPLOY.md#streaming-services-tidal--qobuz--spotify).
+- **Bit-perfect is up to your server**: make sure LMS does not resample for that
+  player. Search quality depends on the streaming plugin, and the read-back
+  voices on your device and browser.
 
 ## Why it doesn't play the wrong song
 
-The whole point: *say a song and the exact song plays* — or you get an honest
-question, **never a silent wrong pick**. Matching is deterministic (rules + scoring,
-no LLM), so behaviour is testable and repeatable.
+Matching is rules and scoring, with no LLM, so the same sentence always gets the
+same treatment and can be tested.
 
-| | |
-|---|---|
-| 🧠 **Title / artist / album parsing** | "metti Comfortably Numb **dei** Pink Floyd" → title + artist; "… **dall'album** X" → album. |
-| 🎯 **Artist-aware ranking** | Streaming results are read in *menu mode*, which carries the **artist** — so among three "Comfortably Numb" it plays *Pink Floyd's* edition and confirms it out loud. |
-| 🎼 **Three streaming services** | **TIDAL**, **Qobuz** and **Spotify** (plus your local library): pick one in the page's source selector — it only lists the plugins your LMS actually has — or just say «da qobuz metti …» (or «metti … da qobuz»). If one of them is logged out, the request goes to a service that isn't, and the reply says which one played. "Auto" tries your library first, then the default service. Spotify goes through the *Spotty* plugin, needs **Premium**, and is 320 kbps Ogg rather than lossless; see the caveats. |
-| ❓ **"Did you mean" (top 3)** | When genuinely different songs match, it reads back the top three and you answer «metti la 2» — the choices are also **tappable buttons**. Exact matches just play; junk never wins. |
-| 📀 **Local library scored too** | A generic word like "love" never plays an unrelated album, and "aerosmith" plays the *artist*, not a random album. |
-| 👂 **Mishearing resilience** | The web app tries the browser's alternative transcriptions until one hits (English names that it-IT often mangles). |
-| 🏠 **Local speech recognition (Pro)** | By default the mic uses the browser's engine (audio goes to Google/Apple — the one non-local step). One switch in settings moves transcription to a **Whisper** model on your own server instead: voice never leaves your LAN. Optional install, see [DEPLOY.md](DEPLOY.md). |
-| 🛋️ **Multi-room (Pro)** | With more than one player, pick the room in settings — or retarget a single command by voice: «metti Time **in cucina**», «pausa in salotto». A follow-up «metti la 2» stays in that room. |
-| 😴 **Sleep timer** | «spegni tra 30 minuti» · «stop in half an hour» · «annulla il timer» — the LMS native sleep, armed by voice. |
-| 🪄 **Wake word (web app)** | Optionally arm a spoken keyword ("vivavoce" by default): «vivavoce metti Time» — no touching the screen. Off by default; otherwise the mic is tap-to-talk. |
-| 🌍 **Natural multilingual read-back** | Optional, off by default (the transcript is on screen). When on, the Italian frame is spoken by an Italian voice and the title/artist in *their* language (English/Spanish/French/German), with the best natural voices your browser offers — pickable in settings. |
+- **It splits the request** into title, artist and album: "… **by** Pink Floyd",
+  "… **from the album** The Wall".
+- **It checks the artist.** Among three *Comfortably Numb* it plays Pink Floyd's
+  and says so. If you name an artist and the song it found is not theirs, it does
+  not start somebody else's: it offers theirs, or says it is not there.
+- **It asks** when different songs match, with up to three choices to say or tap.
+- **Your library is scored too**: a word like "love" does not start an unrelated
+  album, and "aerosmith" plays the artist.
+- **It tries again before giving up on what it heard**: the page goes through the
+  browser's alternative transcriptions, because foreign titles get mangled.
+- **It says where the music comes from.** In "Auto" your library comes first, then
+  the default streaming service. If a service is logged out the request goes to
+  one that is not, and the reply names it.
 
-## Quick start — local web app
+## Browsing stays with Material Skin
 
-Prereqs: an LMS/Daphile on the LAN with the TIDAL, Qobuz and/or Spotty plugin installed
-and logged in, and at least one active player.
+Good visual apps already exist, and Vivavoce does not reinvent them: browse and
+queue with [Material Skin](https://github.com/CDrummond/lms-material) or
+[Squeezer](https://f-droid.org/en/packages/uk.org.ngo.squeezer/), and speak to
+Vivavoce. On LMS, Material Skin opens **inside the page**, with the microphone
+and the text box still on screen. It is Craig Drummond's, running from the
+plugin already on your LMS; Vivavoce only serves it under its own address,
+because a browser will not frame an HTTP page inside an HTTPS one. Nothing of it
+is redistributed here, and nothing about how it works changes.
 
-**With Docker** (Linux / NAS / Raspberry Pi — easiest, HTTPS included):
+That makes Vivavoce a front door to your LMS, so trust the machine behind it as
+much as this one: [what is forwarded, what is refused, and how to switch it
+off](DEPLOY.md#material-skin-inside-the-page).
 
-```bash
-docker compose up -d
-# open https://<this-host-ip>:8730 from a phone/tablet/PC on the same network
-# (accept the self-signed certificate warning once — the mic then works)
-```
+## Privacy, honestly
 
-**As a Home Assistant app**: add this repo's URL under *Settings → Apps → App
-store → ⋮ → Repositories* (before Home Assistant 2026.2, when apps were called
-add-ons: *Settings → Add-ons → Add-on store*), then install **Vivavoce** — see
-[DEPLOY.md](DEPLOY.md).
+- **By default your browser turns voice into text**: Chrome sends the audio to
+  **Google**, Safari to **Apple**. That is the browser's doing, and we say it
+  plainly. The **text box** is 100% local, and so is speech with the Pro local
+  recognition installed. Through Assist, the speech-to-text is the one you set up
+  in Home Assistant: Vivavoce receives text.
+- Commands go straight to your music server. No telemetry, no account, no
+  analytics, and nothing is logged: the server keeps no access log and writes no
+  audio and no transcript to disk, ever.
+- Only these things reach the internet: the **Pro license** activation, which you
+  start, and an at-most-**weekly** re-check (opt out with
+  `VIVAVOCE_NO_REVALIDATE=1`; going offline never disables a paid license — the
+  machine's hostname goes along as the activation's `instance_name`); album
+  **artwork**, which for TIDAL and Qobuz is whatever CDN address the plugin
+  reports; and, if you install the optional engines, the **one-time download** of
+  the Whisper model (Hugging Face) and of the wake-word model (alphacephei.com).
 
-**…and then talk to it through Assist**: import
-[`blueprints/vivavoce_assist.yaml`](blueprints/vivavoce_assist.yaml) and say
-«metti Comfortably Numb dei Pink Floyd» to a voice satellite, the phone app or
-the dashboard — the answer names the song that actually started. Home Assistant
-keeps everything Vivavoce doesn't claim, and uninstalling is deleting one
-automation. Setup:
-[DEPLOY.md](DEPLOY.md#home-assistant-voice--talking-to-vivavoce-through-assist).
+Full details in [PRIVACY.md](PRIVACY.md).
 
+## What is AI in Vivavoce, and what isn't
 
-**Without Docker** (Python ≥ 3.9 + [uv](https://docs.astral.sh/uv/)):
+- **AI:** turning your voice into text. That is a neural speech model — the
+  browser's by default, or Whisper on your own server. The optional server-side
+  wake word is a small speech recogniser (Vosk) waiting for the phrase you chose.
+  Reading the reply aloud uses your device's own voice synthesis.
+- **Not AI:** everything that decides *what you meant*. Once the words are text,
+  Vivavoce is rules a person wrote — ordered regexes per language, string
+  similarity with fixed thresholds, and a hand-written table of moods to music
+  genres. No LLM, no model that learns from you, no profile of you or of anyone
+  in your house. It never tries to work out **who** is speaking: the kid-safe
+  gate knows only whether *this device* has typed the PIN.
 
-```bash
-uv sync --group asr --group wakeword-vosk   # local recognition + wake word, see below
-uv run python localvoice/server.py          # auto-discovers LMS on the LAN
-# open http://<this-pc-ip>:8730 from a phone/tablet/PC on the same network
-```
+Because it does recognise speech, Vivavoce is an AI system under the EU AI Act
+and says so on screen. Which articles apply, which don't, and why:
+[docs/ai-act.md](docs/ai-act.md). Households using it at home have no
+obligations of their own under the Act (art. 2(10)).
 
-Then say (or type), in Italian — or in English, Spanish, French or German,
-after picking the mic language on the page (the page labels are Italian or
-English; a Spanish, French or German session gets its answers inside the
-English page):
+## For developers
 
-> «metti Comfortably Numb dei Pink Floyd» · «metti l'album The Wall» ·
-> «dalla mia musica metti Aerosmith» · «da qobuz metti Time» · «metti Time da qobuz» ·
-> «quali album ho di Yes» → «metti la 2» ·
-> «pausa» · «alza il volume» · «cosa sta suonando» ·
-> «spegni tra 30 minuti» · «metti Time in cucina»
+`engine/` holds the matching and the music systems, `localvoice/` the web app;
+the core uses only the Python standard library. Other programs can send a
+sentence to `POST /api/v1/command`: see [docs/api.md](docs/api.md).
 
-> [!NOTE]
-> The browser microphone needs **HTTPS** when used from another device — the Docker
-> image sets this up automatically (certificate generated once into a volume);
-> without Docker, start the server with a certificate (`--cert/--key`, auto-generated
-> by the helper scripts). Install the generated **local CA** once per phone (page
-> panel *"📱 Installa come app"*) for a green lock and a real **installable PWA**.
-> Where the browser's own recogniser cannot reach its cloud service — **Edge**,
-> often: the mic lights up and goes dark half a second later — the page carries
-> on by itself with **local recognition** on the server, and continuous listening
-> with the **server-side wake word**: `docker compose` builds both in (`ASR=1`,
-> `WAKEWORD_VOSK=1`), `uv sync --group asr --group wakeword-vosk` installs them.
-> Without them, the page offers to open itself in Chrome.
-> The **text box works everywhere**, even plain HTTP. Full setup — Docker, HTTPS,
-> autostart on Windows/Linux — is in **[DEPLOY.md](DEPLOY.md)**.
-
-**Material Skin opens inside the page.** Tap the link at the bottom and it
-takes over the scrolling area — browsing, the queue, the covers — while the
-microphone and the text box stay exactly where they are, one tap away. It is
-Craig Drummond's Material Skin, running from the plugin already installed on
-your own LMS; Vivavoce only puts it under its own address, because the page is
-HTTPS and the music server is not, and a browser refuses to frame the second
-inside the first. Nothing of it is redistributed here, and nothing about how
-it works changes.
-
-That makes this server a front door to your LMS for everything it does not
-answer itself, behind the same Host allow-list and cross-site guard as every
-other route — and a stricter one, because the LMS classic interface acts on
-GET, so a cross-site GET arriving here is refused too
-(see [`localvoice/lmsproxy.py`](localvoice/lmsproxy.py)). Point
-`--material-url` at a Material somewhere else and both the panel and the
-forwarding switch off: you get the plain external link this used to be.
-
-**The honest part:** with the panel on, whatever your music server serves also
-answers under this app's address, so its pages are same-origin with the app.
-Framing somebody's interface means trusting the machine behind it as much as
-this one — there is no version of it that doesn't. What the proxy cannot do is
-reach a *different* machine: the target is fixed when the server starts and no
-request can steer it. Long-lived replies (Material's live updates, audio
-played through the panel) each hold one of the 128 connection slots for as
-long as they last, which is a household-sized limit, not a venue-sized one.
-
-## Repo layout
+<details>
+<summary>Repo layout</summary>
 
 | Path | What |
 |---|---|
 | `engine/actions.py` | Voice-action business logic (matching, ranking, did-you-mean) |
 | `engine/player/` | What the engine needs from a music system, and who provides it |
-| `engine/lms.py` | LMS JSON-RPC client + TIDAL search/playback (one backend) |
+| `engine/lms.py` | LMS JSON-RPC client and streaming search/playback (one backend) |
 | `engine/player/musicassistant.py` | Music Assistant client (the other backend) |
 | `engine/discovery.py` | LMS LAN auto-discovery (UDP) |
 | `engine/blocklist_store.py` | Kid-safe blocklist (store contract) |
@@ -200,7 +277,7 @@ long as they last, which is a household-sized limit, not a venue-sized one.
 | `docs/api.md` | The HTTP API: `POST /api/v1/command` for external clients, and what every other route is |
 | `tests/conftest.py` | Shared fakes + `live_server` (the real handler on a port) |
 
-## Tests
+</details>
 
 ```bash
 uv run pytest        # no network — a simulated transport stands in for each backend
@@ -217,99 +294,10 @@ uv run python tools/probe_lms.py --query "Comfortably Numb dei Pink Floyd"
 uv run python tools/probe_lms.py --service qobuz --query "Pink Floyd"
 ```
 
-## Honest caveats
-
-- **The voice interface speaks Italian, English, Spanish, French and German.**
-  Pick the mic language on the page — commands are parsed and answered in that
-  language. The page labels are Italian or English only, so a Spanish, French
-  or German session gets its answers inside an English page. Other languages
-  fall back to Italian for now. The Spanish, French and German phrasings have
-  not yet been reviewed by a native speaker.
-- **Wake-word mode on Android beeps**: the browser plays its own earcon every time
-  continuous listening restarts — a platform behaviour Vivavoce can't silence
-  (the app warns about it in-page).
-- Streaming free-text search quality depends on the plugin; matching is deterministic
-  (no LLM). Natural TTS voices depend on your device/browser.
-- **Qobuz login on LMS can be flaky**: Qobuz has been tightening authentication
-  for third-party clients (mid-2026), so the plugin's email+password login may
-  fail with 401 a few times before it sticks — retry, or check the
-  troubleshooting notes in DEPLOY.md. Once logged in, the stored token keeps
-  working. (Vivavoce's Qobuz support itself is verified against a live
-  LMS 9 + plugin-Qobuz 3.7.0.)
-- **Spotify is supported, and needs Spotify Premium.** Vivavoce drives it
-  through the LMS **Spotty** plugin, so «da spotify metti Comfortably Numb»
-  works like the other two — but Spotty plays through Spotify Connect, which
-  free accounts cannot use, and the plugin refuses to log in without Premium.
-  The audio is the second caveat: Spotify Lossless is not delivered to
-  third-party Connect clients, so Spotty/librespot still receives lossy Ogg
-  Vorbis 320 kbps. On a bit-perfect chain TIDAL or Qobuz is the better source,
-  and Vivavoce will not pretend otherwise — it just no longer refuses to reach
-  a service you already pay for. One behaviour differs on purpose: Spotify's
-  search answers *every* query, gibberish included, where TIDAL and Qobuz
-  return nothing. So on Spotify Vivavoce never falls back to "play the top
-  result" — for a song, an album, an artist or a playlist alike. If nothing
-  matches your words it says so instead of guessing.
-- **A 32-bit OS cannot run local speech recognition. The wake word it can.**
-  Local speech recognition reaches onnxruntime through CTranslate2, and
-  neither has ever published a 32-bit wheel — not on PyPI, not on piwheels,
-  the extra index Raspberry Pi OS configures by default. So on a Raspberry Pi
-  running the 32-bit image (still the default on older models) that one Pro
-  feature is not installable at all, and the app says so rather than sending
-  you into a source build that cannot succeed. The **server-side wake word**
-  is the exception, and it is the reason the two are separate installs: vosk
-  publishes a `py3-none-linux_armv7l` wheel, so the engine that answers to
-  your keyword is available on exactly the hardware that cannot transcribe.
-  The same hardware with a 64-bit OS has wheels for everything. Nothing else
-  is affected: the rest of Vivavoce is stdlib-only and runs anywhere.
-- Bit-perfect: Vivavoce sends **only commands**; ensure LMS doesn't resample to the player.
-
-## Privacy, honestly
-
-- **Voice recognition happens in your browser** via the Web Speech API — which
-  means Chrome/Android sends the audio to **Google** and Safari/iOS to
-  **Apple** for transcription. That is the browser's doing, not ours, and we
-  say it plainly. If that bothers you, the **text box** is 100% local.
-- Commands go straight to your LMS. No telemetry, no account, no analytics —
-  and nothing is logged: the server keeps no access log and writes no audio and
-  no transcript to disk, ever.
-- Four things do reach the internet, and only these four: the
-  **user-initiated** Pro license activation and an at-most-**weekly** license
-  re-check (opt out with `VIVAVOCE_NO_REVALIDATE=1`; going offline never
-  disables a paid license — the machine's hostname goes along as the
-  activation's `instance_name`); album **artwork**, which for TIDAL/Qobuz is
-  whatever CDN URL the streaming plugin reports; and, if you turn on local
-  speech recognition, the **one-time Whisper model download** from Hugging
-  Face.
-
-Full details in [PRIVACY.md](PRIVACY.md).
-
-## What is AI in Vivavoce, and what isn't
-
-Worth being precise about, and the AI Act now expects it (art. 4). The line
-falls in an unexpected place:
-
-- **AI:** turning your voice into text. That is a neural speech model — the
-  browser's by default (Google's or Apple's, see above), or Whisper on your own
-  server with the Pro local-recognition install. The optional server-side wake
-  word is a small ONNX classifier listening for one fixed phrase. Reading the
-  reply aloud uses your device's own voice synthesis.
-- **Not AI:** everything that decides *what you meant*. Once the words are
-  text, Vivavoce is rules a person wrote — ordered regexes per language, string
-  similarity scoring with fixed thresholds, and a hand-written table of moods
-  to music genres. No LLM, no model that learns from you, no profile of you or
-  of anyone in your house. It never tries to work out **who** is speaking: the
-  kid-safe gate knows only whether *this device* has typed the PIN.
-
-Because it does recognise speech, Vivavoce is an AI system under the EU AI Act
-and says so on screen. The full assessment — which articles apply, which don't,
-and why — is in [docs/ai-act.md](docs/ai-act.md). Households using it at home
-have no obligations of their own under the Act (art. 2(10)).
-
 ## Support
 
 Best-effort via [GitHub Issues](https://github.com/LucaBon/vivavoce/issues) —
-one-author project, honest expectations in [SUPPORT.md](SUPPORT.md). Refunds
-for Pro follow the Lemon Squeezy 14-day policy.
+one-author project, honest expectations in [SUPPORT.md](SUPPORT.md).
 
 ## License
 

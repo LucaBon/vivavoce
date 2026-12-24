@@ -120,10 +120,9 @@ COURTESY = Courtesy(end=_POLITE, front=_PLEASE)
 # the guard.
 _ADV = (rf"(?:un\s+peu|maintenant|tout\s+de\s+suite|vite|donc|enfin|encore"
         rf"|{_A}\s+nouveau|de\s+nouveau|allez|quand\s+{acc('même')}"
-        # Nothing repeats a track, so «en boucle» is a word the router acts on
-        # exactly as much as it acts on «maintenant»: it belongs to the
-        # phrasing, not to the title. Absorbing it here is what keeps «mets
-        # Time en boucle» a request for *Time*.
+        # Only what is already playing can be repeated (``everyday_fr.py``), so
+        # beside a title «en boucle» is a word like «maintenant»: phrasing, and
+        # absorbed here to keep «mets Time en boucle» a request for *Time*.
         rf"|en\s+boucle|en\s+entier)")
 
 # What a person may put in FRONT of an imperative without changing it. The
@@ -194,9 +193,12 @@ _PASSE = (rf"(?<!qui\s)(?<!que\s)passe"
 # next, prev and nowplaying — on any sentence that happened to contain it.
 # Not understanding «mais Time» is the smaller cost by a wide margin.
 _PLAY = (rf"(?:m(?:ets|et)|remets?|joue[rz]?|lance[rz]?|relance"
-         rf"|{acc('démarre')}|balance|fais\s+jouer|{acc('ecoute')}[rz]?"
-         rf"|je\s+(?:veux|voudrais)\s+{acc('ecouter')}"
-         rf"|j{AP}\s*aimerais\s+{acc('ecouter')}"
+         rf"|{acc('démarre')}|balance|{acc('ecoute')}[rz]?"
+         rf"|fais(?:\s*-?\s*(?:moi|nous))?\s+(?:jouer|{acc('ecouter')}|entendre)"
+         rf"|(?:je\s+(?:veux|voudrais)|j{AP}\s*aimerais(?:\s+bien)?)\s+"
+         rf"(?:{acc('ecouter')}|entendre)|j{AP}\s*ai\s+envie\s+d{AP}\s*{acc('ecouter')}"
+         r"|(?:(?:tu\s+(?:peux|pourrais))|(?:peux|pourrais)[\s-]tu)\s+"
+         r"(?:(?:me|nous)\s+)?(?:mettre|jouer|passer)"
          rf"|{_PASSE})")
 
 _LOCAL = (rf"(?:de\s+ma\s+(?:musique|{acc('bibliothèque')}|collection)"
@@ -229,6 +231,19 @@ _V_OFF = (rf"(?:coupe|{acc('éteins')}|{acc('arrête')}s?|{acc('arrêter')}"
           rf"|stoppe|stop)")
 _V_UP = r"(?:monte|augmente|remonte)"
 _V_DOWN = rf"(?:baisse|diminue|{acc('réduis')})"
+
+
+# «Baisse un peu», «c'est trop fort»: the volume with nobody naming it. Each
+# is the WHOLE sentence — see words_it.py.
+_BIT = (r"(?:\s*-\s*(?:le|la|moi))*(?:\s+(?:(?:juste\s+)?un\s+(?:tout\s+)?(?:petit\s+)?peu"
+        r"|(?:un\s+)?(?:chouia|poil)|encore|plus|maintenant))*")
+_IT_IS = (rf"^(?:{_LEAD}[,\s]+)*(?:(?:c{AP}\s*est|la\s+musique\s+est"
+          rf"|le\s+(?:son|volume)\s+est)\s+)?(?:un\s+peu\s+|beaucoup\s+|bien\s+)?")
+_LOUDER = (rf"^(?:{_LEAD}[,\s]+)*{_V_UP}{_BIT}\s*$"
+           rf"|{_IT_IS}(?:trop\s+(?:bas|doux|faible)|pas\s+assez\s+fort)\s*$"
+           rf"|^on\s+(?:n{AP}\s*)?entend\s+(?:rien|pas)\s*$")
+_SOFTER = (rf"^(?:{_LEAD}[,\s]+)*{_V_DOWN}{_BIT}\s*$"
+           rf"|{_IT_IS}trop\s+(?:fort|haut)e?\s*$|^pas\s+si\s+fort\s*$")
 
 
 def DEV(verbs: str, ctrl: str = None, end: str = None) -> str:

@@ -11,9 +11,9 @@ Design goals, in order:
 2. **Honest by design.** The gate is trust-based: this module is AGPL, there
    is no obfuscation, and the docs say so. The key is how users support the
    project, not a lock to pick.
-3. **Let people feel it first.** A free tier of typed commands never conveys
-   what the app is for — the whole product is the moment you speak and the
-   music starts. So every install opens a full-Pro window (14 days), and
+3. **Let people feel it first.** Tap-to-talk is free, but what Pro is for —
+   speaking from across the room, in the room you name — has to be lived
+   with to be understood. So every install opens a full-Pro window (14 days), and
    ``is_pro()`` has two sources of truth: a paid key, or that window still
    being open. Server-side, so the features gated on the server's CPU
    (``/transcribe``, ``/wakeword/chunk``) light up too, and so no amount of
@@ -262,7 +262,7 @@ class LicenseManager:
             "expired": not active,
             "day": int(seconds // DAY_SECONDS) + 1,
             # Rounded up, so the last partial day still reads "1 day left"
-            # rather than "0 days left" while the mic is demonstrably working.
+            # rather than "0 days left" while Pro is demonstrably still on.
             "days_left": int(-(-remaining // DAY_SECONDS)) if active else 0,
             "days": days,
         }

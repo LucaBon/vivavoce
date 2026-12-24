@@ -140,12 +140,13 @@ triggers:
       # in localvoice/lang/it.py: a sentence the trigger claims but the router
       # does not parse is worse than one it never claimed, because the trigger
       # wins over Home Assistant's own intent and the phrase then dies as a
-      # failed library search. «che brano è questo», «quali album hai di X» and
-      # «che canzoni di X» are all in that category today; they are not here.
+      # failed library search. «quali album hai di X» and «che canzoni di X»
+      # are both in that category today; they are not here.
       # «cosa suona» with nothing after it but "now": "suona" is also a play
       # verb, and the router reads the question only when it is the sentence.
       - "cosa suona [adesso|ora]"
       - "(cosa|che) (sta suonando|stiamo ascoltando|canzone è questa)"
+      - "che brano è questo"
       - "(quali|che) album ho di {artist}"
       - "quali brani di {artist}"
       # Sleep timer. This one overlaps HassStartTimer on purpose: HA's generic

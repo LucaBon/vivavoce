@@ -35,6 +35,7 @@ from conversation import (CANDIDATES_GRACE, CANDIDATES_TTL, MOOD_TTL,
                           OFFER_TTL, Busy, ConversationState, busy)
 from alternatives import AlternativeSweep
 from intents import IntentTable
+from intents_everyday import EverydayIntents
 from intents_spoken import SpokenIntents
 from intents_transport import TransportIntents
 from lang import PACKS
@@ -66,8 +67,8 @@ MOOD_WORDS = {code: pack.MOOD_WORDS for code, pack in PACKS.items()}
 
 
 
-class Router(ConversationState, IntentTable, SpokenIntents, TransportIntents,
-             SourceChoice, AlternativeSweep):
+class Router(ConversationState, IntentTable, EverydayIntents, SpokenIntents,
+             TransportIntents, SourceChoice, AlternativeSweep):
     def __init__(self, lms, default_service="tidal", services=("tidal", "qobuz"),
                  kidsafe=None, client_id="default", multiroom=None,
                  now=time.monotonic, books=None):
@@ -187,8 +188,8 @@ class Router(ConversationState, IntentTable, SpokenIntents, TransportIntents,
         for name in self._PLAY_BRANCHES:
             pattern = P.get(name)
             m = pattern.search(t) if pattern else None
-            if m:
-                return name, m.group(1).strip()
+            if m:  # one group per word order: "the album X", "X album on"
+                return name, m[m.lastindex].strip()
         if "generic_play_suffix" in P:  # EN: "put Dark Side on"
             m = P["generic_play_suffix"].match(t)
             if m:

@@ -1,115 +1,88 @@
 # Lyrion forum launch post — draft
 
-> Post to: forums.lyrion.org → 3rd party software. Title suggestion:
-> **[ANNOUNCE] Vivavoce — say a song, the exact song plays (local web app, 5 languages, TIDAL/Qobuz)**
+> **DRAFT. Not posted.** Post to: forums.lyrion.org → 3rd party software. Title:
+> **[ANNOUNCE] Vivavoce: ask for a song, the right one plays, or it asks you**
 >
-> **Before posting, two things only Luca can fill:**
-> 1. the Lemon Squeezy checkout link (marked `<<LEMON SQUEEZY LINK>>` below —
->    the same URL also has to replace `PRO_STORE_URL` in
->    `localvoice/static/js/pro.js`, which still points at a placeholder);
-> 2. a 20-second GIF of "metti Comfortably Numb dei Pink Floyd" → playing.
->    The screenshots are ready: 18 PNGs in `tools/shots/`, nine scenes in
->    light and dark — pick 2–3.
->
-> The repo link is filled in. Facts re-checked against the repo on
-> 2026-09-23 (languages, and what has already shipped).
->
-> **Still to do before this is postable:** the post predates the Music
-> Assistant backend, the Home Assistant add-on and Assist blueprint, the
-> setup page and the Audiobookshelf link. None of that is wrong here — it is
-> simply absent, and absent is what makes an announcement read as older than
-> the product.
+> **Before posting, all of these must be true:**
+> 1. the next release is out, with its Docker image: free tap to talk, "play
+>    Queen" filling the queue, and shuffle, repeat, mute, start over, add to favourites
+>    and "what can I say" are not in 0.9.0;
+> 2. the shop page opens and sells, `<<LEMON SQUEEZY LINK>>` below is replaced,
+>    and `PRO_STORE_URL` in `localvoice/static/js/pro.js` is the same address;
+> 3. the video from [video-shot-list.md](video-shot-list.md) is attached, with the
+>    two screenshots in `docs/assets/`;
+> 4. Luca has said each sentence below to a real LMS, and the first line about
+>    their own household is true as written.
 
 ---
 
-Hi all — long-time LMS household here. I built the thing I couldn't find
-anywhere: **actually starting music by voice**, not just pause/skip.
+Hi all, long-time LMS household here. I wanted to **start** music by voice, not
+just pause and skip, so I wrote a small web app that runs next to your LMS.
 
-**Vivavoce** is a small web app that runs next to your LMS. One command, no
-clone, no build:
+**Ask for a song. The right one plays, or Vivavoce asks you.**
 
 ```
-docker run -d --network host --restart unless-stopped \
+docker run -d --name vivavoce --network host --restart unless-stopped \
   -v vivavoce-data:/data ghcr.io/lucabon/vivavoce:latest
 ```
 
-(Home Assistant app and plain Python work too.) You open it on any
-phone/tablet on your LAN, tap the mic (or type), and say:
+It finds the LMS by itself. (Plain Python and a Home Assistant app work too.)
+Open it on a phone on your network, tap the mic or type, and say:
 
-- *"play Comfortably Numb by Pink Floyd"* → plays **that** recording, from
-  your library or TIDAL/Qobuz (it detects which plugins you have);
-- *"which albums do I have by Yes"* → reads the top 3, you say *"play number
-  2"* or just tap the button;
-- *"add X to the queue"*, *"play X next"*, *"what's in the queue"*,
-  *"play my favourites"*, *"play the radio X"*;
-- *"play X in the kitchen"*, *"turn off in 30 minutes"*;
-- when several songs genuinely match, it **asks** instead of silently playing
-  the wrong one. Matching is deterministic (rules + scoring, more test code
-  than app code, no LLM, no cloud in the loop) — audio keeps flowing
-  LMS → player, bit-perfect.
+- *"play Comfortably Numb by Pink Floyd"*: that song, from your library, TIDAL,
+  Qobuz or Spotify, whichever plugins you have;
+- *"play Queen"*: the queue fills with Queen;
+- *"which albums do I have by Yes"*, then *"play number 2"*, or tap the button;
+- *"add Money to the queue"*, *"shuffle"*, *"repeat this song"*, *"half volume"*,
+  *"turn off in 30 minutes"*;
+- *"what can I say"*, when you forget the rest.
 
-It speaks **Italian, English, German, French and Spanish** (parsing and
-replies both follow the language you pick). There's a now-playing card with
-artwork, and for browsing it opens **Material Skin inside the page** rather
-than reinventing it — your own installed plugin, framed under the app's
-address so the microphone stays on screen while you browse. Nothing of
-Material Skin is redistributed, and if yours lives elsewhere the app falls
-back to a plain link to it.
+When different songs match, it **asks** instead of picking for you. When you name
+an artist, it does not play somebody else's version. The matching is rules and
+scoring, with no LLM. Vivavoce sends only commands, so the audio goes from LMS to
+your player exactly as before.
 
-**The honest bits**, because you'd find them anyway:
+It speaks English, Italian, German, French and Spanish. For browsing it opens
+**Material Skin inside the page**, your own installed copy, with the microphone
+still on screen.
 
-- By default the mic uses the browser's speech engine, so Chrome sends the
-  audio to Google (Apple on iOS) for transcription. If that's a dealbreaker,
-  there's now a switch: **local speech recognition** runs Whisper on your own
-  server and the audio never leaves the LAN. It's an optional install
-  (`--group asr`) and needs a 64-bit OS — a 64-bit Pi 4/5 is fine, a 32-bit
-  image is not, and DEPLOY.md says exactly why.
-- Wake-word mode on Android used to beep at every listen restart — a browser
-  limitation and the most-cited complaint I got. There's now a **server-side
-  wake word** (Vosk on the server, CPU only, optional install) with no beep at
-  all, and it answers to the keyword *you* typed — set it once and the whole
-  house answers to it, not just the browser you typed it in. Two trade-offs
-  stated upfront. It's spoken in two steps (say the word, wait for the beep,
-  then the command) where the browser engine takes one breath; and the phrase
-  has to be made of real words, because the engine only ever outputs words in
-  its dictionary — a coined name detects essentially never, so the settings
-  field refuses one and tells you which word it can't say. Both engines are
-  offered, pick either. Unlike local speech recognition, this one installs on
-  a 32-bit Pi too.
-- The mic needs HTTPS, which means a certificate warning on a home LAN. The
-  app now walks you through installing the local CA — steps for *your* device
-  only, and it checks by itself that it worked. If you already own a domain,
-  DEPLOY.md documents the ACME route that needs no install on any device.
-- Nothing else ever leaves your LAN: no telemetry, no accounts. When it
-  mishears something there's a "report this phrase" button that saves the
-  report **on your device** and opens a pre-filled GitHub issue you can read
-  before sending — nothing is sent by itself. (Full PRIVACY.md in the repo.)
+**The honest bits:**
 
-**Model**: the core is free and **open source (AGPL)** — typed commands, all
-the search/playback, transport, now-playing, queue, favourites. The hands-free
-extras (mic, wake word, read-back voices, local speech recognition, multi-room,
-PIN-protected kid-safe) are a one-time **Pro license: 11,90 €, launch price
-8,90 €** for the household, up to 5 devices, no subscription, works offline
-forever.
+- Ask for a title alone on a streaming service, and if several artists have a song
+  with that exact name it plays the service's first one and says whose it is. Name
+  the artist to choose. In your own library it asks.
+- The mic uses the browser's speech engine: Chrome sends the audio to Google,
+  Safari to Apple. Firefox has none and Edge often fails. The text box works
+  everywhere. With Pro you can run **Whisper on your own server** instead, and the
+  audio stays on your network; it is an optional install and needs a 64-bit OS.
+- With the browser engine, the wake word beeps on Android at every listening
+  restart. There is an optional **server-side wake word** (Vosk) that avoids it.
+  You say the word, wait for the beep, then the command, and the phrase must be
+  made of real words. It also installs on a 32-bit Pi. Neither engine is in the
+  ready-made Docker image: DEPLOY.md shows how to build one with them.
+- The mic needs HTTPS, so there is a certificate warning the first time. The page
+  walks you through installing the local CA on your device.
+- If your player's volume is fixed, as on many Daphile setups, it tells you so
+  instead of pretending.
+- Spanish, French and German have not been reviewed by native speakers yet.
+- No telemetry and no accounts. "Report this phrase" saves on your device and
+  opens a GitHub issue for you to read before sending.
 
-**Every install starts with 14 days of full Pro**, microphone included — no
-key, no card, no account, and no network call: it's a timestamp in the data
-directory. When it ends nothing breaks and nothing is deleted, you're just back
-to typed commands. And if you buy and change your mind, Lemon Squeezy refunds
-within **14 days, no questions asked** — I never see your payment data.
+**Price.** The core is free and **open source (AGPL)**: tap to talk, typing, all
+search and playback, queue, now playing. A one-time **Pro license, 11,90 €, launch
+price 8,90 €**, adds the wake word, rooms (*"play Time in the kitchen"*),
+PIN-protected kid-safe, read-back voices and local speech recognition. One
+household, up to 5 devices, no subscription, works offline forever.
 
-The license check is deliberately trust-based and unobfuscated — the key is
-simply how you keep the project alive. This community runs on donations and
-fair one-time apps (Material, iPeng, Orange Squeeze); I tried to price it in
-that same spirit.
+**Every install starts with 14 days of full Pro**: no key, no card, no account.
+When it ends nothing breaks, and tap to talk keeps working. If you buy and change
+your mind, Lemon Squeezy refunds within **14 days, no questions asked**. I never
+see your payment data. The license check is simple and unobfuscated on purpose:
+the key is how you keep the project going.
 
-- Repo & docs: **https://github.com/LucaBon/vivavoce**
-- Pro license: **<<LEMON SQUEEZY LINK>>** (launch price applied automatically)
+- Repo and docs: **https://github.com/LucaBon/vivavoce**
+- Pro license: **<<LEMON SQUEEZY LINK>>**
 
-I'd genuinely love your first impressions — especially misheard phrases (the
-matching is deterministic, so one phrase is usually enough to reproduce and
-fix). What I'm weighing next: **audiobooks and podcasts** — an Audiobookshelf
-library heard through the speakers you already own; **foreign names said with
-a local accent**, which is the one place the matching still drops phrases;
-and cheap **ESP32 satellites** for hands-free in rooms without a tablet.
-Which of those would actually matter to you?
+I would most like to hear about sentences it gets wrong. The matching always does
+the same thing with the same words, so one phrase is usually enough to reproduce
+and fix it.

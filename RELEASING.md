@@ -8,13 +8,20 @@ downloads `refs/tags/v${BUILD_VERSION}.tar.gz`, where `BUILD_VERSION` is the
 version in `ha-addon/config.yaml`. Bump the version without pushing the
 matching tag and every Home Assistant add-on build fails with a 404. That is
 deliberate — a loud failure at release time beats silently shipping unreleased
-code — but it means **the version bump and the tag go out together**.
+code — but it means **the version bump and the tag go out together**, in one
+push (step 4).
+
+For the same reason, **`main` only ever receives a release**. Two things read
+`main` directly: the Supervisor, which offers the version in
+`ha-addon/config.yaml`, and GitHub Pages, which publishes the demo. Work that is
+not being released stays on `develop`.
 
 ## Steps
 
 ### 1. Bump the version in both files, and the pins that quote it
 
-They are hand-edited copies of one number:
+They are hand-edited copies of one number (`uv.lock` holds it too, but `uv`
+rewrites that one: run `uv lock` and commit the result):
 
 - `pyproject.toml` → `version = "X.Y.Z"`
 - `ha-addon/config.yaml` → `version: "X.Y.Z"`
@@ -46,18 +53,24 @@ uv run python tools/demo_core_files.py
 `tests/test_demo.py` fails until you do. The tag, not `@main`, because Pages
 publishes `main` within minutes while jsDelivr serves a moved branch from its
 cache for hours — and the tag is the `main` merge commit (step 4), so the page
-and the engine it runs are the same tree. Between the push to `main` and the
-tag, the demo page 404s on its engine files: another reason step 4 is "same
-breath".
+and the engine it runs are the same tree.
 
-### 2. Write the CHANGELOG entries — both of them
+Until the bump, `develop` lists the engine files it has today beside the
+**previous** tag, which may not have them all. Nobody sees that on `develop`,
+because Pages publishes only `main`. On `main` it is a broken demo: every module
+added since the last release answers 404. So the order is: bump the version,
+regenerate the list, merge, then push `main` and the tag together.
 
-Add `## X.Y.Z — <Month Year>` at the top of `CHANGELOG.md`, dated when it
-actually reaches `main` (not when the work started).
+### 2. Write the CHANGELOG entries, and the release notes
+
+In `CHANGELOG.md`, rename `## Unreleased` to `## X.Y.Z — <Month Year>`, dated
+when it actually reaches `main` (not when the work started). Keep that exact
+form, long dash included: the release notes link to it.
 `test_changelog_documents_the_current_version` checks the heading exists.
 
-Sections in use: `### New`, `### Removed`, `### Internal` (CI, tests, build —
-anything that does not change what a user sees).
+Sections in use: `### New`, `### Changed`, `### Fixed`, `### Removed`,
+`### Internal` (CI, tests, build — anything that does not change what a user
+sees).
 
 Then `ha-addon/CHANGELOG.md`, which is the app's own and is **not** a copy of
 the root one: rename its `## [Non rilasciato]` heading to
@@ -67,7 +80,20 @@ the app — the published Docker image, the optional engines the app's image doe
 not ship. `test_the_addon_has_its_own_changelog` fails while the version has no
 heading there.
 
-### 3. Merge to `main`
+Last, the notes that become the GitHub release. They are for users: what is
+new for them and what changes when they update, on one screen, with a link to
+the full changelog. Rename `.github/release-notes/next.md` to `X.Y.Z.md`, or
+write it if there is none, fill in the last two lines, and delete the DRAFT
+comment. Then:
+
+```bash
+python3 tools/release_notes.py X.Y.Z    # prints the path, or what is missing
+```
+
+`tests/test_release_notes.py` fails while the declared version has no notes.
+The file is published as it is, so what you read is what users get.
+
+### 3. Merge to `main`, without pushing yet
 
 ```bash
 git checkout develop && git pull
@@ -75,26 +101,35 @@ uv run pytest                       # green before anything leaves develop
 
 git checkout main && git pull
 git merge --no-ff develop -m "Merge branch 'develop' into main"
-git push origin main
 ```
 
-### 4. Tag it — same breath as the push
+### 4. Tag it, and push both at once
 
 ```bash
-git tag -a vX.Y.Z -m "Vivavoce X.Y.Z" <the main merge commit>
-git push origin vX.Y.Z
+git tag -a vX.Y.Z -m "Vivavoce X.Y.Z" main
+git push --atomic origin main vX.Y.Z
 ```
 
 The tag must point at the **`main` merge commit**, so the tagged tree is
 exactly what a release build downloads. Tag *after* the merge, never before.
 
-### 5. Watch the release workflow publish the image
+`--atomic` means both arrive or neither does. Pushed one after the other, there
+is a gap in which `main` names a tag that does not exist: the demo 404s on its
+engine files, and a Supervisor that looks at that moment is offered an update it
+cannot build. If the push is refused, `main` moved: delete the local tag
+(`git tag -d vX.Y.Z`), pull, and repeat from the merge.
+
+A minute later, open the [demo](https://lucabon.github.io/vivavoce/demo/) and
+play one sentence.
+
+### 5. Watch the release workflow publish the image and the release
 
 Pushing the tag starts `.github/workflows/release.yml`, which builds the image
 for amd64 and arm64 and pushes it to GHCR as `:X.Y.Z`, `:X.Y` and `:latest`.
 It refuses to publish if the tag disagrees with `pyproject.toml`, which is the
-mistake this whole file exists to prevent — so a red release job usually means
-step 1 was half-done, not that the build is broken.
+mistake this whole file exists to prevent, or if the release notes are missing
+— so a red `verify` job usually means step 1 or 2 was half-done, not that the
+build is broken.
 
 Alongside it, the `addon` job builds the **add-on** image for every
 architecture the app declares, from the tag you just pushed — the same tarball
@@ -103,12 +138,31 @@ of it. That job publishes nothing; it exists so a 404, a base image that
 moved, or an `apk` package that stopped resolving surfaces here rather than in
 somebody's Home Assistant.
 
-Nothing else needs doing: the token is the workflow's own `GITHUB_TOKEN`.
+When the image is published and every add-on leg is green, the `release` job
+creates the GitHub release from `.github/release-notes/X.Y.Z.md`. It leaves a
+release that already exists alone, so re-running the workflow is safe, and so
+is correcting the text on GitHub. If an add-on leg fails, the image is out but
+the release is not: fix the cause, then re-run the failed jobs.
+
+A manual run (`workflow_dispatch`) builds everything and publishes nothing, even
+when it is started on a tag. To publish again, re-run the tag's own run.
+
+Nothing else needs doing: the token is the workflow's own `GITHUB_TOKEN`. To
+create a release by hand, for a tag older than this job:
+
+```bash
+gh release create vX.Y.Z --repo LucaBon/vivavoce --verify-tag --latest=false --title "Vivavoce X.Y.Z" --notes-file .github/release-notes/X.Y.Z.md
+```
+
+`--latest=false` keeps the "Latest" label where it is. Use `--latest` only for
+the newest version.
 
 ### 6. Check CI and the add-on build
 
-CI runs on the push to `main`: the suite on Python 3.9–3.14 plus Windows,
-`compileall`, and the root Docker image. Note it does **not** run on the tag —
+CI runs on the push to `main`: the suite on Python 3.9–3.14, on Windows and on
+ARM, the browser tests, the optional speech engines, the linter and
+`compileall`, and the root Docker image in its three variants (base, ASR, wake
+word), each one started and stopped. Note it does **not** run on the tag —
 tags are the release workflow's business, which is why that workflow re-checks
 the packaging invariants itself.
 

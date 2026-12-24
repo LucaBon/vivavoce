@@ -289,3 +289,14 @@ class MusicAssistantLibrary:
 
     def favorites_playlist_play(self, item_id: str) -> Any:
         return self._enqueue(item_id, "play")
+
+    def favorites_add(self, playing: Dict[str, Any]) -> str:
+        """Like ``playing`` (a ``now_playing_info``): ``"added"``,
+        ``"exists"``, or ``"unsavable"`` when it has no URI. A like is a state
+        here and not a row, so saying it twice leaves one."""
+        if not playing.get("url"):
+            return "unsavable"
+        if playing.get("favorite"):
+            return "exists"
+        self._call("music/favorites/add_item", item=playing["url"])
+        return "added"
