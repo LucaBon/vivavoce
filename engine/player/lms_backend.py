@@ -56,7 +56,8 @@ BACKEND = Backend(
     capabilities=Capabilities(
         search=True, local_library=True, favorites=True, genres=True,
         years=True, browse_items=True, services=True, sleep_timer=True,
-        seek=True, multi_player=True, artwork=True,
+        seek=True, multi_player=True, artwork=True, favorites_add=True,
+        shuffle=True, repeat=True, mute=True,
     ),
     build=build,
     probe=probe,

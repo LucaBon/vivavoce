@@ -44,7 +44,8 @@ BACKEND = Backend(
     capabilities=Capabilities(
         search=True, local_library=True, favorites=True, genres=True,
         browse_items=True, services=True, sleep_timer=True, seek=True,
-        multi_player=True, artwork=True,
+        multi_player=True, artwork=True, favorites_add=True, shuffle=True,
+        repeat=True, mute=True,
         # No year index: MusicAssistant has no equivalent of the LMS "years"
         # listing, so the mood that picks a decade falls through to a
         # streaming playlist instead of loading the library by year.

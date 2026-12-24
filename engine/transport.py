@@ -11,9 +11,9 @@ from __future__ import annotations
 from typing import Optional
 
 from guard import Guard, is_blocked_item
-from matching import LIST_LIMIT, ActionResult, _label, unreachable
+from matching import GATE, LIST_LIMIT, ActionResult, _label, unreachable
 from messages import msg
-from player.errors import PlayerError
+from player.errors import PlayerError, PlayerRefused
 
 # One notch of the LMS volume scale (0-100) per spoken step.
 VOLUME_STEP = 5
@@ -50,16 +50,63 @@ def previous_track(lms) -> ActionResult:
     return ActionResult(msg("previous_track"), ok=True)
 
 
+def _volume_fixed(lms) -> bool:
+    """Whether this player's volume does nothing: its output is fixed and the
+    amplifier's knob is the only one. Asked with ``getattr``: a backend that
+    cannot tell is taken to have a volume, and so is one that failed to answer,
+    because this only chooses the words and must never cost the command."""
+    asks = getattr(lms, "volume_fixed", None)
+    if asks is None:
+        return False
+    try:
+        return bool(asks())
+    except PlayerError:
+        return False
+
+
+def _change_sound(lms, act, done: str, fixed: str = "volume_fixed",
+                  **fields) -> ActionResult:
+    """``act()`` on the sound, answered with what can be promised of it.
+
+    The command is always sent: on a fixed output LMS takes it without an
+    error, and some plugins turn it into the amplifier's own. ``ok`` either
+    way, because it was sent — a miss would have the next transcription of the
+    same sentence send it again.
+
+    The reading costs one round trip a minute at most, and none while a page
+    is open (its poll has just read the same thing): see ``volume_fixed`` in
+    the backends.
+    """
+    locked = _volume_fixed(lms)
+    try:
+        act()
+    except PlayerRefused:
+        # A player with no volume at all may say no to moving it.
+        return ActionResult(msg(fixed), ok=True) if locked else refused()
+    except PlayerError:
+        return unreachable()
+    return ActionResult(msg(fixed) if locked else msg(done, **fields), ok=True)
+
+
+def refused() -> ActionResult:
+    """The system answered, and the answer was no."""
+    return ActionResult(msg("err_refused"), ok=False, kind=GATE)
+
+
+def mute(lms) -> ActionResult:
+    return _change_sound(lms, lambda: lms.mute(True), "muted", "mute_fixed")
+
+
+def unmute(lms) -> ActionResult:
+    return _change_sound(lms, lambda: lms.mute(False), "unmuted")
+
+
 def change_volume(lms, direction: str) -> ActionResult:
     if direction not in ("up", "down"):
         raise ValueError(f"direction must be 'up' or 'down', got {direction!r}")
     delta = VOLUME_STEP if direction == "up" else -VOLUME_STEP
-    try:
-        lms.volume(delta)
-    except PlayerError:
-        return unreachable()
-    return ActionResult(msg("volume_up" if direction == "up" else "volume_down"),
-                        ok=True)
+    return _change_sound(lms, lambda: lms.volume(delta),
+                         "volume_up" if direction == "up" else "volume_down")
 
 
 def set_volume(lms, level: int) -> ActionResult:
@@ -68,11 +115,8 @@ def set_volume(lms, level: int) -> ActionResult:
     than a request for the loudest the speakers go."""
     if not 0 <= level <= 100:
         return ActionResult(msg("volume_range"), ok=False)
-    try:
-        lms.volume_set(level)
-    except PlayerError:
-        return unreachable()
-    return ActionResult(msg("volume_set", level=level), ok=True)
+    return _change_sound(lms, lambda: lms.volume_set(level), "volume_set",
+                         level=level)
 
 
 # A sleep timer beyond half a day is a misheard number, not a request

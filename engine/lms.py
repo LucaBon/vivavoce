@@ -177,6 +177,9 @@ class LMSClient(LMSCatalog, LMSFeed, LMSLibrary, LMSTransport, Resilient,
         # What is still being queued on each player after its reply, shared
         # like the rest: the command that replaces it is another clone's.
         self._tails = QueueTails()
+        # player id -> (volume is fixed, until when that is trusted): shared
+        # too, see LMSTransport.volume_fixed.
+        self._volume_locks: Dict[str, Tuple[bool, float]] = {}
         # timeout, breaker and per-turn budget, all shared with every other
         # backend. The breaker is deliberately a mutable object the shallow
         # copies of for_service()/for_player() SHARE, like the search-node

@@ -212,3 +212,16 @@ class LMSCatalog:
         """Play a favorite by its (dotted) id. If it isn't itself playable but
         contains playable sub-items (a folder), LMS plays those instead."""
         return self.command("favorites", "playlist", "play", f"item_id:{item_id}")
+
+    def favorites_add(self, playing: Dict[str, Any]) -> str:
+        """Save ``playing`` (a :meth:`now_playing_info`) among the favourites:
+        ``"added"``, ``"exists"`` when it was there already, ``"unsavable"``
+        when it has no address of its own. LMS adds without looking, so the
+        looking is done here."""
+        url, title = playing.get("url"), playing.get("title")
+        if not url or not title:
+            return "unsavable"
+        if str(self.server_command("favorites", "exists", url).get("exists")) == "1":
+            return "exists"
+        self.server_command("favorites", "add", f"url:{url}", f"title:{title}")
+        return "added"

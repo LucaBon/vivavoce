@@ -236,7 +236,10 @@ from guard import (BLOCKED_SPEECH, NOT_OWNER_SPEECH, parse_blocklist,
 from transport import (VOLUME_STEP, pause, resume, next_track, previous_track,
                        change_volume, set_volume, MAX_SLEEP_MINUTES, set_sleep,
                        cancel_sleep, now_playing, clear_queue, queue_list,
-                       MAX_SEEK_SECONDS, _span, _seconds, seek_relative)
+                       MAX_SEEK_SECONDS, _span, _seconds, seek_relative,
+                       _volume_fixed, _change_sound, refused, mute, unmute)
+from everyday import (HELP, _setting, add_favorite, repeat, restart, shuffle,
+                      what_to_say)
 from artists import (_ARTICLES, _ARTIST_KEY, _GUESTS, ENOUGH_ROWS,
                      LOOKUP_BUDGET, MISHEARD_LENGTH, MISHEARD_NAME,
                      _candidates, _forms, _if_them, _is_quantifier, _mostly,

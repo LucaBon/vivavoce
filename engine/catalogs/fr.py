@@ -279,4 +279,38 @@ MESSAGES = {
     "internal_error": "Erreur interne : {error}",
     "pro_required":
         "C'est une fonction Pro : active-la dans les réglages de la page.",
+
+    # -- everyday commands and the fixed volume (engine/everyday.py) ---------
+    "err_refused": "Le système a refusé : ce n'est pas possible pour l'instant.",
+    "no_shuffle": "Ce système n'a pas de lecture aléatoire.",
+    "no_repeat": "Ce système ne sait pas répéter les morceaux.",
+    "no_mute": "Ce système ne sait pas couper le son. Pour le silence, dis pause.",
+    "no_favorites_add": "Je ne peux pas enregistrer de favoris sur ce système.",
+    "volume_fixed":
+        "Le volume de ce lecteur est fixe : si rien ne change, utilise le bouton de l'amplificateur.",
+    "mute_fixed":
+        "Le volume de ce lecteur est fixe, donc couper le son peut ne rien changer. Pour le silence, dis pause.",
+    "muted": "Son coupé.",
+    "unmuted": "Son rétabli.",
+    "shuffle_on": "Lecture aléatoire activée.",
+    "shuffle_off": "Lecture aléatoire désactivée.",
+    "repeat_one": "Je répète cette chanson.",
+    "repeat_all": "Je répète toute la file.",
+    "repeat_off": "Répétition désactivée.",
+    "restarted": "Je reprends le morceau au début.",
+    "favorite_added": "J'ai ajouté {name} aux favoris.",
+    "favorite_exists": "{name} est déjà dans les favoris.",
+    "favorite_unsavable":
+        "Ce qui passe en ce moment ne peut pas être enregistré dans les favoris.",
+    "favorite_only_current": "Je ne peux ajouter aux favoris que le morceau en cours.",
+    "not_for_books": "C'est un livre audio : ça ne marche qu'avec la musique.",
+    "help": "Tu peux dire, par exemple : {listing}.",
+    # What the help reads out: sentences, each of which the router acts on.
+    "help_play": "mets, et le nom d'un artiste ou d'une chanson",
+    "help_pause": "pause",
+    "help_next": "chanson suivante",
+    "help_now": "c'est quoi cette chanson",
+    "help_shuffle": "mélange les chansons",
+    "help_favorite": "ajoute aux favoris",
+    "help_sleep": "arrête dans 30 minutes",
 }

@@ -287,4 +287,38 @@ MESSAGES = {
     "pro_required":
         "Esta es una función Pro: se activa desde los ajustes de la "
         "página.",
+
+    # -- everyday commands and the fixed volume (engine/everyday.py) ---------
+    "err_refused": "El equipo ha dicho que no: ahora no se puede hacer.",
+    "no_shuffle": "Este equipo no tiene reproducción aleatoria.",
+    "no_repeat": "Este equipo no sabe repetir canciones.",
+    "no_mute": "Este equipo no tiene silencio. Para callarlo, di pausa.",
+    "no_favorites_add": "En este equipo no puedo guardar favoritos.",
+    "volume_fixed":
+        "El volumen de este reproductor es fijo: si no cambia nada, usa el mando del amplificador.",
+    "mute_fixed":
+        "El volumen de este reproductor es fijo, así que silenciarlo puede no hacer nada. Para callarlo, di pausa.",
+    "muted": "Sonido desactivado.",
+    "unmuted": "Sonido activado.",
+    "shuffle_on": "Reproducción aleatoria activada.",
+    "shuffle_off": "Reproducción aleatoria desactivada.",
+    "repeat_one": "Repito esta canción.",
+    "repeat_all": "Repito toda la cola.",
+    "repeat_off": "Repetición desactivada.",
+    "restarted": "Vuelvo al principio de la canción.",
+    "favorite_added": "He añadido {name} a favoritos.",
+    "favorite_exists": "{name} ya está en favoritos.",
+    "favorite_unsavable": "Lo que está sonando no se puede guardar en favoritos.",
+    "favorite_only_current":
+        "En favoritos solo puedo guardar la canción que está sonando.",
+    "not_for_books": "Está sonando un audiolibro: eso solo funciona con la música.",
+    "help": "Puedes decirme, por ejemplo: {listing}.",
+    # What the help reads out: sentences, each of which the router acts on.
+    "help_play": "pon, y el nombre de un artista o de una canción",
+    "help_pause": "pausa",
+    "help_next": "siguiente canción",
+    "help_now": "qué canción es esta",
+    "help_shuffle": "mezcla las canciones",
+    "help_favorite": "añádela a favoritos",
+    "help_sleep": "para la música en 30 minutos",
 }

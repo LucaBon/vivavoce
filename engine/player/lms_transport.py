@@ -10,11 +10,20 @@ Split out of ``engine/lms.py``; nothing moved changed.
 
 from __future__ import annotations
 
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 from .errors import PlayerError, PlayerRefused
 from .lms_services import _as_float, _as_int
 from .queue_tail import TURN_RESERVE
+
+#: How long a reading of "is the volume fixed" is trusted. It is a setting of
+#: the player, changed once in its life; the minute is for whoever is changing
+#: it right now.
+VOLUME_LOCK_TTL = 60.0
+
+#: ``playlist repeat``: 0 stops at the end, 1 repeats the song, 2 the playlist.
+_REPEAT = {"off": "0", "one": "1", "all": "2"}
 
 
 class LMSTransport:
@@ -35,12 +44,17 @@ class LMSTransport:
         from takes a queue and plays none of it, and that silence belongs to
         the player, not to the service the queue came from.
         """
-        res = self.command("status", "-", "1", "tags:aAlN")
+        res = self.command("status", "-", "1", "tags:aAlNu")
+        self._note_volume(res)
         loop = res.get("playlist_loop") or []
         if not loop:
             return None
         item = loop[0]
+        # Remote with no length is a live stream: the title is the song going
+        # by, the address is the station, and saving one as the other is wrong.
+        live = bool(_as_int(res.get("remote"))) and not _as_float(res.get("duration"))
         return {"title": item.get("title"), "artist": item.get("artist"),
+                "album": item.get("album"), "url": None if live else item.get("url"),
                 "mode": res.get("mode"), "index": _as_int(res.get("playlist_cur_index")),
                 "elapsed": _as_float(res.get("time")),
                 "connected": res.get("player_connected") is None
@@ -55,6 +69,7 @@ class LMSTransport:
         the absolute URL the streaming plugin reported (``artwork_url``).
         """
         res = self.command("status", "-", "1", "tags:aAlKcdJ")
+        fixed = self._note_volume(res)
         loop = res.get("playlist_loop") or []
         item = loop[0] if loop else {}
 
@@ -92,7 +107,34 @@ class LMSTransport:
             "elapsed": _num(res.get("time")),
             "artwork": artwork,
             "volume": volume,
+            "volume_fixed": fixed,
         }
+
+    def _note_volume(self, status: Dict[str, Any]) -> bool:
+        """Whether a ``status`` reply says the player's volume is fixed, and
+        remembered for :meth:`volume_fixed`.
+
+        Read in LMS 9.1's ``Slim/Control/Queries.pm``: ``use_volume_control``
+        is 0 when the volume control is not active, ``digital_volume_control``
+        is 0 when the digital output is fixed; the first already weighs the
+        second. An LMS that sends neither says nothing, and nothing changes.
+        """
+        said = status.get("use_volume_control")
+        if said is None:
+            said = status.get("digital_volume_control")
+        fixed = said is not None and _as_float(said) == 0
+        self._volume_locks[self.player_id] = (
+            fixed, time.monotonic() + VOLUME_LOCK_TTL)
+        return fixed
+
+    def volume_fixed(self) -> bool:
+        """Whether moving this player's volume does nothing. Costs a round
+        trip only when no ``status`` has been read in the last
+        :data:`VOLUME_LOCK_TTL` seconds — an open page reads one every five."""
+        fixed, until = self._volume_locks.get(self.player_id, (False, 0.0))
+        if until > time.monotonic():
+            return fixed
+        return self._note_volume(self.command("status", "-", "1", "tags:a"))
 
     # -- playback / controls ----------------------------------------------
     def play_url(self, url: str, title: Optional[str] = None) -> Dict[str, Any]:
@@ -208,6 +250,20 @@ class LMSTransport:
     def volume_set(self, value: int) -> Dict[str, Any]:
         """Set the player volume to an absolute 0-100 level."""
         return self.command("mixer", "volume", str(max(0, min(100, int(value)))))
+
+    def mute(self, on: bool = True) -> Dict[str, Any]:
+        """Silence the player without stopping it, or bring the sound back.
+        LMS does it by fading the volume, so a fixed volume may ignore it."""
+        return self.command("mixer", "muting", "1" if on else "0")
+
+    def shuffle(self, on: bool = True) -> Dict[str, Any]:
+        """Shuffle the queue by song. A setting of the player: it stays on
+        for whatever is played next, until it is turned off."""
+        return self.command("playlist", "shuffle", "1" if on else "0")
+
+    def repeat(self, mode: str) -> Dict[str, Any]:
+        """Repeat ``"one"`` track, the queue (``"all"``) or nothing (``"off"``)."""
+        return self.command("playlist", "repeat", _REPEAT[mode])
 
     def sleep(self, seconds: int) -> Dict[str, Any]:
         """Stop playback after ``seconds`` (LMS native sleep timer); 0 cancels."""
