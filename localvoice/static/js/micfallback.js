@@ -20,7 +20,7 @@
 import { $ } from "./util.js";
 import { uiLang } from "./i18n.js";
 import { isMicOn, say } from "./micstatus.js";
-import { localAsrUsable, noWebSpeech, startLocalRec } from "./localasr.js";
+import { localAsrUsable, noWebSpeech, startLocalRec, syncAudioNotice } from "./localasr.js";
 import { isPro } from "./pro.js";
 import { serverWakeUsable, syncWakePhrase } from "./miccapture.js";
 
@@ -32,6 +32,7 @@ export const serviceDown = (e) => SERVICE_DOWN.has(e && e.error);
 function tick(id) {
   $(id).checked = true;
   localStorage.setItem(id, "1");
+  syncAudioNotice();
 }
 
 /** Tap-to-talk: the same tap goes on listening, through the server. Ticks

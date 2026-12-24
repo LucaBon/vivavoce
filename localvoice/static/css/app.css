@@ -191,6 +191,8 @@ button.send:disabled { opacity: .55; cursor: default; }
    C(2026) 5054 §38 rules out anything "easily overlooked"), and it must not
    be a thing a state change can hide. Muted like a hint, but boxed so it
    reads as a notice about the app rather than as one more instruction. */
+#audionotice { margin: 0; max-width: 480px; font-size: .8rem; line-height: 1.35; }
+#audionotice[hidden] { display: none; }
 #ainotice { margin: 0; max-width: 480px; text-align: center;
             color: var(--text-muted); font-size: .8rem; line-height: 1.35;
             border: 1px solid var(--border); border-radius: var(--radius-s);

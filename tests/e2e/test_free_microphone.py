@@ -331,3 +331,46 @@ def test_the_hifi_being_away_is_still_said_without_pro(page, web, tmp_path):
     assert "server musicale" in _status(page)
     page.evaluate("window.vivavoce.setLmsDown(false)")
     assert "Tocca il microfono" in _status(page)
+
+
+# -- where the voice goes ------------------------------------------------------
+
+def test_the_page_says_where_the_voice_goes_without_pro(page, web, tmp_path):
+    _open(page, web(license_mgr=trial_at(tmp_path, day=15)),
+          FAKE_CONTINUOUS_SPEECH)
+    pro_over(page)
+    line = page.inner_text("#audionotice")
+    assert page.is_visible("#audionotice")
+    assert "Google" in line and "Apple" in line
+    page.evaluate("localStorage.setItem('reclang', 'en'); window.vivavoce.applyUI()")
+    assert page.inner_text("#audionotice").startswith("When you speak")
+
+
+def test_a_browser_that_sends_no_voice_anywhere_does_not_say_it_does(
+        page, web, tmp_path):
+    _open(page, web(license_mgr=trial_at(tmp_path, day=15)), NO_WEB_SPEECH)
+    pro_over(page)
+    assert page.is_hidden("#audionotice")
+
+
+def test_the_line_goes_only_while_the_voice_stays_at_home(
+        page_with_fake_mic, web, tmp_path):
+    page = page_with_fake_mic
+    engines = _Engines(page)
+    mgr = trial_at(tmp_path, day=14)
+    _open(page, web(license_mgr=mgr, **engines.kwargs()), FAKE_CONTINUOUS_SPEECH)
+    page.wait_for_function("""() => ['localasrrow', 'serverwakerow'].every(
+        id => document.getElementById(id).style.display !== 'none')""")
+    page.eval_on_selector("#settings", "el => { el.open = true; }")
+    assert page.is_visible("#audionotice")
+    page.check("#localasr")
+    assert page.is_hidden("#audionotice")
+    # Commands stay at home, but the browser listens for the wake word.
+    page.check("#wakemode")
+    assert page.is_visible("#audionotice")
+    page.check("#serverwake")
+    assert page.is_hidden("#audionotice")
+    # Without Pro it is the browser's recogniser again.
+    mgr.now = lambda: OPENED + 14 * DAY
+    page.evaluate("window.vivavoce.refreshLicense()")
+    page.wait_for_selector("#audionotice", state="visible")

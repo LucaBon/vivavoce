@@ -20,6 +20,9 @@
     <div id="micstate" class="hint" aria-hidden="true" data-i18n="micstate_idle">tocca e parla</div>
     <div id="status" class="hint" role="status" aria-live="polite">Tocca il microfono e parla, oppure scrivi qui sotto.</div>
     <div id="chromehint" class="hint" hidden></div>
+    <!-- Hidden only when it would be untrue (localasr.js, syncAudioNotice):
+         visible here, so that a script that fails leaves it said. -->
+    <p id="audionotice" class="hint" data-i18n="audio_notice">Quando parli, l'audio va al servizio vocale del browser: Google con Chrome, Apple con Safari.</p>
     <!-- Art. 50(1) AI Act (applicabile dal 2 agosto 2026): chi parla con
          Vivavoce dev'essere informato che l'interlocutore e' un software.
          Sta qui, accanto al microfono e alla casella di testo, e non dentro

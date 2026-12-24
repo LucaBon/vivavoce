@@ -30,7 +30,9 @@
   senza far partire il riconoscimento locale a chi non ha Pro. Quando la prova
   finisce mentre la parola chiave è in ascolto, la parola chiave si spegne
   dicendolo, anche su una pagina lasciata aperta, e il tocco continua a
-  funzionare.
+  funzionare. Sotto il microfono una riga dice dove va l'audio: al servizio
+  vocale del browser, Google o Apple. Sparisce quando non è vero, cioè con il
+  riconoscimento locale acceso.
 
 - **«Coupe le son», «mach den Ton aus» e «quita el sonido» tolgono l'audio**
   invece di mettere in pausa, e «remets le son» lo riattiva. Per la pausa si

@@ -120,6 +120,7 @@ export const UI_EN = {
   // loudspeaker into its own live microphone and took the rest of the
   // sentence for a command. tts.js's echo gate is the general fix; this is
   // simply not handing it the one collision that ships by default.
+  audio_notice: "When you speak, the audio goes to the browser's speech service: Google with Chrome, Apple with Safari.",
   ai_notice: "Automated assistant: you are talking to software, not to a person.",
   ai_notice_spoken: "Automated voice assistant.",
   src_auto: "Automatic: library, then streaming",

@@ -13,7 +13,7 @@ import { $ } from "./util.js";
 import { recLang } from "./i18n.js";
 import { finished, getStatusBase, refreshStatus, say, setStatusBase } from "./micstatus.js";
 import { handleManualFinal, clearAwaitingReview } from "./chat.js";
-import { micUI, LOCALREC_MAX_MS, endCommandCapture } from "./miccapture.js";
+import { micUI, LOCALREC_MAX_MS, endCommandCapture, serverWakeOn } from "./miccapture.js";
 import { isPro, refreshLicense } from "./pro.js";
 
 // The toggle appears only when GET /asr says the engine is installed; Web
@@ -44,10 +44,19 @@ export const localAsrOn = () => localAsrUsable() && $("localasr").checked;
 // Firefox: this engine is the only microphone there is.
 export const noWebSpeech = !(window.SpeechRecognition || window.webkitSpeechRecognition);
 
+/** The line saying where the voice goes. Taken down only while the browser's
+ *  recogniser is out of it altogether: there is none, or local recognition
+ *  takes the commands and it is not listening for the wake word either. */
+export function syncAudioNotice() {
+  const browserWake = $("wakemode").checked && !serverWakeOn();
+  $("audionotice").hidden = noWebSpeech || (localAsrOn() && !browserWake);
+}
+
 /** After /asr has answered, or Pro has come or gone: the toggle's row and,
  *  without Web Speech, whether the page has a microphone to offer. */
 export function syncAsr() {
   $("localasrrow").style.display = (ASR.available && canRecord()) ? "" : "none";
+  syncAudioNotice();
   const missing = getStatusBase() === "nomic";
   if (!noWebSpeech || missing === !localAsrUsable()) return;
   setStatusBase(missing ? "default" : "nomic");
@@ -195,6 +204,7 @@ async function transcribeBlob(blob) {
   } catch (e) {
     if (e.message === "pro_required") refreshLicense();  // it ended meanwhile
     else asrFailed = true;  // Web Speech takes over for the rest of the session
+    syncAudioNotice();
     say("asr_failed");
   }
 }
