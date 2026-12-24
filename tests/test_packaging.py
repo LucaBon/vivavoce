@@ -264,6 +264,48 @@ def test_the_release_workflow_checks_the_tag_against_the_code():
     assert "tests/test_packaging.py" in workflow
 
 
+ON_A_PUSHED_TAG = ("github.event_name == 'push' && "
+                   "startsWith(github.ref, 'refs/tags/')")
+
+
+def test_a_manual_run_of_the_release_workflow_publishes_nothing():
+    # A manual run can be started on a tag, and then the ref alone says "tag":
+    # everything that publishes has to ask for the push as well.
+    jobs = _workflow_jobs("release.yml")
+    pushes = [str(step["with"]["push"]) for step in jobs["image"]["steps"]
+              if (step.get("with") or {}).get("push") not in (None, False)]
+    assert pushes == ["${{ " + ON_A_PUSHED_TAG + " }}"]
+    assert jobs["release"]["if"] == ON_A_PUSHED_TAG
+    creates = [name for name, job in jobs.items() for step in job["steps"]
+               if "gh release create" in str(step.get("run", ""))]
+    assert creates == ["release"]
+
+
+def test_the_release_comes_after_the_image_and_the_addon():
+    jobs = _workflow_jobs("release.yml")
+    assert set(jobs["release"]["needs"]) == {"image", "addon"}
+
+
+def test_missing_notes_stop_a_release_before_the_image():
+    jobs = _workflow_jobs("release.yml")
+    checks = [step for step in jobs["verify"]["steps"]
+              if "tools/release_notes.py" in str(step.get("run", ""))]
+    assert len(checks) == 1
+    assert checks[0]["if"] == "startsWith(github.ref, 'refs/tags/')"
+    assert not checks[0].get("continue-on-error")
+    assert jobs["image"]["needs"] == "verify"
+
+
+def test_only_the_release_job_can_write_to_the_repository():
+    yaml = pytest.importorskip("yaml")
+    workflow = yaml.safe_load(_read(".github", "workflows", "release.yml"))
+    assert workflow["permissions"] == {"contents": "read"}
+    writers = [name for name, job in workflow["jobs"].items()
+               if (job.get("permissions") or {}).get("contents") == "write"]
+    assert writers == ["release"]
+    assert workflow["jobs"]["release"]["permissions"] == {"contents": "write"}
+
+
 def test_ci_proves_the_64_bit_claim_on_real_aarch64():
     # DEPLOY.md tells a Raspberry Pi 4/5 on a 64-bit image that the optional
     # engines work there. That started as an inference from wheels existing on
