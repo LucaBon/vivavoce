@@ -5,7 +5,7 @@
 
 This agreement covers the **Pro features** of Vivavoce: the files under
 `localvoice/pro/` and the features listed as "Pro" in the README's Free vs Pro
-table (microphone voice input, wake word, multilingual read-back voices,
+table (wake word, multilingual read-back voices,
 kid-safe mode, and future features marked Pro). Everything else in this
 repository is free software under the AGPL-3.0 — see [LICENSE](../LICENSE) and
 [licenses/README.md](README.md).

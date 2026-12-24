@@ -106,10 +106,9 @@ There is no LLM, no remote inference API, and no training of anything.
 All four cumulative elements of guidelines §30 are present:
 
 1. **An AI system.** Voice input is transcribed by a neural ASR in every
-   configuration. The microphone is a Pro feature (`static/js/pro.js`, `applyPro`), but
-   **every installation starts with fourteen days of full Pro**
-   (`licensing.py`, `TRIAL_DAYS`), so the product as placed on the market has a voice for
-   everyone who installs it.
+   configuration. **Tap-to-talk is free on every installation**
+   (`static/js/mic.js`, `initMic`), with no licence and no trial to run out, so the
+   product as placed on the market has a voice for everyone who installs it.
 2. **Intended to interact.** A genuine bidirectional exchange, multi-turn: the
    app offers a numbered list of candidates and the user answers "the second
    one" (`localvoice/router.py`).
