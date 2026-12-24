@@ -74,7 +74,8 @@ without being mistaken for packs — the same way this file does.
 grammar": the phrases for books and for jumping within a track
 (``seek_fwd``, ``seek_back``, ``audiobook``), which ``__init__.py`` folds into
 the pack's ``PATTERNS`` at import. ``transport_xx.py`` is folded in the same
-way: the transport phrases that carry a play verb, and the volume by number.
+way: the transport phrases that carry a play verb, and the volume by number; and so
+is ``everyday_xx.py``: shuffle, repeat, mute, start over, favourites and help.
 Every language owes one of each.
 """
 

@@ -87,7 +87,7 @@ def test_the_french_connectors_stay_out_of_italian():
         ("pause", ["pause", "1"]),
         ("stop", ["pause", "1"]),
         ("arrête la musique", ["pause", "1"]),
-        ("coupe le son", ["pause", "1"]),
+        ("coupe le son", ["mixer", "muting", "1"]),    # not a pause: R20
         ("éteins la radio", ["pause", "1"]),
         ("mets la musique en pause", ["pause", "1"]),
         ("reprends", ["pause", "0"]),
@@ -755,8 +755,8 @@ def test_a_control_word_is_not_part_of_a_station_name(lms, transport):
 
 def test_en_boucle_is_phrasing_and_not_part_of_the_title(
         lms, transport, make_tidal):
-    """There is no repeat mode, so «en boucle» is a word this router acts on
-    exactly as much as it acts on «maintenant». The pack used to carry a
+    """Only what is already playing can be repeated, so beside a title «en
+    boucle» is a word like «maintenant». The pack used to carry a
     generic_play_suffix for it, which generic_play won every time — dead code
     for a job _ADV does properly."""
     transport.responses["tidal"] = make_tidal(

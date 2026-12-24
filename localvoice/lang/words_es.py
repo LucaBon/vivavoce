@@ -125,10 +125,9 @@ COURTESY = Courtesy(end=_POLITE, front=_PLEASE)
 # step around the guard.
 _ADV = (rf"(?:un\s+poco|ahora\s+mismo|ahora|ya|venga|vale|anda"
         rf"|otra\s+vez|de\s+nuevo|enter[oa]|del\s+{acc('tirón')}"
-        # Nothing repeats a track, so «en bucle» is a word the router acts on
-        # exactly as much as it acts on «ahora»: it belongs to the phrasing,
-        # not to the title. Absorbing it here is what keeps «pon Time en
-        # bucle» a request for *Time*.
+        # Only what is already playing can be repeated (``everyday_es.py``), so
+        # beside a title «en bucle» is a word like «ahora»: phrasing, and
+        # absorbed here to keep «pon Time en bucle» a request for *Time*.
         rf"|en\s+bucle|en\s+{acc('repetición')})")
 
 # What a person may put in FRONT of an imperative without changing it. A closed

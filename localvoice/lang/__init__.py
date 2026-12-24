@@ -35,14 +35,15 @@ for _info in sorted(pkgutil.iter_modules(__path__), key=lambda m: m.name):
     PACKS[_mod.CODE] = _mod
 
 # Spoken media (``spoken_xx.py``) and the transport phrases that carry a play
-# verb (``transport_xx.py``): more patterns per language, kept in modules of
+# verb (``transport_xx.py``) and shuffle, repeat, mute and the like
+# (``everyday_xx.py``): more patterns per language, kept in modules of
 # their own — see ``spoken_it.py`` for why — and folded into the pack's table
 # here, so the router reads one ``PATTERNS`` and the key-parity test holds
 # them like the rest. Required, for the reason the contract is: a
 # language that forgot them would answer «vai avanti di 30 secondi» by
 # skipping the track, which is what the step exists to stop.
 for _code, _mod in PACKS.items():
-    for _part in ("spoken", "transport"):
+    for _part in ("spoken", "transport", "everyday"):
         try:
             _more = importlib.import_module(f"{__name__}.{_part}_{_code}")
         except ModuleNotFoundError as exc:

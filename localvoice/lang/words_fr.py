@@ -120,10 +120,9 @@ COURTESY = Courtesy(end=_POLITE, front=_PLEASE)
 # the guard.
 _ADV = (rf"(?:un\s+peu|maintenant|tout\s+de\s+suite|vite|donc|enfin|encore"
         rf"|{_A}\s+nouveau|de\s+nouveau|allez|quand\s+{acc('même')}"
-        # Nothing repeats a track, so «en boucle» is a word the router acts on
-        # exactly as much as it acts on «maintenant»: it belongs to the
-        # phrasing, not to the title. Absorbing it here is what keeps «mets
-        # Time en boucle» a request for *Time*.
+        # Only what is already playing can be repeated (``everyday_fr.py``), so
+        # beside a title «en boucle» is a word like «maintenant»: phrasing, and
+        # absorbed here to keep «mets Time en boucle» a request for *Time*.
         rf"|en\s+boucle|en\s+entier)")
 
 # What a person may put in FRONT of an imperative without changing it. The
