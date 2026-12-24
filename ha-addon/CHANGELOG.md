@@ -13,6 +13,12 @@ sempre con quella del progetto: l'immagine viene compilata dal tag
 
 ## [Non rilasciato]
 
+### Cambiato
+
+- **Il microfono a tocco è gratuito**, anche finita la prova Pro. Usa il
+  riconoscimento vocale del browser: Chrome, o Safari su iPhone. Parola chiave,
+  più stanze, kid-safe e voci di lettura restano Pro.
+
 ### Corretto
 
 - **`/?qualcosa` apre Vivavoce**, non la pagina dell'LMS. Lo stesso per le

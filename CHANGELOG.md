@@ -22,6 +22,16 @@
 
 ### Changed
 
+- **Il microfono a tocco è gratuito.** Finita la prova, o senza averla mai
+  avuta, si tocca e si parla, con il riconoscimento vocale del browser. Restano
+  Pro la parola chiave, più stanze, kid-safe, il riconoscimento locale e le
+  voci di lettura. Dove il browser non sa riconoscere la voce (Edge spesso,
+  Firefox sempre) la pagina lo dice e propone Chrome o la casella di testo,
+  senza far partire il riconoscimento locale a chi non ha Pro. Quando la prova
+  finisce mentre la parola chiave è in ascolto, la parola chiave si spegne
+  dicendolo, anche su una pagina lasciata aperta, e il tocco continua a
+  funzionare.
+
 - **«Coupe le son», «mach den Ton aus» e «quita el sonido» tolgono l'audio**
   invece di mettere in pausa, e «remets le son» lo riattiva. Per la pausa si
   nomina la musica: «coupe la musique».
