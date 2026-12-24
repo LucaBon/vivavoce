@@ -34,6 +34,10 @@
   vocale del browser, Google o Apple. Sparisce quando non è vero, cioè con il
   riconoscimento locale acceso.
 
+- **La voce dice «Assistente con intelligenza artificiale»** quando comincia
+  l'ascolto, invece di «Assistente vocale automatico»: più chiaro per chi parla
+  senza guardare lo schermo.
+
 - **«Coupe le son», «mach den Ton aus» e «quita el sonido» tolgono l'audio**
   invece di mettere in pausa, e «remets le son» lo riattiva. Per la pausa si
   nomina la musica: «coupe la musique».

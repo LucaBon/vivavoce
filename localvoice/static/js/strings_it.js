@@ -15,7 +15,7 @@ export const UI_IT = {
   status_tap_write: "Tocca il microfono e parla, oppure scrivi qui sotto.",
   // Only the spoken half: the on-screen line is Italian markup already.
   // No product name here either — see the English side for why.
-  ai_notice_spoken: "Assistente vocale automatico.",
+  ai_notice_spoken: "Assistente con intelligenza artificiale.",
   src_auto: "Automatica: libreria, poi streaming",
   src_local: "Solo la mia libreria",
   src_only: "Solo ",

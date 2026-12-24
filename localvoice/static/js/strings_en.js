@@ -122,7 +122,10 @@ export const UI_EN = {
   // simply not handing it the one collision that ships by default.
   audio_notice: "When you speak, the audio goes to the browser's speech service: Google with Chrome, Apple with Safari.",
   ai_notice: "Automated assistant: you are talking to software, not to a person.",
-  ai_notice_spoken: "Automated voice assistant.",
+  //
+  // And it says "AI": whoever only listens never reads the line on the page,
+  // and guidelines C/2026/6005 §38 calls a bare "assistant" ambiguous.
+  ai_notice_spoken: "This is an AI-powered assistant.",
   src_auto: "Automatic: library, then streaming",
   src_local: "My library only",
   src_only: "Only ",

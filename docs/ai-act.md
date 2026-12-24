@@ -137,8 +137,9 @@ would cost more than complying with the rule.
   a menu, which §38 rules out; it is unconditional, so no state can hide it.
 - A spoken sentence at the start of a voice session, when the app has a voice
   at all or is listening continuously (`static/js/tts.js`, `speakAiNotice`,
-  called from `micUI()` in `static/js/miccapture.js`): *"Assistente vocale
-  automatico."* / *"Automated voice assistant."* This is the §37 "auditory
+  called from `micUI()` in `static/js/miccapture.js`): *"Assistente con
+  intelligenza artificiale."* / *"This is an AI-powered assistant."* It says so in
+  as many words because §38 counts a bare "assistant" as ambiguous. This is the §37 "auditory
   disclosure", for the hands-free case where nobody looks at a screen. Said
   once per page session per language rather than once per command — §39 warns
   that a disclosure repeated past the point of being heard stops being one.
